@@ -143,7 +143,8 @@ export function plaza(scene){
     // Let fitting rooms swap the cap without changing the shared atlas or mesh order.
     const cap=group(body);cap.name='cap';
     orb(cap,0,1.73,0,.536,.31,.472,hat);orb(cap,0,1.69,.3,.574,.068,.43,hat);orb(cap,0,2.04,0,.09,.068,.09,coat);
-    box(body,0,.678,-.315,.58,.57,.28,hat);box(body,0,.6,-.461,.44,.225,.051,coat);
+    box(body,0,.678,-.315,.58,.57,.28,hat).name='backpack';
+    box(body,0,.6,-.461,.44,.225,.051,coat).name='backpackPocket';
     return {g,body,feet};
   }
   const guide=buddy('guide',4.45,.72,0x216cb2,red,0xffdb9b),hero=buddy('hero',0,4,mint,sun,0xc88154);
