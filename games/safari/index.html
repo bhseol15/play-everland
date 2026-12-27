@@ -860,6 +860,7 @@
 
   <script type="module">
     import {THREE} from '../../engine/everland-engine.js';
+    import {wildlife} from '../wildlife.mjs';
     import {tourPlaza} from '../tour-plaza.js';
     (function () {
       'use strict';
@@ -1565,6 +1566,7 @@
         tailGroup.add(tailMesh);
         bodyPivot.add(tailGroup);
 
+        wildlife(THREE,root,species);
         root.scale.set(sc, sc, sc);
 
         return {

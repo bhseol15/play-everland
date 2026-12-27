@@ -393,6 +393,7 @@
        ========================================================= -->
   <script type="module">
     import {THREE} from '../../engine/everland-engine.js';
+    import {wildlife} from '../wildlife.mjs';
     import {ridePlaza} from '../ride-plaza.js';
     (function () {
       'use strict';
@@ -1052,7 +1053,7 @@
           leg.position.set(lx, 0.45, lz);
           g.add(leg);
         });
-        return g;
+        return wildlife(THREE,g,({[0xc29b6c]:'sheep',[0xd4a373]:'camel',[0xf8fafc]:'zebra',[0x9ca3af]:'rhino',[0xfbbf24]:'cheetah',[0xfef9c3]:'lion'})[bodyCol]);
       }
 
       function createGiraffe(x, z, rotY) {
@@ -1088,6 +1089,7 @@
         });
         g.add(neckPivot);
         g.userData.neckPivot = neckPivot;
+        wildlife(THREE,g,'giraffe');
         g.userData.baseRotX = 0;
 
         g.position.set(x, 0, z);
@@ -1131,7 +1133,7 @@
         g.position.set(x, 0, z);
         g.rotation.y = rotY;
         scene.add(g);
-        return g;
+        return wildlife(THREE,g,'elephant');
       }
 
       function buildZonesAndAnimals() {
