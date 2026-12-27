@@ -1,4 +1,9 @@
-# Play Everland — 지도 작업 요약 (v8.3)
+# Play Everland — 지도 작업 요약 (v8.4)
+
+## v8.4 · 2026-12-27 — Playground 14곳 연결
+
+- `_INBOX`의 `lost`와 `hurricane`을 각각 [로스트밸리](games/lostvalley/SUMMARY.md)와 [허리케인](games/hurricane/SUMMARY.md)에 반영했다. [T익스프레스](games/texpress/SUMMARY.md)는 통합판의 코스를 유지하고 CDN을 제거했다. 세 곳 모두 `games/ride-plaza.js`와 Engine 1.2.0에 의존한다.
+- 지도에서는 자체 시간대 조명을 사용하며 이전 풍선 점수는 숨긴다. 실제 출발 때만 한 시간씩 진행한다. `_INBOX` 10쌍의 원본은 보존했다.
 
 ## v8.3 · 2026-12-27 — 매직랜드 우주관람차
 
