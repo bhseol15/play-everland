@@ -6,7 +6,7 @@
 
 | 구분 | 폴더 ID |
 |---|---|
-| 점수형 | [범퍼카](games/bumper/) |
+| 3D 점수형 | [해피 범퍼카](games/bumper/) · C 또는 시점 버튼으로 운전석/추적 모드 전환 |
 | 3D 체험형 | [아마존 익스프레스](games/amazon/) · [회전목마](games/carousel/) |
 | 연결 테스트용 풍선 게임 | T익스프레스 `texpress` · 사파리 월드 `safari` · 판다월드 `panda` · 로스트밸리 `lostvalley` · 허리케인 `hurricane` · 관람차 `ferris` · 간식 코너 `snack` · 굿즈 샵 `shop` · 퍼레이드 `parade` |
 
@@ -26,7 +26,7 @@
 
 ## 실행과 연동
 
-프로젝트 루트에서 `python3 -m http.server 8000`을 실행하고 브라우저로 `http://localhost:8000/`에 접속합니다. 3D 체험형 두 게임은 외부 CDN(Tailwind CSS, Three.js) 접속과 WebGL 지원이 필요합니다.
+프로젝트 루트에서 `python3 -m http.server 8000`을 실행하고 브라우저로 `http://localhost:8000/`에 접속합니다. 3D 모드에는 CDN(Three.js) 접속과 WebGL이 필요합니다. 아마존과 회전목마는 Tailwind CSS도 사용합니다. 범퍼카는 3D를 지원하지 않는 환경에서 기존 2D 모드로 실행됩니다.
 
 - 지도에서 **입장하기 → 구역 → 기구 → 게임 시작 → 그만하기**를 확인합니다. 게임만 열려면 `games/<id>/index.html`로 접속합니다.
 - 지도는 iframe 로드 후 `{type:'EVERLAND_START', ride, name}`을 보냅니다. 체험형은 점수가 없어도 상단 그만하기로 돌아올 수 있습니다.
