@@ -4,13 +4,72 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>에버랜드 판다월드 (Panda World) - 3D 포토 미니게임</title>
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Three.js r128 -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="stylesheet" href="ui.css">
+  <link rel="icon" href="data:,">
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&display=swap');
+    @font-face{font-family:Jua;src:url('../../park/jua.woff') format('woff');font-display:swap}
+    #start-screen h1,#hud-zone-name,#album-modal h2{font-family:Jua,sans-serif;font-weight:400}
+    #start-screen{align-items:safe center;word-break:keep-all}
+    #album-modal,#start-screen{touch-action:pan-y}
+    #album-grid{align-content:start}
+    #album-grid .polaroid img{object-fit:contain;background:#122e29}
+    #three-canvas{touch-action:none}
+    #btn-view,#btn-focus{background:#133b34e8;color:white;border:1px solid #ffffff55;border-radius:14px;padding:9px 13px;font-weight:700;font-size:13px}
+    #btn-view{position:fixed;left:24px;bottom:152px;pointer-events:auto}
+    #focus-panel{pointer-events:auto;display:flex;align-items:center;gap:8px}
+    #viewfinder.active~#hud #btn-view{display:none}
+    #viewfinder.active~#hud #cast-toast-container{display:none}
+    #viewfinder .vf-info{top:135px;max-width:94vw}
+    #cast-toast-container{top:135px}
+    @media(min-width:821px) and (min-height:551px){
+      #photo-feedback{width:min(350px,36vw);left:43%}
+      #photo-feedback>div{padding:6px}
+    }
+    @media(max-width:639px){
+      #album-grid .polaroid>div:first-child{aspect-ratio:auto;height:clamp(160px,32vh,360px)}
+    }
+    #viewfinder .vf-corner{opacity:.7}
+    #photo-feedback{width:min(380px,90vw)}
+    @media(max-width:820px){
+      #minimap-canvas{width:72px;height:auto}
+      #hud>div:nth-child(2)>div:last-child{display:none}
+      #hud>div:first-child{left:8px;top:8px;max-width:calc(100vw - 115px);gap:5px}
+      #hud>div:first-child>div:first-child{padding:7px 10px}
+      #hud>div:first-child button{padding:7px;font-size:11px}
+      #hud>div:nth-child(2){right:8px;top:8px}
+      #cast-toast-container{top:160px}
+      #viewfinder .vf-info{top:158px;gap:5px;font-size:11px;padding:6px 12px}
+      #viewfinder .vf-info span:nth-child(-n+2){display:none}
+      #mobile-controls{width:94px!important;height:94px!important;left:10px!important;bottom:16px!important}
+      #btn-view{left:12px;bottom:124px}
+      #photo-feedback{bottom:185px}
+      #btn-camera-toggle{padding:10px 8px;font-size:12px}
+      #btn-shutter{width:56px;height:56px}
+      #focus-panel{flex-direction:column;align-items:end}
+      #zoom-slider{width:68px}
+      #btn-focus{font-size:11px;padding:7px 12px}
+      #start-screen>div{padding:16px}
+    }
+    @media(max-height:550px){
+      #viewfinder .vf-info{top:8px;left:60%;max-width:48vw}
+      #viewfinder .vf-info span:not(#vf-zoom-label):not(#vf-target-hint){display:none}
+      #minimap-canvas{width:56px;height:auto}
+      #hud>div:nth-child(2)>div:last-child,#cast-toast-container{display:none}
+      #photo-feedback{bottom:6px;width:34vw}
+      #photo-feedback img{display:none}
+      #focus-panel{flex-direction:column;align-items:end}
+    }
 
+    @media(max-width:600px) and (max-height:550px){
+      #viewfinder .vf-info{top:105px;left:50%;max-width:90vw}
+      #viewfinder .vf-corner{display:none}
+    }
+    @media(max-width:359px){
+      #btn-camera-toggle>span:first-child{display:none}
+      #hud #btn-camera-toggle{padding:9px 5px}
+      #hud>div:first-child>div:first-child{padding:5px}
+      #hud>div:first-child>div:first-child>div{gap:5px}
+    }
     * {
       box-sizing: border-box;
       user-select: none;
@@ -227,7 +286,7 @@
 <body class="text-slate-900">
 
   <!-- 3D WebGL Container -->
-  <div id="game-container"></div>
+  <div id="game-container"><canvas id="three-canvas"></canvas></div>
 
   <!-- Shutter Flash Effect -->
   <div id="shutter-flash"></div>
@@ -240,7 +299,7 @@
     <div class="vf-corner vf-br"></div>
     <div class="vf-reticle"></div>
 
-    <div class="absolute top-[11%] left-1/2 -translate-x-1/2 flex items-center gap-2.5 bg-black/60 text-white px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold backdrop-blur-sm border border-white/20 whitespace-nowrap">
+    <div class="vf-info absolute top-[11%] left-1/2 -translate-x-1/2 flex items-center gap-2.5 bg-black/60 text-white px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold backdrop-blur-sm border border-white/20 whitespace-nowrap">
       <span class="flex items-center gap-1.5 text-emerald-400">
         <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> REC
       </span>
@@ -329,6 +388,7 @@
       </div>
     </div>
 
+    <button id="btn-view" type="button" title="시점 전환 (V)">1인칭 (V)</button>
     <!-- Bottom-Left: Mobile Virtual Joystick -->
     <div id="mobile-controls">
       <div id="joystick-knob"></div>
@@ -336,12 +396,15 @@
 
     <!-- Bottom-Right: Camera, Zoom & Shutter Controls -->
     <div class="fixed bottom-5 right-4 sm:bottom-6 sm:right-6 pointer-events-auto flex flex-col items-end gap-2.5 z-40">
-      <div id="zoom-controls" class="hidden flex items-center gap-1.5 bg-slate-900/85 px-2.5 py-1.5 rounded-full border border-white/20 backdrop-blur-md shadow-lg">
+      <div id="zoom-controls" class="hidden"><div id="focus-panel">
+        <button id="btn-focus" type="button">다음 판다 (F)</button>
+        <div class="flex items-center gap-1.5 bg-slate-900/85 px-2.5 py-1.5 rounded-full border border-white/20 backdrop-blur-md shadow-lg">
         <button id="btn-zoom-out" type="button" class="game-btn w-8 h-8 rounded-full bg-slate-700 hover:bg-slate-600 text-white font-bold text-base flex items-center justify-center">−</button>
         <input id="zoom-slider" type="range" min="1" max="3" step="0.1" value="1" class="w-20 sm:w-24 accent-emerald-400 cursor-pointer" />
-        <button id="btn-zoom-in" type="button" class="game-btn w-8 h-8 rounded-full bg-slate-700 hover:bg-slate-600 text-white font-bold text-base flex items-center justify-center">+</button>
+        <button id="btn-zoom-in" aria-label="확대" type="button" class="game-btn w-8 h-8 rounded-full bg-slate-700 hover:bg-slate-600 text-white font-bold text-base flex items-center justify-center">+</button>
       </div>
 
+      </div></div>
       <div class="flex items-center gap-2.5">
         <button id="btn-camera-toggle" type="button" class="game-btn px-4 py-3 rounded-2xl bg-slate-900/85 hover:bg-slate-800 text-white font-bold text-sm border-2 border-white/25 shadow-xl backdrop-blur-md flex items-center gap-1.5">
           <span>📷</span>
@@ -366,7 +429,7 @@
           에버랜드 판다월드 🐼
         </h1>
         <p class="text-sm text-slate-600 mt-1">
-          바오 패밀리와 레시를 직접 걸어 다니며 촬영하는 1인칭 3D 포토 투어!
+          노란 모자 곰과 함께 바오 가족과 레시의 특별한 순간을 담아 보세요.
         </p>
       </div>
 
@@ -402,7 +465,8 @@
       <div class="mt-4 bg-slate-50 rounded-2xl p-3.5 text-xs text-slate-700 space-y-1.5 border border-slate-200">
         <div class="font-bold text-slate-900 text-sm mb-1">📋 관람 안내 & 조작법</div>
         <p>• <strong>이동:</strong> PC <kbd class="px-1.5 py-0.5 bg-white border rounded text-[11px]">WASD</kbd> · 모바일 <strong>좌측 조이스틱</strong> · 게임패드 <strong>좌스틱</strong></p>
-        <p>• <strong>시점:</strong> 화면 드래그(마우스/터치) · <kbd class="px-1.5 py-0.5 bg-white border rounded text-[11px]">방향키</kbd> · 게임패드 우스틱</p>
+        <p>• <strong>시점:</strong> 드래그 · 방향키 · 우스틱 / 곰 보기와 1인칭 전환 <strong>V</strong></p>
+        <p>• 카메라를 켜면 가까운 판다가 보여요. <strong>F</strong>로 같은 구역의 다른 판다를 찾을 수 있어요.</p>
         <p>• <strong>촬영:</strong> 카메라 <kbd class="px-1.5 py-0.5 bg-white border rounded text-[11px]">C</kbd> · 줌 <kbd class="px-1.5 py-0.5 bg-white border rounded text-[11px]">휠/Q/E</kbd> · 셔터 <kbd class="px-1.5 py-0.5 bg-white border rounded text-[11px]">Space</kbd> / 📸</p>
         <p class="text-emerald-700 font-semibold pt-1">🤫 플래시는 자동 OFF! 관람객 사이로 좋은 각도를 찾아 베스트 샷을 찍어보세요.</p>
       </div>
@@ -461,13 +525,10 @@
     </div>
   </div>
 
-  <script>
-    /**
-     * ============================================================================
-     * 에버랜드 판다월드 (Panda World) - 1인칭 3D 포토 미니게임
-     * Complete self-contained single-file implementation with strict error handling
-     * ============================================================================
-     */
+  <script type="module">
+    import {create,THREE} from '../../engine/everland-engine.js';
+    import {pandaPark} from './plaza.js';
+    import {photoView} from './flat.js';
 
     // ---------------------------------------------------------------------------
     // 1. Web Audio API Sound Manager (Synthesized, Zero External URLs)
@@ -670,50 +731,17 @@
 
     const sound = new SoundManager();
 
-    // Three.js Globals
-    let scene = null;
-    let camera = null;
-    let renderer = null;
-    let clock = null;
-    let webglReady = false;
-
-    // 단독 실행 시 지도 전용 버튼과 메시지는 사용하지 않는다.
-    const inHub = window.parent !== window;
-    const parkLights = {
-      morning: [0xc7ebff, 0xfff6e3, 0x415b68, 0.88, 0xffe8c0, 0.82, 16, 14],
-      day:     [0xbae6fd, 0xffffff, 0x334155, 0.85, 0xfffbeb, 0.90, 12, 22],
-      sunset:  [0xfda882, 0xffddc8, 0x594970, 0.78, 0xffa564, 1.02,-16, 10],
-      night:   [0x182957, 0xbad7ff, 0x39406a, 0.66, 0xb3ceff, 0.54, -8, 22]
-    };
-    let parkPhase = 'day', skyLight, sunlight, tourRound = 0, leaving = false;
-    function applyParkPhase(phase) {
-      if (!Object.prototype.hasOwnProperty.call(parkLights, phase)) return;
-      parkPhase = phase;
-      if (!skyLight || !sunlight) return;
-      const [sky, upper, ground, ambient, sun, intensity, x, y] = parkLights[phase];
-      scene.background.setHex(sky);
-      scene.fog.color.setHex(sky);
-      skyLight.color.setHex(upper);
-      skyLight.groundColor.setHex(ground);
-      skyLight.intensity = ambient;
-      sunlight.color.setHex(sun);
-      sunlight.intensity = intensity;
-      sunlight.position.set(x, y, 10);
-    }
-    applyParkPhase(new URLSearchParams(location.search).get('phase'));
-    if (inHub) {
-      document.querySelectorAll('.hub-only').forEach(el => el.hidden = false);
-      window.addEventListener('message', ({source, origin, data}) => {
-        if (source !== parent || origin !== location.origin || data?.ride !== 'panda') return;
-        if (data.type === 'EVERLAND_START' || data.type === 'EVERLAND_TIME') applyParkPhase(data.phase);
-      });
-    }
-    function sendToMap(message) {
-      if (inHub) parent.postMessage(message, location.origin === 'null' ? '*' : location.origin);
-    }
-    function beginTour() {
-      sendToMap({type:'EVERLAND_RIDE', round:++tourRound});
-    }
+    const canvas=document.getElementById('three-canvas');
+    const game=create({id:'panda',canvas,tapToUse:false,flat:new URLSearchParams(location.search).get('flat')==='1',
+      onTime({phase}){document.body.dataset.phase=phase;}});
+    const {view,scene,park}=game;
+    const {renderer,pov:camera}=view;
+    const plaza=pandaPark(scene);
+    const clock=new THREE.Clock();
+    let ready=false,leaving=false,drawFlat,first=false,walkingLook=null,focused=null;
+    function beginTour(){park.ride();}
+    function syncHub(){document.querySelectorAll('.hub-only').forEach(el=>el.hidden=!park.linked);}
+    window.addEventListener('message',syncHub,{signal:game.signal});
     function tourRank(score) {
       return score >= 550 ? 'S' : score >= 320 ? 'A' : score >= 140 ? 'B' : 'C';
     }
@@ -931,23 +959,7 @@
     }
 
     function createVisitorNPC(x, z, shirtColor) {
-      const group = new THREE.Group();
-      const body = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.24, 0.28, 1.05, 10),
-        new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.8 })
-      );
-      body.position.y = 0.85;
-      const head = new THREE.Mesh(
-        new THREE.SphereGeometry(0.2, 12, 10),
-        new THREE.MeshStandardMaterial({ color: 0xfed7aa, roughness: 0.7 })
-      );
-      head.position.y = 1.56;
-      const hair = new THREE.Mesh(
-        new THREE.SphereGeometry(0.21, 10, 10, 0, Math.PI * 2, 0, Math.PI * 0.55),
-        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9 })
-      );
-      hair.position.y = 1.58;
-      group.add(body, head, hair);
+      const group=plaza.visitor(shirtColor);
       group.position.set(x, 0, z);
       group.rotation.y = -Math.PI / 2;
       group.userData = { baseY: 0, phase: Math.random() * Math.PI * 2 };
@@ -955,23 +967,7 @@
     }
 
     function createCastNPC(x, z, rotY) {
-      const group = new THREE.Group();
-      const uniform = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.25, 0.29, 1.08, 10),
-        new THREE.MeshStandardMaterial({ color: 0x059669, roughness: 0.7 })
-      );
-      uniform.position.y = 0.85;
-      const head = new THREE.Mesh(
-        new THREE.SphereGeometry(0.2, 12, 10),
-        new THREE.MeshStandardMaterial({ color: 0xfed7aa, roughness: 0.7 })
-      );
-      head.position.y = 1.56;
-      const hat = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.22, 0.25, 0.14, 10),
-        new THREE.MeshStandardMaterial({ color: 0x047857 })
-      );
-      hat.position.y = 1.72;
-      group.add(uniform, head, hat);
+      const group=plaza.guide();
       group.position.set(x, 0, z);
       group.rotation.y = rotY;
       return group;
@@ -980,35 +976,16 @@
     // ---------------------------------------------------------------------------
     // 4. Build 3D Everland Panda World
     // ---------------------------------------------------------------------------
-    function initThreeJS() {
-      if (typeof THREE === 'undefined') {
-        console.error('Three.js failed to load.');
-        return;
-      }
-      const container = document.getElementById('game-container');
-      scene = new THREE.Scene();
-      scene.background = new THREE.Color(0xbae6fd);
-      scene.fog = new THREE.Fog(0xbae6fd, 28, 72);
-
-      camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 120);
-      camera.rotation.order = 'YXZ';
-
-      renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      renderer.setSize(window.innerWidth, window.innerHeight);
-      renderer.domElement.id = 'three-canvas';
-      container.innerHTML = '';
-      container.appendChild(renderer.domElement);
-
-      // Lighting
-      skyLight = new THREE.HemisphereLight();
-      sunlight = new THREE.DirectionalLight();
-      scene.add(skyLight, sunlight);
-      applyParkPhase(parkPhase);
-
+    async function initTour(){
+      camera.rotation.order='YXZ';camera.fov=62;camera.updateProjectionMatrix();
+      view.sun.position.set(15,18,12);
       buildWorld();
-      clock = new THREE.Clock();
-      webglReady = true;
+      rollRestingPandas();
+      if(!renderer){
+        drawFlat=await photoView(game,plaza,pandas,visitors);
+        document.querySelector('#start-screen h1').textContent='판다월드 · 간편 2D';
+      }
+      ready=true;animate();
     }
 
     function buildWorld() {
@@ -1024,26 +1001,14 @@
       // Continuous Visitor Walkway (x: -4 to +4, z: +12 to -68)
       const walkway = new THREE.Mesh(
         new THREE.BoxGeometry(8, 0.2, 82),
-        new THREE.MeshStandardMaterial({ color: 0xd6d3d1, roughness: 0.9 })
+        new THREE.MeshStandardMaterial({ color: 0xf3d49e, roughness: 0.9 })
       );
       walkway.position.set(0, -0.1, -28);
       scene.add(walkway);
 
-      // Right-side wall/hedge along walkway
-      const rightWall = new THREE.Mesh(
-        new THREE.BoxGeometry(0.4, 2.6, 82),
-        new THREE.MeshStandardMaterial({ color: 0x3f6212, roughness: 0.9 })
-      );
-      rightWall.position.set(4.1, 1.3, -28);
-      scene.add(rightWall);
-
-      // Back wall behind spawn
-      const backWall = new THREE.Mesh(
-        new THREE.BoxGeometry(24, 5, 0.5),
-        new THREE.MeshStandardMaterial({ color: 0x1e293b })
-      );
-      backWall.position.set(-4, 2.5, 12.2);
-      scene.add(backWall);
+      // Low hedge keeps the camera clear and opens the view to Playground.
+      const rightWall = new THREE.Mesh(new THREE.BoxGeometry(.42,.78,82),new THREE.MeshLambertMaterial({color:0x4e934a}));
+      rightWall.position.set(4.1,.39,-28);scene.add(rightWall);
 
       // =========================================================================
       // ZONE 1: 실내 방사장 (z: +12 to -12, Habitat x: -16 to -4.2)
@@ -1509,7 +1474,30 @@
     // ---------------------------------------------------------------------------
     // 7. Camera Mode, Photo Capture & Auto-Grading
     // ---------------------------------------------------------------------------
+    // A drag or look-stick movement releases focus for manual framing.
+    let tracking=false;
+    function aim(next=false){
+      const pos=state.playerPos;
+      const list=pandas.filter(p=>p.isActive&&p.zone===state.currentZoneIdx+1);
+      if(!list.length)return;
+      focused=next?list[(list.indexOf(focused)+1)%list.length]:list.reduce((a,b)=>a.mesh.position.distanceToSquared(pos)<b.mesh.position.distanceToSquared(pos)?a:b);
+      tracking=true;trackPanda();
+    }
+    function trackPanda(){
+      const pos=state.playerPos;
+      const {x,y,z}=focused.mesh.position;
+      state.yaw=Math.atan2(pos.x-x,pos.z-z);
+      state.pitch=Math.atan2(y+targetHeight(focused)-pos.y,Math.hypot(x-pos.x,z-pos.z));
+    }
+    function toggleView(){
+      if(state.cameraMode)return;
+      first=!first;document.getElementById('btn-view').textContent=first?'곰 보기 (V)':'1인칭 (V)';
+    }
     function setCameraMode(active) {
+      if(active&&!state.cameraMode){
+        walkingLook={yaw:state.yaw,pitch:state.pitch};aim();
+        document.getElementById('lineup-panel').classList.add('hidden');
+      }else if(!active&&walkingLook){tracking=false;Object.assign(state,walkingLook);walkingLook=null;}
       state.cameraMode = active;
       const vf = document.getElementById('viewfinder');
       const zoomCtrl = document.getElementById('zoom-controls');
@@ -1536,13 +1524,14 @@
       }
     }
 
+    const targetHeight=p=>p.mesh.scale.y*(p.id==='lessy' ? .55 : .97);
     function evaluateTargetInView() {
       if (!camera) return null;
       let best = null;
 
       pandas.forEach((p) => {
         if (!p.isActive || !p.mesh || !p.mesh.visible) return;
-        const targetPos = p.mesh.position.clone().add(new THREE.Vector3(0, 0.9, 0));
+        const targetPos = p.mesh.position.clone().add(new THREE.Vector3(0,targetHeight(p),0));
         const dist = camera.position.distanceTo(targetPos);
         if (dist > 26) return;
 
@@ -1593,12 +1582,15 @@
       // Render fresh frame & capture dataURL
       let dataUrl = '';
       try {
-        if (renderer && scene && camera) {
-          renderer.render(scene, camera);
-          dataUrl = renderer.domElement.toDataURL('image/png');
-        }
+        // Resolve view and zoom even if the shutter follows a toggle in the same frame.
+        placeCamera();renderFrame();
+        const photo=document.createElement('canvas');
+        const ratio=Math.min(1,1440/Math.max(canvas.width,canvas.height));
+        photo.width=Math.round(canvas.width*ratio);photo.height=Math.round(canvas.height*ratio);
+        photo.getContext('2d').drawImage(canvas,0,0,photo.width,photo.height);
+        dataUrl=photo.toDataURL('image/png');
       } catch (e) {
-        console.warn('Snapshot capture warning:', e);
+        showCastToast('사진을 저장하지 못했어요. 다시 촬영해 주세요.');return;
       }
 
       const evalResult = evaluateTargetInView();
@@ -1621,7 +1613,7 @@
         const distScore = effectiveDist < 8 ? 28 : Math.max(8, 28 - (effectiveDist - 8) * 1.8);
         let rawScore = Math.round(centerScore + distScore + pose.bonus);
 
-        const occluded = isOccludedByVisitor(panda.mesh.position.clone().add(new THREE.Vector3(0, 1.0, 0)));
+        const occluded = isOccludedByVisitor(panda.mesh.position.clone().add(new THREE.Vector3(0,targetHeight(panda),0)));
         if (occluded) {
           rawScore = Math.max(25, rawScore - 22);
           desc = '앞 관람객에게 살짝 가려졌어요! 옆으로 이동해 찍어보세요.';
@@ -1775,7 +1767,9 @@
     function openAlbum() {
       if (!state.started || state.albumOpen || leaving) return;
       state.albumOpen = true;
-      state.keys = {};
+      state.keys = {};state.joyVec={x:0,y:0};state.isDragging=false;state.dragTouchId=null;
+      clearTimeout(state.feedbackTimeout);
+      document.getElementById('photo-feedback').classList.replace('opacity-100','opacity-0');
       document.querySelector('#album-modal > div').scrollTop = 0;
       setCameraMode(false);
       document.getElementById('album-modal').classList.remove('hidden');
@@ -1894,10 +1888,7 @@
       if (btnStart) {
         btnStart.addEventListener('click', () => {
           if (state.started || leaving) return;
-          if (!webglReady) {
-            btnStart.textContent = '3D 로드 실패 · WebGL과 인터넷 연결을 확인해 주세요';
-            return;
-          }
+          if(!ready)return;
           sound.init();
           state.started = true;
           beginTour();
@@ -1910,14 +1901,10 @@
       }
 
       document.getElementById('btn-map').addEventListener('click', () => {
-        if (!inHub || leaving || state.started) return;
-        leaving = true;
-        sendToMap({type:'EVERLAND_QUIT'});
+        if (!leaving&&!state.started)leaving=park.quit();
       });
       document.getElementById('btn-finish').addEventListener('click', () => {
-        if (!inHub || leaving || !state.started || !state.albumOpen) return;
-        leaving = true;
-        sendToMap({type:'EVERLAND_END', score:state.totalScore, rank:tourRank(state.totalScore)});
+        if (!leaving&&state.started&&state.albumOpen)leaving=park.end(state.totalScore,tourRank(state.totalScore));
       });
 
       // 2. Mute Button
@@ -1954,6 +1941,9 @@
       });
       document.getElementById('btn-restart').addEventListener('click', restartGame);
 
+      document.getElementById('btn-view').onclick=toggleView;
+      document.getElementById('btn-focus').onclick=()=>aim(true);
+      window.addEventListener('blur',()=>{state.keys={};state.isDragging=false;});
       // 5. Camera Toggle, Shutter & Zoom
       document.getElementById('btn-camera-toggle').addEventListener('click', () => {
         setCameraMode(!state.cameraMode);
@@ -1970,7 +1960,9 @@
         if (!state.started || state.albumOpen) return;
         const code = e.code;
         state.keys[code] = true;
-        if (code === 'KeyC') setCameraMode(!state.cameraMode);
+        if (!e.repeat&&code==='KeyV')toggleView();
+        if (!e.repeat&&code==='KeyF'&&state.cameraMode)aim(true);
+        if (!e.repeat&&code === 'KeyC') setCameraMode(!state.cameraMode);
         if (code === 'Space') {
           e.preventDefault();
           takePhoto();
@@ -1999,6 +1991,7 @@
         const dx = e.clientX - state.lastPointer.x;
         const dy = e.clientY - state.lastPointer.y;
         state.lastPointer = { x: e.clientX, y: e.clientY };
+        tracking=false;
         const sens = 0.004 / state.zoom;
         state.yaw -= dx * sens;
         state.pitch = Math.max(-0.55, Math.min(0.65, state.pitch - dy * sens));
@@ -2030,6 +2023,7 @@
             const dx = t.clientX - state.lastPointer.x;
             const dy = t.clientY - state.lastPointer.y;
             state.lastPointer = { x: t.clientX, y: t.clientY };
+            tracking=false;
             const sens = 0.005 / state.zoom;
             state.yaw -= dx * sens;
             state.pitch = Math.max(-0.55, Math.min(0.65, state.pitch - dy * sens));
@@ -2098,6 +2092,8 @@
         }
       }, { passive: true });
 
+      joyZone.addEventListener('touchcancel',resetJoystick);
+      container.addEventListener('touchcancel',()=>state.dragTouchId=null);
       // 10. Gamepad API
       window.addEventListener('gamepadconnected', () => {
         state.gamepadConnected = true;
@@ -2110,10 +2106,7 @@
 
       // 11. Resize Handler
       window.addEventListener('resize', () => {
-        if (!camera || !renderer) return;
-        camera.aspect = window.innerWidth / window.innerHeight;
-        camera.updateProjectionMatrix();
-        renderer.setSize(window.innerWidth, window.innerHeight);
+        view.resize();
       });
     }
 
@@ -2130,6 +2123,7 @@
         const rx = Math.abs(pad.axes[2]) > deadzone ? pad.axes[2] : 0;
         const ry = Math.abs(pad.axes[3]) > deadzone ? pad.axes[3] : 0;
 
+        if(lx||ly||rx||ry)tracking=false;
         if (lx !== 0 || ly !== 0) {
           const speed = 5.2 * dt;
           const forwardX = -Math.sin(state.yaw);
@@ -2149,8 +2143,9 @@
 
         if (justPressed(0) || justPressed(7)) takePhoto(); // A or RT
         if (justPressed(2) || justPressed(6)) setCameraMode(!state.cameraMode); // X or LT
-        if (pressed(5) && state.cameraMode) setZoom(state.zoom + 1.5 * dt); // RB
-        if (pressed(4) && state.cameraMode) setZoom(state.zoom - 1.5 * dt); // LB
+        if(justPressed(3)&&state.cameraMode)aim(true);
+        if(justPressed(5)&&state.cameraMode)setZoom(state.zoom+.3); // RB
+        if(justPressed(4)&&state.cameraMode)setZoom(state.zoom-.3); // LB
 
         state.prevGamepadButtons = pad.buttons.map((b) => b.pressed);
       } catch (e) {}
@@ -2160,6 +2155,7 @@
     // 10. Main Game Loop
     // ---------------------------------------------------------------------------
     function updatePlayer(dt) {
+      if(state.keys.ArrowLeft||state.keys.ArrowRight||state.keys.ArrowUp||state.keys.ArrowDown)tracking=false;
       // Arrow keys for look
       const lookSpeed = 1.8 * dt / state.zoom;
       if (state.keys['ArrowLeft']) state.yaw += lookSpeed;
@@ -2179,6 +2175,7 @@
       moveR += state.joyVec.x;
 
       if (moveF !== 0 || moveR !== 0) {
+        tracking=false;
         const len = Math.hypot(moveF, moveR);
         if (len > 1) { moveF /= len; moveR /= len; }
         const speed = 5.4 * dt;
@@ -2196,11 +2193,7 @@
       state.playerPos.x = Math.max(-2.9, Math.min(2.9, state.playerPos.x));
       state.playerPos.z = Math.max(-67.0, Math.min(10.5, state.playerPos.z));
 
-      if (camera) {
-        camera.position.set(state.playerPos.x, state.playerPos.y, state.playerPos.z);
-        camera.rotation.y = state.yaw;
-        camera.rotation.x = state.pitch;
-      }
+      placeCamera();
 
       // Detect Zone Transitions
       let newZone = 0;
@@ -2250,14 +2243,27 @@
       }
     }
 
+    function placeCamera(){
+      if(state.cameraMode&&tracking)trackPanda();
+      plaza.follow(camera,state,first||state.cameraMode,clock.elapsedTime);
+      camera.updateMatrixWorld();
+    }
+    function renderFrame(){
+      if(renderer)renderer.render(scene,camera);
+      else drawFlat(clock.elapsedTime);
+    }
+    let frames=0,since=performance.now();
     function animate() {
       requestAnimationFrame(animate);
       try {
-        if (!webglReady || !clock) return;
+        const now=performance.now();frames++;
+        if(now-since>=1000){view.sample(frames*1000/(now-since));frames=0;since=now;}
         const dt = Math.min(clock.getDelta(), 0.1);
         const elapsed = clock.getElapsedTime();
 
+        if(state.albumOpen)return;
         updatePandas(dt, elapsed);
+        plaza.update(elapsed,park.time.phase);
 
         if (state.started && !state.albumOpen) {
           updatePlayer(dt);
@@ -2269,38 +2275,17 @@
           camera.lookAt(-8.5, 1.0, -1.5 + Math.sin(elapsed * 0.3) * 3.0);
         }
 
-        if (renderer && scene && camera) {
-          renderer.render(scene, camera);
-        }
+        renderFrame();
       } catch (e) {
         console.error('Loop error:', e);
       }
     }
 
-    // ---------------------------------------------------------------------------
-    // 11. Safe Bootstrap on DOMContentLoaded
-    // ---------------------------------------------------------------------------
-    document.addEventListener('DOMContentLoaded', () => {
-      // Bind UI buttons FIRST so clicks always work regardless of WebGL state
-      try {
-        bindUIAndControls();
-      } catch (e) {
-        console.error('UI bind error:', e);
-      }
-
-      // Initialize 3D scene & randomize resting pandas
-      try {
-        initThreeJS();
-      } catch (e) {
-        console.error('Three.js init error:', e);
-      }
-
-      try {
-        rollRestingPandas();
-        animate();
-      } catch (e) {
-        console.error('Game start error:', e);
-      }
+    bindUIAndControls();
+    syncHub();
+    const start=document.getElementById('btn-start');start.disabled=true;
+    initTour().then(()=>start.disabled=false).catch(e=>{
+      console.error(e);start.textContent='관람 자료를 불러오지 못했습니다. 새로고침해 주세요.';
     });
   </script>
 </body>
