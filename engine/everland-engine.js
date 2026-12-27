@@ -1,3 +1,4 @@
+import './sound.js';
 import * as THREE from './vendor/three-r128.js';
 import {World, distance} from './core/world.js';
 import {View} from './core/view.js';
@@ -12,7 +13,7 @@ export function create({canvas,id,stick,run,onBack,onMiss,onLoss,...options}){
   const life=new AbortController(),signal=life.signal;
   const scene=new THREE.Scene(), world=new World(options);
   const view=new View(canvas,scene,signal,{...options,onLoss});
-  const park=connectPark({id,signal,change:time=>{view.phase(time.phase);options.onTime?.(time);}});
+  const park=connectPark({id,signal,change:time=>{globalThis.ParkAudio?.phase(time.phase);view.phase(time.phase);options.onTime?.(time);}});
   let paused=false,frame=0,last=0,elapsed=0,frames=0,period=0,stuck=0;
   const stats={fps:0,gamepad:false,moving:false};
   function act(type='use'){

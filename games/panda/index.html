@@ -547,7 +547,7 @@
           if (!this.ctx) {
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
             if (!AudioCtx) return;
-            this.ctx = new AudioCtx();
+            this.ctx = ParkAudio.effects(AudioCtx);
           }
           if (this.ctx.state === 'suspended') {
             this.ctx.resume().catch(() => {});
@@ -598,7 +598,7 @@
 
           noise.connect(filter);
           filter.connect(this.ambientGain);
-          this.ambientGain.connect(this.ctx.destination);
+          this.ambientGain.connect(this.ctx.ambienceBus);
           noise.start();
         } catch (e) {}
       }
@@ -1414,6 +1414,7 @@
         }
         if (ud.bambooProp) {
           ud.bambooProp.visible = poseLabel.includes('대나무');
+          if(ud.bambooProp.visible&&p.isActive)ParkAudio.animal('chew',p.mesh,camera,15);
         }
 
         // Character-specific animations

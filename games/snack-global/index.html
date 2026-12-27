@@ -870,7 +870,7 @@
       init() {
         if (!this.ctx) {
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (AudioCtx) this.ctx = new AudioCtx();
+          if (AudioCtx) this.ctx = ParkAudio.effects(AudioCtx);
         }
         if (this.ctx && this.ctx.state === 'suspended') {
           this.ctx.resume();
@@ -1759,7 +1759,7 @@
     }
 
     function scoopJelly(jelly) {
-      SoundFX.scoop();
+      SoundFX.scoop();ParkAudio.cue('bag',.22,.65);
       glove.userData.grab=performance.now();
       state.bag.push(jelly);
       state.totalWeight += jelly.weight;

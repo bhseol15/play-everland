@@ -1225,7 +1225,7 @@
             audio.resume();
             return;
           }
-          const ctx = new AudioContext();
+          const ctx = ParkAudio.effects(AudioContext);
           audio = ctx;
           master = ctx.createGain();
           master.gain.value = muted ? 0 : 0.27;
@@ -1240,7 +1240,7 @@
           src.loop = true;
           wind = ctx.createGain();
           wind.gain.value = 0;
-          src.connect(cut).connect(wind).connect(master);
+          src.connect(cut).connect(wind).connect(ctx.ambienceBus);
           src.start();
         }
         function tone(hz = 620, duration = 0.16, end = hz) {
@@ -1520,7 +1520,7 @@
           $('btn-speed').firstChild.textContent = `⏩ ${rate}x 배속 `;
         }
         function triggerScream() {
-          tone(580, 0.7, 1470);
+          ParkAudio.cue('drop',-.18);tone(580, 0.7, 1470);
           notify('야호!');
         }
         function depart() {
@@ -1531,6 +1531,7 @@
           toggleRideSpeed();
           setRidePose('bar');
           enter('ride');
+          ParkAudio.change('coasting');
           tone(820, 0.45);
           park.ride();
         }
@@ -1548,7 +1549,8 @@
               : Math.min(46.6, Math.sqrt(64 + 34.5 * Math.max(0, 56 - height)) * (1 + seat * 0.009));
           speed = Math.min(target, 5 + remaining * 0.52);
           if (s > crest) drop = Math.max(drop, 56 - height);
-          if (wind) wind.gain.value = speed / 62;
+          if (wind) wind.gain.value = speed / 180;
+          ParkAudio.motion(s<crest?'chain':'rail',speed/46.6,Math.sin(travel*.037)*.42);
           const prev = travel;
           travel = Math.min(length, travel + dt * speed);
           if (Math.floor(prev / 2) !== Math.floor(travel / 2)) tone(s < crest ? 154 : 87, 0.075, 40);
@@ -1563,6 +1565,7 @@
           $('fill').style.transform = `scaleX(${travel / length})`;
           if (travel === length) {
             if (wind) wind.gain.value = 0;
+            ParkAudio.change('texpress');ParkAudio.cue('bell');ParkAudio.cue('cheer');
             speed = 0;
             travel = 0;
             recenterLook();

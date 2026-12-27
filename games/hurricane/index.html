@@ -716,7 +716,7 @@
           try {
             var AudioContextClass = window.AudioContext || window.webkitAudioContext;
             if (!AudioContextClass) return;
-            audioCtx = new AudioContextClass();
+            audioCtx = ParkAudio.effects(AudioContextClass);
             masterGain = audioCtx.createGain();
             masterGain.gain.value = state.muted ? 0 : 0.4;
             masterGain.connect(audioCtx.destination);
@@ -753,24 +753,7 @@
             motorGain.connect(masterGain);
             motorOsc.start();
 
-            // Upbeat Rocksville Rock-and-Roll Bassline Loop
-            var notes = [110, 110, 138.59, 164.81, 185, 164.81, 138.59, 110];
-            var step = 0;
-            bgmTimer = setInterval(function () {
-              if (!audioCtx || audioCtx.state !== 'running' || state.muted) return;
-              var now = audioCtx.currentTime;
-              var osc = audioCtx.createOscillator();
-              var g = audioCtx.createGain();
-              osc.type = 'triangle';
-              osc.frequency.setValueAtTime(notes[step % notes.length], now);
-              g.gain.setValueAtTime(0.06, now);
-              g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-              osc.connect(g);
-              g.connect(masterGain);
-              osc.start(now);
-              osc.stop(now + 0.24);
-              step++;
-            }, 260);
+            ParkAudio.change('hurricane');
           } catch (e) {}
         }
 
@@ -1942,6 +1925,7 @@
           var maxRad = 1.18;
           state.swingAngle = Math.sin(state.rideTime * 1.15) * maxRad * env;
           pendulumPivot.rotation.z = state.swingAngle;
+          ParkAudio.motion('wind',Math.abs(Math.cos(state.rideTime*1.15))*env,Math.sin(state.swingAngle)*.65);
 
           // 360-degree Gondola Rotation, smoothly aligned back to 0 (mod 2PI) at end
           if (prog < 0.88) {

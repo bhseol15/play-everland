@@ -619,7 +619,7 @@
         try {
           if (!this.ctx) {
             const AC = window.AudioContext || window.webkitAudioContext;
-            if (AC) this.ctx = new AC();
+            if (AC) this.ctx = ParkAudio.effects(AC);
           }
           if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
         } catch (e) {}
@@ -683,7 +683,7 @@
           this.tone(160, 0.08, 'triangle', 0.14, 0.02);
         } catch (e) {}
       },
-      bite() { this.tone(240, 0.07, 'triangle', 0.12); this.tone(360, 0.05, 'sine', 0.08, 0.04); },
+      bite() { ParkAudio.cue('chew');this.tone(240, 0.07, 'triangle', 0.12); this.tone(360, 0.05, 'sine', 0.08, 0.04); },
       slurp() { this.tone(420, 0.12, 'sine', 0.1); this.tone(620, 0.12, 'sine', 0.09, 0.08); },
       freeze() { this.tone(1100, 0.15, 'sawtooth', 0.08); this.tone(840, 0.22, 'sawtooth', 0.08, 0.12); },
       recycleOk() { this.tone(523, 0.08, 'sine', 0.12); this.tone(784, 0.14, 'sine', 0.12, 0.08); },

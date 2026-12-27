@@ -950,7 +950,7 @@
             if (!this.ctx) {
               const AC = window.AudioContext || window.webkitAudioContext;
               if (!AC) return;
-              this.ctx = new AC();
+              this.ctx = ParkAudio.effects(AC);
             }
             if (this.ctx.state === 'suspended') {
               this.ctx.resume();
@@ -981,7 +981,7 @@
                 this.engineGain.gain.value = 0.001;
                 this.engineOsc.connect(filter);
                 filter.connect(this.engineGain);
-                this.engineGain.connect(this.ctx.destination);
+                this.engineGain.connect(this.ctx.ambienceBus);
                 this.engineOsc.start();
               }
               const freq = idling ? 42 : (52 + (speedFactor || 1) * 14);
@@ -2487,6 +2487,7 @@
           if (Math.abs(nx) < 6.8) nx = Math.sign(a.baseX) * 6.8;
           const nz = a.baseZ + Math.cos(t * 0.5) * 2.5;
           a.rig.root.position.set(nx, 0, nz);
+          if(state.tramZ < -10)ParkAudio.animal(a.species,a.rig.root,camera,25);
           a.rig.root.rotation.y = Math.atan2(Math.cos(t * 0.6) * 2.2, -Math.sin(t * 0.5) * 2.5);
 
           // Decisive moment cycle (roaring, bear waving, hyena running)

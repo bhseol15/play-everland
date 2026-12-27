@@ -408,7 +408,7 @@
         init() {
           if (!this.ctx) {
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
-            if (AudioCtx) this.ctx = new AudioCtx();
+            if (AudioCtx) this.ctx = ParkAudio.effects(AudioCtx);
           }
           if (this.ctx && this.ctx.state === 'suspended') {
             this.ctx.resume().catch(() => {});
@@ -1222,7 +1222,7 @@
       // 10. WATER SPLASH PARTICLE SYSTEM
       // =======================================================
       function triggerWaterSplash(origin) {
-        SoundFX.playWaterSplash();
+        SoundFX.playWaterSplash();ParkAudio.cue('water');
         const mat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.9 });
         for (let i = 0; i < 45; i++) {
           const p = new THREE.Mesh(new THREE.SphereGeometry(0.18 + Math.random() * 0.25, 6, 6), mat.clone());
@@ -1734,6 +1734,7 @@
           pos.y += Math.sin(elapsed * 11) * 0.03;
         }
 
+        ParkAudio.motion(inWater?'rapids':'road',Math.min(.64,vehicleGroup.position.distanceTo(pos)*5));
         vehicleGroup.position.copy(pos);
         if (state.tourProgress < 0.995) {
           vehicleGroup.lookAt(lookPos);
@@ -1768,11 +1769,13 @@
           animatedAnimals.forEach((a) => {
             if (a.type === 'bob') {
               const neck=a.mesh.userData.neck;
+              if(neck)ParkAudio.animal('flamingo',a.mesh,camera,38);
               if(neck){const t=elapsed*a.speed*.42+a.mesh.rotation.y;neck.rotation.x=.12+1.73*Math.pow(Math.max(0,Math.sin(t)),5);neck.rotation.y=.19*Math.cos(t);}
               else a.mesh.position.y = a.baseY + Math.sin(elapsed * a.speed) * 0.08;
             } else if (a.type === 'sway') {
               a.mesh.rotation.y = a.baseRot + Math.sin(elapsed * a.speed) * 0.15;
             } else if (a.type === 'elephant' && a.mesh.userData.trunkPivot) {
+              ParkAudio.animal('elephant',a.mesh,camera,36);
               a.mesh.userData.trunkPivot.rotation.x = Math.sin(elapsed * a.speed) * 0.35;
             }
           });

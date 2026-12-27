@@ -1,0 +1,117 @@
+[data-mix] {
+  background: #fff7dc;
+  color: #194d48;
+  border: 1px solid #e6dabc;
+  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  cursor: pointer;
+  box-shadow: 0 2px 0 #30261912;
+  font-size: 16px;
+  padding: 0;
+}
+#splash [data-mix] {
+  position: absolute;
+  z-index: 8;
+  right: 16px;
+  top: calc(14px + env(safe-area-inset-top));
+  width: 42px;
+  height: 42px;
+}
+#sound-panel {
+  margin: auto;
+  padding: 0;
+  border: none;
+  border-radius: 24px;
+  background: #fffaf1;
+  color: #233e40;
+  width: min(385px, 94vw);
+  max-height: 92dvh;
+  box-shadow: 0 18px 55px #18273244;
+  font:
+    600 14px system-ui,
+    sans-serif;
+}
+#sound-panel::backdrop {
+  background: #08263688;
+  backdrop-filter: blur(4px);
+}
+#sound-panel form {
+  padding: 22px;
+}
+#sound-panel header {
+  font-size: 21px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+#sound-panel button {
+  border: 0;
+  font-weight: bold;
+  cursor: pointer;
+  padding: 8px 12px;
+  border-radius: 20px;
+  background: #ece9de;
+  color: #235450;
+}
+#sound-panel label {
+  display: grid;
+  grid-template-columns: 72px 1fr 44px;
+  align-items: center;
+  gap: 8px;
+  min-height: 39px;
+}
+#sound-panel input {
+  accent-color: #087963;
+  cursor: pointer;
+  width: 100%;
+  min-width: 0;
+}
+#sound-panel output {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+#sound-panel label.switch {
+  display: flex;
+}
+#sound-panel input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+}
+#sound-panel small {
+  color: #516867;
+}
+#sound-panel button.done {
+  width: 100%;
+  margin-top: 15px;
+  background: #087963;
+  color: white;
+  padding: 12px;
+  font-size: 16px;
+}
+@media (max-width: 520px) {
+  #topbar #hint,
+  #gameBar #rideClock {
+    display: none;
+  }
+  #topbar .right {
+    gap: 3px;
+  }
+  #topbar #wardrobe {
+    max-width: 44px;
+  }
+  #topbar [data-mix] {
+    width: 30px;
+    height: 30px;
+  }
+  #topbar #crumb {
+    overflow: hidden;
+    max-height: 2.6em;
+  }
+  #topbar #mapClock {
+    font-size: 10px;
+    padding: 6px 3px;
+  }
+}

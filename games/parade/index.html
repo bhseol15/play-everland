@@ -1044,7 +1044,7 @@
           try {
             if (!this.ctx) {
               const AudioCtx = window.AudioContext || window.webkitAudioContext;
-              this.ctx = new AudioCtx();
+              this.ctx = ParkAudio.effects(AudioCtx);
               this.masterGain = this.ctx.createGain();
               this.masterGain.gain.value = this.muted ? 0 : 0.45;
               this.masterGain.connect(this.ctx.destination);
@@ -1070,6 +1070,7 @@
           try {
             const now = this.ctx.currentTime;
             const step = this.stepIndex++;
+            ParkAudio.parade(step,isFever);
 
             // Kick
             const kickOsc = this.ctx.createOscillator();
@@ -1080,14 +1081,12 @@
             kickGain.gain.setValueAtTime(0.45, now);
             kickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
             kickOsc.connect(kickGain);
-            kickGain.connect(this.masterGain);
+            kickGain.connect(this.ctx.musicBus);
             kickOsc.start(now);
             kickOsc.stop(now + 0.15);
 
             // Snare / Hi-hat on off-beats
-            if (step % 2 === 1) {
-              this.playNoiseBurst(0.07, 0.14, 1800);
-            }
+            // Off-beat percussion follows the shared music bus.
 
             // Sparkling synth melody
             const freq = this.melodyNotes[step % this.melodyNotes.length] * (isFever ? 1.122 : 1);
@@ -1098,7 +1097,7 @@
             gain.gain.setValueAtTime(0.18, now);
             gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
             osc.connect(gain);
-            gain.connect(this.masterGain);
+            gain.connect(this.ctx.musicBus);
             osc.start(now);
             osc.stop(now + 0.36);
 
@@ -1112,7 +1111,7 @@
               bGain.gain.setValueAtTime(0.22, now);
               bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
               bOsc.connect(bGain);
-              bGain.connect(this.masterGain);
+              bGain.connect(this.ctx.musicBus);
               bOsc.start(now);
               bOsc.stop(now + 0.44);
             }
@@ -2348,7 +2347,7 @@
               state.feverCount++;
               feverRow.classList.add('fever-active');
               feverBanner.classList.add('show');
-              sound.playFeverFanfare();
+              sound.playFeverFanfare();ParkAudio.cue('cheer');
             }
           }
 
@@ -2403,6 +2402,7 @@
       }
 
       function showResultCard() {
+        ParkAudio.cue('cheer');ParkAudio.cue('bell');
         resultScreen.classList.remove('hidden');
         const s = state.score;
         const rank = s >= 12000 ? 'S' : s >= 7500 ? 'A' : s >= 3500 ? 'B' : 'C';

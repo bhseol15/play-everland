@@ -50,10 +50,10 @@
         if (!this.ctx) {
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
           if (!AudioCtx) return;
-          this.ctx = new AudioCtx();
+          this.ctx = ParkAudio.effects(AudioCtx);
         }
         if (this.ctx.state === 'suspended') this.ctx.resume();
-        this.startBGM();
+        ParkAudio.change('shop');
       }
       toggleMute() {
         this.muted = !this.muted;
@@ -1142,7 +1142,7 @@
     });
 
     document.getElementById('btn-take-bag').addEventListener('click', () => {
-      audio.sfxBag();
+      audio.sfxBag();ParkAudio.cue('bag');
       state.hasBag = true;
       fpBasketGroup.visible = false;
       fpBagGroup.visible = true;

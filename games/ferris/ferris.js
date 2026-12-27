@@ -187,7 +187,7 @@ const SoundFX = {
                 return;
             }
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
-            if (AudioCtx) this.ctx = new AudioCtx();
+            if (AudioCtx) this.ctx = ParkAudio.effects(AudioCtx);
         } catch (e) { /* 무시 */ }
     },
     playChime(isDeparture = true) {
@@ -2051,6 +2051,7 @@ function updateRidingPhase(dt) {
 
     // 곤돌라 내부 카메라 고정
     const alt = getCurrentAltitude();
+    ParkAudio.motion('wind',.12+.78*Math.max(0,(alt-PLATFORM_Y)/(2*WHEEL_RADIUS)));
     const x = WHEEL_RADIUS * Math.sin(state.rideProgressAngle);
     const lift = (alt - PLATFORM_Y) / (2 * WHEEL_RADIUS);
     // Lean toward the selected window so the mullion stays behind the eye.

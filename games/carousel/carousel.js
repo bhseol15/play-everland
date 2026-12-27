@@ -20,7 +20,7 @@
           if (!this.ctx) {
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
             if (!AudioCtx) return;
-            this.ctx = new AudioCtx();
+            this.ctx = ParkAudio.effects(AudioCtx);
             this.masterGain = this.ctx.createGain();
             this.masterGain.gain.value = this.muted ? 0 : 0.7;
             this.masterGain.connect(this.ctx.destination);
@@ -227,7 +227,7 @@
           u.rate = 1.03;
           u.pitch = 1.06;
           u.volume = 0.85;
-          window.speechSynthesis.speak(u);
+          ParkAudio.speak(u);
         } catch (e) {}
       }
     }
@@ -1272,13 +1272,13 @@
       castNPC.lookAt(0, 0, 0);
 
       targetCarouselSpeed = 0.42;
-      audio.startMusic();
+      ParkAudio.change('carousel');ParkAudio.cue('bell');
     }
 
     function startExitPhase() {
       currentState = STATE.EXIT;
       targetCarouselSpeed = 0;
-      audio.stopMusic();
+      ParkAudio.cue('bell');
 
       dom.btnSpeedToggle.classList.add('hidden');
       dom.rideTimerBox.classList.add('hidden');

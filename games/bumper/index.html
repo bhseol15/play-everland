@@ -752,7 +752,7 @@ const SFX = {
     try {
       if (!this.ctx) {
         const AC = window.AudioContext || window.webkitAudioContext;
-        if (AC) this.ctx = new AC();
+        if (AC) this.ctx = ParkAudio.effects(AC);
       }
       if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(()=>{});
     } catch(e) {}
@@ -2395,6 +2395,7 @@ function updatePhysics(dt){
     }
 
     const speed = Math.hypot(car.vx, car.vy);
+    if(car.isPlayer)ParkAudio.motion('motor',speed/280,steer*.36);
     const turnRate = car.isPlayer
       ? (2.45 + Math.min(1.05, speed / 260))
       : (2.15 + Math.min(0.85, speed / 280));

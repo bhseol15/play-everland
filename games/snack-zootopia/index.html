@@ -509,7 +509,7 @@
       init() {
         if (!this.ctx) {
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (AudioCtx) this.ctx = new AudioCtx();
+          if (AudioCtx) this.ctx = ParkAudio.effects(AudioCtx);
         }
         if (this.ctx && this.ctx.state === 'suspended') {
           this.ctx.resume().catch(() => {});
@@ -1290,7 +1290,7 @@
 
     function completePayment() {
       if (state.stage !== 'ORDER' || !state.cart.length || state.orderedSnacks.length) return;
-      SoundFX.beep();
+      SoundFX.beep();ParkAudio.cue('bell');
       const pad = document.getElementById('nfc-pad');
       pad.classList.add('border-emerald-400', 'bg-emerald-900');
       document.getElementById('nfc-status-icon').textContent = '✅';
