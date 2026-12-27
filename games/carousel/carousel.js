@@ -516,6 +516,7 @@
     const {view,scene,world,signal}=game, camera=view.pov, renderer=view.renderer;
     const player={pos:world.player};
     const models=plaza(scene), {hero,guide,roots}=models;
+    hero.equip();
     // Preserve atlas order and clear the 12 m queue radius.
     for(const g of roots){
       const {x,z}=g.position;
@@ -992,6 +993,7 @@
     }
     function createNPC({shirtColor,isCast,isKid,headband,seated}){
       const bear=isCast?guide.g:hero.g.clone();
+      if(!isCast)hero.equip(bear,null);
       bear.visible=true;bear.scale.setScalar(isCast?1:isKid?.58:.75);
       if(!isCast)bear.getObjectByName('jacket').material=new THREE.MeshLambertMaterial({color:shirtColor});
       waveArm(bear);seatedPose(bear,seated);

@@ -22,10 +22,10 @@ export function pandaPark(scene){
   // Extend the plaza lawn to cover both ends of the walking route.
   const lawn=new T.Mesh(new T.PlaneGeometry(160,180),new T.MeshLambertMaterial({color:0x8ecb84}));
   lawn.rotation.x=-Math.PI/2;lawn.position.set(0,-.24,-27);scene.add(lawn);
-  const player=hero.g;player.scale.setScalar(.83);player.rotation.y=Math.PI;
+  const player=hero.g;hero.equip();player.scale.setScalar(.83);player.rotation.y=Math.PI;
   scene.add(player);player.visible=false;
   const visitor=color=>{
-    const g=player.clone();g.visible=true;g.scale.setScalar(.75);
+    const g=player.clone();hero.equip(g,null);g.visible=true;g.scale.setScalar(.75);
     const dye=m=>{m.material=m.material.clone();m.material.color.setHex(color);};
     dye(g.getObjectByName('jacket'));dye(g.getObjectByName('backpack'));
     g.getObjectByName('cap').children.forEach(dye);

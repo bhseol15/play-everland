@@ -30,6 +30,7 @@ export function riverPark(scene){
   }
   function bear(role,profile,seated=false){
     const g=(role==='guide'?guide:hero).g.clone();
+    if(role==='hero')hero.equip(g);
     const part=name=>g.getObjectByName(name);
     g.position.set(0,0,0);g.rotation.y=0;g.scale.setScalar(seated?.63:.8);
     if(profile){

@@ -668,6 +668,7 @@
       onLoss:lost=>showToast(lost?'화면을 복구하고 있어요.':'화면이 복구됐어요.')});
     const {scene,world,view}=game, camera=view.pov;
     const models=plaza(scene), {roots,hero,guide,lamps}=models;
+    hero.equip();
     const find=name=>roots.find(g=>g.name===name);
     const shop=find('shop'),bench=find('bench');
     const cream=0xfff3d5,mint=0x24ad9e,green=0x176955,navy=0x293850,gold=0xffbe38,coral=0xed625a;

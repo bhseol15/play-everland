@@ -26,6 +26,7 @@ export function ridePlaza(id,canvas){
   }
   function bear(color,staff=false,scale=.78){
     const src=staff?guide.g:hero.g, g=src.clone();
+    if(!staff)hero.equip(g,null);
     g.rotation.set(0,0,0);g.position.set(0,0,0);g.scale.setScalar(scale);
     const coat=g.getObjectByName('jacket');
     coat.material=coat.material.clone();coat.material.color.setHex(color);
@@ -37,7 +38,7 @@ export function ridePlaza(id,canvas){
     sprites.set(g,roots.indexOf(src));return g;
   }
   scene.add(hero.g);sprites.set(hero.g,roots.indexOf(hero.g));hero.g.visible=false;
-  hero.g.scale.setScalar(.86);
+  hero.g.scale.setScalar(.86);hero.equip();
   const toggle=document.createElement('button');toggle.hidden=true;toggle.textContent='1인칭';
   toggle.style.cssText='position:fixed;z-index:45;right:12px;top:45%;background:#17354bea;color:white;border:2px solid #fff9;border-radius:24px;padding:9px 13px;font:bold 13px system-ui;cursor:pointer';
   document.body.append(toggle);

@@ -39,6 +39,7 @@ export function tourPlaza(id,canvas){
   function bear(role='guest',coat,hat){
     const src=role==='guide'?guide:hero;
     const root=src.g.clone();root.scale.setScalar(role==='hero'?.9:.8);root.rotation.y=0;
+    if(role==='hero')hero.equip(root);
     const part=n=>root.getObjectByName(n);
     const torsoGroup=part('jacket').parent;
     const shade=(m,color)=>{if(color!=null){m.material=m.material.clone();m.material.color.setHex(color);}};

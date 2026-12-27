@@ -1,3 +1,4 @@
+import {outfit} from '../wardrobe.mjs';
 import {THREE as T} from '../everland-engine.js';
 
 // Each root can be drawn independently in the lightweight view.
@@ -150,6 +151,7 @@ export function plaza(scene){
   const guide=buddy('guide',4.45,.72,0x216cb2,red,0xffdb9b),hero=buddy('hero',0,4,mint,sun,0xc88154);
   guide.g.rotation.y=-.32;
   hero.g.scale.setScalar(1.12);
+  hero.equip=(root=hero.g,id)=>outfit(T,root,id);
   // Batch repeated static geometry within each root; keep animated parts independent.
   for (const g of roots.filter(o=>['ground','flowers','steps','shop'].includes(o.name))) {
     const batches=new Map();

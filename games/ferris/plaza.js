@@ -33,7 +33,7 @@ export function station(scene){
         g.userData={legL,legR,armL,armR,shadow,body:legL.parent,walkPhase:0};
         pose(g,'stand');return g;
     }
-    const player=bear();scene.add(player);player.visible=false;
+    const player=bear();hero.equip(player);scene.add(player);player.visible=false;
     return {player,bear,models,animate(t){
         drops.forEach(([drop,curve],i)=>curve.getPoint((t*.84+i*.27)%1,drop.position));
     }};

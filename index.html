@@ -91,6 +91,7 @@
   <div id="topbar">
     <h1><span class="mascot" aria-hidden="true"></span><span id="crumb">에버랜드</span></h1>
     <div class="right">
+      <select hidden id="wardrobe" aria-label="구매한 굿즈 착용" style="max-width:72px;padding:6px;border:1px solid #ddd;border-radius:12px;background:white"></select>
       <span class="park-clock" id="mapClock" aria-live="polite"></span>
       <div id="hint">지도나 목록에서 가고 싶은 구역을 골라 보세요.</div>
       <button id="btnOverview">◀ 전체 지도</button>
@@ -149,7 +150,7 @@
 
 <!-- 시작 화면 -->
 <section id="splash" aria-labelledby="parkName">
-  <small id="buildVersion" style="position:absolute;z-index:6;right:calc(10px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));padding:3px 8px;border-radius:10px;background:#12263aba;color:white;font:11px/1.4 monospace;pointer-events:none">v2026.12.27.6</small>
+  <small id="buildVersion" style="position:absolute;z-index:6;right:calc(10px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));padding:3px 8px;border-radius:10px;background:#12263aba;color:white;font:11px/1.4 monospace;pointer-events:none">v2026.12.27.7</small>
   <div class="clouds" aria-hidden="true"><i></i><i></i><i></i></div>
   <picture><source media="(max-aspect-ratio: 11/10)" srcset="park/portrait.webp"><img src="park/entrance.webp" alt="관람차 앞에서 손을 흔드는 노란 모자 곰과 빨간 모자 안내원" fetchpriority="high"></picture>
   <svg class="flags" aria-hidden="true" viewBox="0 0 440 92" fill="none">
@@ -909,6 +910,20 @@ document.getElementById('btnStart').addEventListener('click', ()=>{
 });
 document.getElementById('btnOverview').addEventListener('click', ()=>{ exitZone(); toast('🗺️ 전체 지도로 돌아왔어요'); });
 
+</script>
+<script type="module">
+import {readWear,wear,hats} from './engine/wardrobe.mjs';
+const menu=document.getElementById('wardrobe');
+function refreshWear(){
+  const {active,owned}=readWear();
+  menu.hidden=!owned.length;
+  menu.replaceChildren(new Option('🧢 기본 모자',''),...owned.map(id=>new Option(hats[id],id)));
+  menu.value=active||'';
+  menu.title=active?hats[active]:'기본 모자';
+  menu.dataset.icon=active?hats[active].split(' ')[0]:'';
+}
+menu.onchange=()=>{if(!wear(menu.value))toast('착용 상태를 저장할 수 없어요.');refreshWear()};
+window.addEventListener('storage',refreshWear);window.addEventListener('pageshow',refreshWear);refreshWear();
 </script>
 <script src="park/map.js"></script>
 <script src="park/intro.js"></script>

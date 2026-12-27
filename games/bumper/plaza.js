@@ -58,12 +58,13 @@ export function bumperPark(){
   // Playground faces +Z; the vehicle's local forward axis is +X.
   function actor(batch,parent,role,{coat,seat=false,bag=false}={}){
     const body=(role==='guide'?guide.body:hero.body).clone();
+    if(role==='hero')hero.equip(body);
     const root=new T.Group();parent.add(root);
     const size=seat?16:role==='hero'?20:18;
     const pose=new T.Group();pose.rotation.y=Math.PI/2;pose.scale.setScalar(size);root.add(pose);
     const parts=[[],[]];
     body.updateMatrixWorld(true);
-    body.traverse(m=>{
+    body.traverseVisible(m=>{
       if(!m.isMesh)return;
       const pack=m.name==='backpack'||m.name==='backpackPocket';
       if(pack&&!bag)return;

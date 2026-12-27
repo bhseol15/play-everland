@@ -1240,6 +1240,7 @@
     framePlaza();
     window.addEventListener('resize',framePlaza,{signal:game.signal});
     const models=plaza(scene), {roots,hero,guide,spin,cabins,lamps}=models;
+    hero.equip();
     const named=name=>roots.find(g=>g.name===name);
     const shop=named('shop'), wheel=named('wheel'), bench=named('bench');
     const trayGroup=new THREE.Group(), steamTex=view.renderer?createSteamTexture():null;

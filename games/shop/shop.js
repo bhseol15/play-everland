@@ -2,6 +2,7 @@
     // 1. CATALOG DATA (20 Everland Signature Goods across 5 Zones)
     import {create, THREE} from '../../engine/everland-engine.js';
     import {plaza} from '../../engine/playground/plaza.js';
+    import {readWear,wear} from '../../engine/wardrobe.mjs';
     import {flatShop} from './flat.js';
     const $=id=>document.getElementById(id);
     // =========================================================================
@@ -111,7 +112,7 @@
       },
       hasBasket: false,
       hasTriedMirror: false,
-      wearingId: null,
+      wearingId: readWear().active,
       basket: [], // array of catalog items
       checkedOut: false,
       hasBag: false,
@@ -172,7 +173,7 @@
       const wearBadge = document.getElementById('wearing-badge');
       if (state.wearingId) {
         const item = CATALOG.find(i => i.id === state.wearingId);
-        wearBadge.textContent = `${item.emoji} 시착 중`;
+        wearBadge.textContent = `${item.emoji} ${readWear().active===item.id?'착용 중':'시착 중'}`;
         wearBadge.classList.remove('hidden');
       } else {
         wearBadge.classList.add('hidden');
@@ -739,7 +740,7 @@
       const modal = document.getElementById('modal-mirror');
       modal.classList.remove('hidden');
       mirrorYaw=0;
-      setMirrorWearItem(preselectId || state.wearingId || 'panda_band');
+      setMirrorWearItem(preselectId || state.wearingId || 'panda_band',!!preselectId);
     }
 
     // =========================================================================
@@ -836,7 +837,8 @@
       for(const [key,mesh] of accessories)mesh.visible=(id===key);
       hero.g.getObjectByName('cap').visible=!id;
     }
-    function setMirrorWearItem(id){
+    function setMirrorWearItem(id,save=true){
+      if(save&&(!id||readWear().owned.includes(id))&&!wear(id))showToast('착용 상태를 저장할 수 없어요.');
       state.wearingId=mirrorSelectedId=id;
       dress(id);
       if(id)audio.sfxSparkle();
@@ -1009,14 +1011,14 @@
     function resetGame() {
       state.hasBasket = false;
       state.hasTriedMirror = false;
-      state.wearingId = null;
+      state.wearingId = readWear().active;
       state.basket = [];
       state.checkedOut = false;
       state.hasBag = false;
       state.queueStage = 0;
       state.modalOpen = false;
       game.reset();
-      dress(null);
+      dress(state.wearingId);
       $('btn-method-card').click();
       $('destination').value='';
       fpBasketGroup.visible = false;
@@ -1108,6 +1110,9 @@
     document.getElementById('btn-tap-terminal').addEventListener('click', () => {
       if(state.checkedOut || $('checkout-stage-pay').classList.contains('hidden'))return;
       state.checkedOut = true;
+      if(!wear(state.wearingId,state.basket))showToast('이 브라우저에 구매 내역을 저장할 수 없어요.');
+      state.wearingId=readWear().active;
+      dress(state.wearingId);
       game.park.ride();
       audio.sfxPaySuccess();
       updateStepHUD();
@@ -1157,6 +1162,7 @@
         hat.visible=false;hero.body.add(hat);accessories.set(id,hat);
       }
     }
+    dress(state.wearingId);
     // Destinations stop at clear approach points. Only E / use can take an action.
     const menu=$('destination');
     for(const type of ['basket_stack','item','mirror','checkout','exit']){

@@ -130,6 +130,8 @@ function visitor(){
   const foot=y+(mode==='overview' ? 5 : size*.26);
   ctx.fillStyle='#28464442';ctx.beginPath();ctx.ellipse(x,foot,size*.26,size*.09,0,0,7);ctx.fill();
   sprite(ctx,moving?player.bearing||0:0,x,foot-size*.46-bob,size);
+  const icon=document.getElementById('wardrobe').dataset.icon;
+  if(icon){ctx.save();ctx.font=`${size*.32}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(icon,x,foot-size*.81-bob);ctx.restore();}
   if(!moving&&mode==='overview'){
     const top=foot-size-3+Math.sin(t*3)*3;
     ctx.fillStyle='#ffbe28';ctx.strokeStyle='white';ctx.lineWidth=2;poly([[x-9,top-9],[x+9,top-9],[x,top]]);ctx.fill();ctx.stroke();
