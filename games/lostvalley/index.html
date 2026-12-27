@@ -1,97 +1,1836 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>로스트밸리 - 미니게임 템플릿</title>
-<style>
-  /* ===== 기본 스타일 (마음껏 바꿔도 됨) ===== */
-  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-  html,body{width:100%;height:100%;overflow:hidden;font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;background:#dff3ff;color:#3b3b58;user-select:none}
-  .screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px}
-  .screen.on{display:flex}
-  h1{font-size:34px}
-  p{color:#6b6b8a;line-height:1.6}
-  .btn{border:none;border-radius:18px;padding:14px 36px;font-size:18px;font-weight:800;cursor:pointer;font-family:inherit;background:#ff8fb1;color:#fff;box-shadow:0 5px 0 #e0658f}
-  .btn:active{transform:scale(.96)}
-  /* 플레이 화면 */
-  #hud{position:fixed;top:12px;left:0;right:0;display:flex;justify-content:center;gap:20px;font-weight:800;font-size:18px}
-  #hud span{background:#fff;padding:6px 14px;border-radius:20px;box-shadow:0 3px 10px rgba(0,0,0,.1)}
-  #target{position:absolute;width:80px;height:80px;border-radius:50%;background:#ffd766;border:5px solid #fff;box-shadow:0 6px 16px rgba(0,0,0,.15);display:flex;align-items:center;justify-content:center;font-size:36px;cursor:pointer}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>에버랜드 로스트밸리 - 수륙양용차 투어</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="ui.css">
+  <style>
+    #title-screen>div,#memory-modal>div {max-height:96dvh;overflow-y:auto}
+    canvas {touch-action:none}
+    #ride-map {margin-top:6px}
+    @media(min-width:700px){
+      #hud:has(#joystick-container:not(.hidden)) #action-prompts {position:fixed;bottom:16%;right:16px;align-items:flex-end}
+      #hud:has(#joystick-container:not(.hidden)) #subtitle-stack {position:fixed;bottom:12px;left:50%;transform:translateX(-50%);max-width:55vw}
+      #hud:has(#joystick-container:not(.hidden)) #control-hint {display:none}
+    }
+    @media(max-height:530px){#hud {padding:5px} #driver-sub,#guide-sub {display:none} #hud #joystick-container {position:absolute;bottom:4px;left:4px}}
+  </style>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Noto Sans KR', 'Inter', sans-serif;
+      background-color: #1c2419;
+    }
+    #game-canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    /* HUD Layer: never blocks clicks except on interactive children */
+    .hud-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+    }
+    .interactive {
+      pointer-events: auto;
+    }
+    /* Safari styled buttons */
+    .btn-safari {
+      background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+      border: 2px solid #fde68a;
+      box-shadow: 0 4px 14px rgba(180, 83, 9, 0.45), inset 0 1px 0 rgba(255,255,255,0.35);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+    }
+    .btn-safari:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+    .btn-safari:active {
+      transform: translateY(1px) scale(0.98);
+    }
+    .btn-emerald {
+      background: linear-gradient(135deg, #10b981 0%, #047857 100%);
+      border: 2px solid #a7f3d0;
+      box-shadow: 0 4px 14px rgba(4, 120, 87, 0.45), inset 0 1px 0 rgba(255,255,255,0.35);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .btn-emerald:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+    .btn-emerald:active {
+      transform: translateY(1px) scale(0.98);
+    }
+    /* Shutter Flash Animation */
+    @keyframes shutterFlash {
+      0% { opacity: 0.9; }
+      100% { opacity: 0; }
+    }
+    .flash-active {
+      animation: shutterFlash 0.35s ease-out forwards;
+    }
+    /* Passenger Cheer Floating Bubble */
+    @keyframes floatUpFade {
+      0% { opacity: 0; transform: translate(-50%, 10px) scale(0.9); }
+      15% { opacity: 1; transform: translate(-50%, 0px) scale(1); }
+      85% { opacity: 1; transform: translate(-50%, -18px) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -32px) scale(0.95); }
+    }
+    .cheer-bubble {
+      animation: floatUpFade 3.2s ease-out forwards;
+    }
+    /* Virtual Joystick */
+    #joystick-zone {
+      width: 120px;
+      height: 120px;
+      border-radius: 9999px;
+      background: rgba(20, 30, 20, 0.45);
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      backdrop-filter: blur(4px);
+      position: relative;
+    }
+    #joystick-knob {
+      width: 48px;
+      height: 48px;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 35% 35%, #fef3c7, #d97706);
+      border: 2px solid #fff;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+    /* Custom Scrollbar for Memory Card Modal */
+    .custom-scroll {
+      touch-action: pan-y;
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(217, 119, 6, 0.6);
+      border-radius: 9999px;
+    }
+  </style>
 </head>
 <body>
+  <!-- 3D WebGL Canvas Container -->
+  <div id="game-canvas-container"></div>
 
-<!-- ① 시작 화면 -->
-<div class="screen on" id="scrStart">
-  <div style="font-size:60px">🦒</div>
-  <h1>로스트밸리</h1>
-  <p>여기에 게임 설명을 적어요.<br>(현재는 연결 테스트용 기본 템플릿입니다)</p>
-  <button class="btn" onclick="startGame()">시작!</button>
-</div>
+  <!-- Camera Shutter Flash Overlay -->
+  <div id="shutter-flash" class="fixed inset-0 bg-white opacity-0 pointer-events-none z-40"></div>
 
-<!-- ② 플레이 화면 -->
-<div class="screen" id="scrPlay">
-  <div id="hud"><span id="hudTime">⏱ 10</span><span id="hudScore">⭐ 0</span></div>
-  <div id="target">🎈</div>
-</div>
+  <!-- =========================================================
+       TITLE SCREEN OVERLAY (DOM-First)
+       ========================================================= -->
+  <div id="title-screen" class="fixed inset-0 z-50 flex items-center justify-center bg-gradient-to-b from-amber-950/90 via-stone-900/90 to-emerald-950/95 p-4">
+    <div class="max-w-lg w-full bg-stone-900/85 border-2 border-amber-400/60 rounded-3xl p-6 sm:p-8 text-center shadow-2xl backdrop-blur-md">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-bold tracking-wider mb-3">
+        <span>🚙 EVERLAND LOST VALLEY</span>
+      </div>
+      <h1 class="text-3xl sm:text-4xl font-black text-white tracking-tight mb-2">
+        로스트밸리<br/><span class="text-amber-400">수륙양용차 투어</span>
+      </h1>
+      <p class="text-stone-300 text-sm sm:text-base mb-6 leading-relaxed">
+        육지와 물 위를 넘나드는 수륙양용차를 타고 6개의 야생 동물 존을 탐험하세요! 창문 너머로 다가오는 기린에게 직접 먹이도 줄 수 있습니다.
+      </p>
 
-<!-- ③ 결과 화면 (허브 밖에서 단독 실행할 때만 보임) -->
-<div class="screen" id="scrEnd">
-  <div style="font-size:60px">🏁</div>
-  <h1>끝!</h1>
-  <p id="endText"></p>
-  <button class="btn" onclick="startGame()">다시 하기</button>
-</div>
+      <!-- Control Guide -->
+      <div class="grid grid-cols-2 gap-3 text-left bg-stone-800/70 rounded-2xl p-4 mb-6 border border-stone-700/80 text-xs sm:text-sm text-stone-200">
+        <div class="flex items-start gap-2">
+          <span class="text-lg">🚶</span>
+          <div>
+            <div class="font-bold text-amber-300">이동 (대기·출구)</div>
+            <div class="text-stone-400">WASD / 방향키 / 가상 조이스틱 / 조이콘</div>
+          </div>
+        </div>
+        <div class="flex items-start gap-2">
+          <span class="text-lg">👀</span>
+          <div>
+            <div class="font-bold text-amber-300">360° 둘러보기</div>
+            <div class="text-stone-400">마우스·화면 드래그 / 우측 스틱</div>
+          </div>
+        </div>
+        <div class="flex items-start gap-2">
+          <span class="text-lg">📷</span>
+          <div>
+            <div class="font-bold text-emerald-300">자유 포토 촬영</div>
+            <div class="text-stone-400">촬영 버튼 / Space / C (PNG 저장)</div>
+          </div>
+        </div>
+        <div class="flex items-start gap-2">
+          <span class="text-lg">🦒</span>
+          <div>
+            <div class="font-bold text-emerald-300">기린 먹이 주기</div>
+            <div class="text-stone-400">기린 존에서 나뭇잎 버튼 클릭</div>
+          </div>
+        </div>
+      </div>
 
-<script>
-/* =========================================================
-   ★ 에버랜드 연결 규칙 — 이 블록은 그대로 두세요 ★
-   ========================================================= */
-const EVERLAND = {
-  inHub: window.parent !== window,                 // 허브(iframe) 안에서 실행 중인지
-  // 게임이 끝나면 이 함수 하나만 호출하면 됩니다. score 는 숫자, rank 는 선택(예:'S','A','B')
-  end(score, rank){
-    if (this.inHub) parent.postMessage({ type:'EVERLAND_END', score:Number(score)||0, rank }, '*');
-    else { document.getElementById('endText').textContent = `점수 ${score}` + (rank?` · 랭크 ${rank}`:''); show('scrEnd'); }
-  },
-  // (선택) 중간에 그만둘 때
-  quit(){ if (this.inHub) parent.postMessage({ type:'EVERLAND_QUIT' }, '*'); else show('scrStart'); }
-};
-// (선택) 허브가 보내주는 시작 신호. 필요 없으면 지워도 됩니다.
-window.addEventListener('message', e => { if (e.data && e.data.type === 'EVERLAND_START') { /* e.data.ride, e.data.name */ } });
+      <button id="btn-start-game" class="btn-safari interactive w-full py-4 rounded-2xl text-white font-extrabold text-lg tracking-wide cursor-pointer">
+        🌿 로스트밸리 입장하기
+      </button>
+    </div>
+  </div>
 
-/* =========================================================
-   ↓↓↓ 여기부터 자유롭게 게임을 만드세요 (아래는 예시: 풍선 터뜨리기) ↓↓↓
-   ========================================================= */
-function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on', s.id===id)); }
+  <!-- =========================================================
+       MAIN HUD LAYER
+       ========================================================= -->
+  <div id="hud" class="hud-layer hidden flex flex-col justify-between p-3 sm:p-4">
+    <!-- Top Bar -->
+    <div class="flex items-start justify-between gap-2 w-full">
+      <!-- Left: Zone & Phase Badge -->
+      <div class="flex flex-col gap-1.5 max-w-[65%]">
+        <div class="inline-flex items-center gap-2 bg-stone-900/75 border border-amber-400/40 backdrop-blur-md px-3.5 py-1.5 rounded-2xl shadow-lg">
+          <span id="zone-icon" class="text-lg">🏛️</span>
+          <div>
+            <div id="phase-label" class="text-[10px] uppercase tracking-wider text-amber-300 font-bold leading-none">ENTRANCE & QUEUE</div>
+            <div id="zone-name" class="text-sm sm:text-base font-extrabold text-white leading-tight">로스트밸리 입구 · 대기줄</div>
+          </div>
+        </div>
+        <!-- Tour Progress Bar (Visible during TOUR) -->
+        <div id="tour-progress-wrap" class="hidden bg-stone-900/75 border border-stone-600/50 backdrop-blur-md px-3 py-1.5 rounded-xl w-56 sm:w-72">
+          <div class="flex justify-between text-[11px] text-stone-300 font-semibold mb-1">
+            <span>투어 진행률</span>
+            <span id="tour-progress-text">0%</span>
+          </div>
+          <div class="w-full h-2 bg-stone-700 rounded-full overflow-hidden">
+            <div id="tour-progress-bar" class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 rounded-full transition-all duration-150" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
 
-let score=0, time=10, timer=null;
-const target = document.getElementById('target');
+      <!-- Right: Controls (Speed, Camera, Audio) -->
+      <div class="flex items-center gap-2">
+        <!-- 1x / 2x Speed Toggle (Tour only) -->
+        <button id="btn-speed" class="hidden interactive bg-stone-900/80 hover:bg-stone-800 border border-amber-400/50 text-amber-300 font-extrabold text-xs sm:text-sm px-3 py-2 rounded-xl shadow-lg cursor-pointer">
+          ⚡ 1x
+        </button>
+        <!-- Photo Capture Button -->
+        <button id="btn-photo" class="interactive bg-stone-900/80 hover:bg-stone-800 border border-emerald-400/50 text-white font-bold text-xs sm:text-sm px-3 py-2 rounded-xl shadow-lg flex items-center gap-1.5 cursor-pointer" title="사진 촬영 (Space / C)">
+          <span>📷</span>
+          <span class="hidden sm:inline">촬영</span>
+          <span id="photo-count-badge" class="bg-emerald-500 text-stone-950 text-[10px] font-black px-1.5 py-0.5 rounded-full">0</span>
+        </button>
+        <!-- Audio Mute Toggle -->
+        <button id="btn-mute" class="interactive bg-stone-900/80 hover:bg-stone-800 border border-stone-500/60 text-white text-sm sm:text-base px-3 py-2 rounded-xl shadow-lg cursor-pointer" title="음소거 전환">
+          🔊
+        </button>
+      </div>
+    </div>
 
-function startGame(){
-  if (EVERLAND.inHub) parent.postMessage({type:'EVERLAND_RIDE',round:1}, '*');
-  score=0; time=10; updateHud(); moveTarget(); show('scrPlay');
-  clearInterval(timer);
-  timer = setInterval(()=>{ time--; updateHud(); if(time<=0){ clearInterval(timer); finish(); } }, 1000);
-}
-function updateHud(){
-  document.getElementById('hudTime').textContent = '⏱ '+time;
-  document.getElementById('hudScore').textContent = '⭐ '+score;
-}
-function moveTarget(){
-  const w = innerWidth-100, h = innerHeight-160;
-  target.style.left = (10+Math.random()*w)+'px';
-  target.style.top  = (70+Math.random()*h)+'px';
-}
-function hit(e){ e.preventDefault(); if(time<=0) return; score++; updateHud(); moveTarget(); }
-target.addEventListener('mousedown', hit);
-target.addEventListener('touchstart', hit, {passive:false});
+    <!-- Center Floating Area: Subtitles, Passenger Cheers, Interactive Prompts -->
+    <div class="relative flex-1 flex flex-col items-center justify-end pb-2 sm:pb-4 pointer-events-none">
+      <!-- Passenger Cheer Floating Container -->
+      <div id="cheer-container" class="absolute top-6 left-1/2 -translate-x-1/2 w-full max-w-md h-24 pointer-events-none"></div>
 
-function finish(){
-  const rank = score>=20?'S':score>=14?'A':score>=8?'B':'C';
-  EVERLAND.end(score, rank);     // ← 끝날 때 이 한 줄!
-}
-</script>
+      <!-- Interactive Context Action Prompts -->
+      <div id="action-prompts" class="flex flex-col items-center gap-2 mb-3">
+        <!-- Walk Skip / Quick Jump -->
+        <button id="btn-skip-queue" class="hidden interactive bg-stone-900/80 hover:bg-stone-800 border border-amber-400/50 text-amber-200 text-xs sm:text-sm font-bold px-4 py-2 rounded-full shadow-lg cursor-pointer">
+          ⏩ 바로 탑승장으로 이동
+        </button>
+        <button id="btn-skip-exit" class="hidden interactive bg-stone-900/80 hover:bg-stone-800 border border-emerald-400/50 text-emerald-200 text-xs sm:text-sm font-bold px-4 py-2 rounded-full shadow-lg cursor-pointer">
+          🎴 추억 카드 바로 보기
+        </button>
+
+        <!-- Boarding Interact Button -->
+        <button id="btn-board-vehicle" class="hidden interactive btn-emerald text-white font-extrabold text-sm sm:text-base px-6 py-3 rounded-2xl cursor-pointer animate-bounce">
+          🚙 수륙양용차 탑승하기 (E)
+        </button>
+
+        <!-- Seat Selection Panel -->
+        <div id="seat-select-panel" class="hidden interactive bg-stone-900/90 border-2 border-amber-400/70 backdrop-blur-md rounded-3xl p-4 sm:p-5 max-w-md w-full shadow-2xl text-center">
+          <div class="text-amber-300 text-xs font-bold mb-1">BOARDING · 좌석 선택</div>
+          <h2 class="text-white font-extrabold text-lg mb-3">원하는 창가 좌석을 선택하세요</h2>
+          <div class="grid grid-cols-2 gap-3">
+            <button id="btn-seat-left" class="btn-safari text-white font-bold py-3 px-3 rounded-2xl cursor-pointer">
+              <div class="text-base">⬅️ 좌측 창가</div>
+              <div class="text-[11px] text-amber-100 font-normal mt-0.5">협곡·코끼리·기린 근접</div>
+            </button>
+            <button id="btn-seat-right" class="btn-safari text-white font-bold py-3 px-3 rounded-2xl cursor-pointer">
+              <div class="text-base">우측 창가 ➡️</div>
+              <div class="text-[11px] text-amber-100 font-normal mt-0.5">초원·홍학·기린 근접</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Safety Belt Button -->
+        <button id="btn-safety-belt" class="hidden interactive btn-safari text-white font-extrabold text-base px-6 py-3.5 rounded-2xl cursor-pointer">
+          🔒 안전벨트 착용하기 (E)
+        </button>
+
+        <!-- Giraffe Feeding Button -->
+        <button id="btn-feed-giraffe" class="hidden interactive btn-emerald text-white font-extrabold text-base sm:text-lg px-7 py-3.5 rounded-2xl cursor-pointer animate-pulse">
+          🌿 기린에게 나뭇잎 먹이 주기 (E)
+        </button>
+
+        <!-- Unboard / Exit Vehicle Button -->
+        <button id="btn-unboard" class="hidden interactive btn-safari text-white font-extrabold text-base px-6 py-3.5 rounded-2xl cursor-pointer">
+          🔓 안전벨트 해제 및 하차하기 (E)
+        </button>
+      </div>
+
+      <!-- Subtitle Boxes (Driver & Guide Cast) -->
+      <div id="subtitle-stack" class="w-full max-w-xl flex flex-col gap-2 px-2">
+        <!-- Driver Subtitle -->
+        <div id="driver-sub" class="hidden bg-slate-900/85 border-l-4 border-sky-400 backdrop-blur-md rounded-r-2xl px-4 py-2.5 shadow-lg">
+          <div class="flex items-center gap-2 text-xs font-extrabold text-sky-300 mb-0.5">
+            <span>🧢 드라이버 (Driver)</span>
+          </div>
+          <div id="driver-sub-text" class="text-white text-xs sm:text-sm font-medium leading-snug"></div>
+        </div>
+        <!-- Guide Cast Subtitle -->
+        <div id="guide-sub" class="hidden bg-stone-900/85 border-l-4 border-amber-400 backdrop-blur-md rounded-r-2xl px-4 py-2.5 shadow-lg">
+          <div class="flex items-center gap-2 text-xs font-extrabold text-amber-300 mb-0.5">
+            <span>🎤 가이드 캐스트 (Guide)</span>
+          </div>
+          <div id="guide-sub-text" class="text-white text-xs sm:text-sm font-medium leading-snug"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Bar: Mobile Virtual Joystick (only during walking phases) & Hint -->
+    <div class="flex items-end justify-between w-full">
+      <div id="joystick-container" class="hidden interactive pb-2 pl-2">
+        <div id="joystick-zone">
+          <div id="joystick-knob"></div>
+        </div>
+      </div>
+      <div class="ml-auto bg-stone-900/60 backdrop-blur-sm text-stone-300 text-[11px] px-3 py-1.5 rounded-full border border-stone-700/60">
+        <span id="control-hint">드래그하여 360° 둘러보기</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MEMORY CARD & PHOTO ALBUM MODAL
+       ========================================================= -->
+  <div id="memory-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-3 sm:p-6">
+    <div class="bg-stone-900 border-2 border-amber-400/70 rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+      <!-- Header -->
+      <div class="bg-gradient-to-r from-amber-800/80 to-emerald-900/80 px-6 py-4 border-b border-amber-400/30 flex items-center justify-between">
+        <div>
+          <div class="text-amber-300 text-xs font-bold tracking-wider">EVERLAND LOST VALLEY</div>
+          <h2 class="text-white text-xl sm:text-2xl font-black">🦒 로스트밸리 추억 카드</h2>
+        </div>
+        <span class="text-3xl">🚙</span>
+      </div>
+
+      <!-- Scrollable Body -->
+      <div class="p-5 sm:p-6 overflow-y-auto custom-scroll space-y-5">
+        <!-- Summary Stats Grid -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="bg-stone-800/80 border border-stone-700 rounded-2xl p-3 text-center">
+            <div class="text-xs text-stone-400">선택 좌석</div>
+            <div id="stat-seat" class="text-sm sm:text-base font-extrabold text-amber-300 mt-1">좌측 창가</div>
+          </div>
+          <div class="bg-stone-800/80 border border-stone-700 rounded-2xl p-3 text-center">
+            <div class="text-xs text-stone-400">관람 구간</div>
+            <div class="text-sm sm:text-base font-extrabold text-emerald-300 mt-1">6 / 6 완료</div>
+          </div>
+          <div class="bg-stone-800/80 border border-stone-700 rounded-2xl p-3 text-center">
+            <div class="text-xs text-stone-400">기린 먹이 주기</div>
+            <div id="stat-giraffe" class="text-sm sm:text-base font-extrabold text-emerald-300 mt-1">성공 🌿</div>
+          </div>
+          <div class="bg-stone-800/80 border border-stone-700 rounded-2xl p-3 text-center">
+            <div class="text-xs text-stone-400">촬영 사진</div>
+            <div id="stat-photos" class="text-sm sm:text-base font-extrabold text-sky-300 mt-1">0장</div>
+          </div>
+        </div>
+
+        <!-- Photo Album Section -->
+        <div>
+          <h3 class="text-white font-bold text-base mb-3 flex items-center gap-2">
+            <span>📸 투어 포토 앨범</span>
+            <span class="text-xs font-normal text-stone-400">(PNG로 저장할 수 있습니다)</span>
+          </h3>
+          <div id="photo-gallery" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- Photos injected here -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div class="px-6 py-4 bg-stone-950/70 border-t border-stone-800 flex items-center justify-end gap-3">
+        <button id="btn-replay" class="btn-safari interactive text-white font-extrabold px-6 py-3 rounded-2xl cursor-pointer w-full sm:w-auto">
+          🔄 로스트밸리 다시 타기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast-box" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-300 bg-stone-900/90 border border-emerald-400/60 text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-full shadow-xl">
+    사진이 앨범에 저장되었습니다!
+  </div>
+
+  <!-- =========================================================
+       MAIN GAME SCRIPT (Three.js + Web Audio + State Machine)
+       ========================================================= -->
+  <script type="module">
+    import {THREE} from '../../engine/everland-engine.js';
+    import {ridePlaza} from '../ride-plaza.js';
+    (function () {
+      'use strict';
+
+      // =======================================================
+      // 1. LITE WEB AUDIO SYNTHESIZER (Belt, Splash, Shutter)
+      // =======================================================
+      const SoundFX = {
+        ctx: null,
+        muted: false,
+        init() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        },
+        toggleMute() {
+          this.muted = !this.muted;
+          return this.muted;
+        },
+        // Safety belt metallic click/clack
+        playBeltClick() {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          [0, 0.09].forEach((offset, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(idx === 0 ? 900 : 1400, now + offset);
+            osc.frequency.exponentialRampToValueAtTime(220, now + offset + 0.06);
+            gain.gain.setValueAtTime(0.35, now + offset);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.07);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + offset);
+            osc.stop(now + offset + 0.075);
+          });
+        },
+        // Water entry splash (filtered noise burst)
+        playWaterSplash() {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const duration = 1.4;
+          const bufferSize = this.ctx.sampleRate * duration;
+          const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.35));
+          }
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = buffer;
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(950, now);
+          filter.frequency.exponentialRampToValueAtTime(280, now + duration);
+          filter.Q.value = 0.8;
+
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(0.65, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + duration);
+
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+          noise.start(now);
+        },
+        // Camera shutter crisp dual-click
+        playShutter() {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          [0, 0.065].forEach((offset) => {
+            const bufferSize = Math.floor(this.ctx.sampleRate * 0.04);
+            const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+              data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.25));
+            }
+            const noise = this.ctx.createBufferSource();
+            noise.buffer = buffer;
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = 'highpass';
+            filter.frequency.value = 1800;
+            const gain = this.ctx.createGain();
+            gain.gain.setValueAtTime(0.35, now + offset);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.04);
+            noise.connect(filter);
+            filter.connect(gain);
+            gain.connect(this.ctx.destination);
+            noise.start(now + offset);
+          });
+        }
+      };
+
+      // =======================================================
+      // 2. GAME STATE & CONFIGURATION
+      // =======================================================
+      const PHASES = {
+        TITLE: 'TITLE',
+        QUEUE_WALK: 'QUEUE_WALK',
+        SEAT_SELECT: 'SEAT_SELECT',
+        SAFETY_CHECK: 'SAFETY_CHECK',
+        TOUR: 'TOUR',
+        EXIT_WALK: 'EXIT_WALK',
+        MEMORY_CARD: 'MEMORY_CARD'
+      };
+
+      const ZONES = [
+        { id: 0, start: 0.00, end: 0.18, icon: '🏜️', name: '1. 바위 협곡 (바바리양 · 낙타)', label: 'ZONE 1 · ROCKY CANYON' },
+        { id: 1, start: 0.18, end: 0.38, icon: '🌾', name: '2. 초원 (얼룩말 · 코뿔소 · 치타)', label: 'ZONE 2 · SAVANNA' },
+        { id: 2, start: 0.38, end: 0.56, icon: '🌊', name: '3. 수상 입수 구간 (홍학 호수)', label: 'ZONE 3 · AMPHIBIOUS LAKE' },
+        { id: 3, start: 0.56, end: 0.78, icon: '🦒', name: '4. 기린 존 (근접 먹이 주기)', label: 'ZONE 4 · GIRAFFE ZONE' },
+        { id: 4, start: 0.78, end: 0.92, icon: '🐘', name: '5. 코끼리(코식이) · 백사자 존', label: 'ZONE 5 · ELEPHANT & WHITE LION' },
+        { id: 5, start: 0.92, end: 1.01, icon: '🏁', name: '6. 로스트밸리 하차장', label: 'ZONE 6 · UNLOADING DOCK' }
+      ];
+
+      const state = {
+        phase: PHASES.TITLE,
+        selectedSeat: 'left', // 'left' | 'right'
+        speedMultiplier: 1,   // 1 or 2
+        tourProgress: 0,      // 0.0 -> 1.0
+        tourDurationSec: 150, // ~2.5 minutes at 1x
+        currentZoneIdx: -1,
+        giraffeFed: false,
+        giraffePauseTimer: 0,
+        giraffePausedDone: false,
+        splashTriggered: false,
+        photos: [],           // { dataUrl, zoneName, timeStr }
+        beltFastened: false,
+        unboardReady: false,
+
+        // Camera & Player Walk
+        yaw: 0,
+        pitch: 0,
+        walkPos: new THREE.Vector3(0, 1.7, 26),
+        keys: {},
+        joyVec: { x: 0, y: 0 },
+        isDragging: false,
+        lastPointer: { x: 0, y: 0 },
+        gamepadPrevA: false,
+        gamepadPrevPhoto: false
+      };
+
+      // =======================================================
+      // 3. DOM REFERENCES
+      // =======================================================
+      const dom = {
+        canvasContainer: document.getElementById('game-canvas-container'),
+        titleScreen: document.getElementById('title-screen'),
+        btnStartGame: document.getElementById('btn-start-game'),
+        hud: document.getElementById('hud'),
+        zoneIcon: document.getElementById('zone-icon'),
+        phaseLabel: document.getElementById('phase-label'),
+        zoneName: document.getElementById('zone-name'),
+        tourProgressWrap: document.getElementById('tour-progress-wrap'),
+        tourProgressText: document.getElementById('tour-progress-text'),
+        tourProgressBar: document.getElementById('tour-progress-bar'),
+        btnSpeed: document.getElementById('btn-speed'),
+        btnPhoto: document.getElementById('btn-photo'),
+        photoCountBadge: document.getElementById('photo-count-badge'),
+        btnMute: document.getElementById('btn-mute'),
+        cheerContainer: document.getElementById('cheer-container'),
+        btnSkipQueue: document.getElementById('btn-skip-queue'),
+        btnSkipExit: document.getElementById('btn-skip-exit'),
+        btnBoardVehicle: document.getElementById('btn-board-vehicle'),
+        seatSelectPanel: document.getElementById('seat-select-panel'),
+        btnSeatLeft: document.getElementById('btn-seat-left'),
+        btnSeatRight: document.getElementById('btn-seat-right'),
+        btnSafetyBelt: document.getElementById('btn-safety-belt'),
+        btnFeedGiraffe: document.getElementById('btn-feed-giraffe'),
+        btnUnboard: document.getElementById('btn-unboard'),
+        driverSub: document.getElementById('driver-sub'),
+        driverSubText: document.getElementById('driver-sub-text'),
+        guideSub: document.getElementById('guide-sub'),
+        guideSubText: document.getElementById('guide-sub-text'),
+        joystickContainer: document.getElementById('joystick-container'),
+        joystickZone: document.getElementById('joystick-zone'),
+        joystickKnob: document.getElementById('joystick-knob'),
+        controlHint: document.getElementById('control-hint'),
+        shutterFlash: document.getElementById('shutter-flash'),
+        toastBox: document.getElementById('toast-box'),
+        memoryModal: document.getElementById('memory-modal'),
+        statSeat: document.getElementById('stat-seat'),
+        statGiraffe: document.getElementById('stat-giraffe'),
+        statPhotos: document.getElementById('stat-photos'),
+        photoGallery: document.getElementById('photo-gallery'),
+        btnReplay: document.getElementById('btn-replay')
+      };
+
+      // =======================================================
+      // 4. UI HELPER FUNCTIONS
+      // =======================================================
+      let driverTimer = null;
+      let guideTimer = null;
+      let toastTimer = null;
+
+      function showDriverSub(text, duration = 5000) {
+        dom.driverSubText.textContent = text;
+        dom.driverSub.classList.remove('hidden');
+        clearTimeout(driverTimer);
+        if (duration > 0) {
+          driverTimer = setTimeout(() => dom.driverSub.classList.add('hidden'), duration);
+        }
+      }
+
+      function showGuideSub(text, duration = 6000) {
+        dom.guideSubText.textContent = text;
+        dom.guideSub.classList.remove('hidden');
+        clearTimeout(guideTimer);
+        if (duration > 0) {
+          guideTimer = setTimeout(() => dom.guideSub.classList.add('hidden'), duration);
+        }
+      }
+
+      function showCheer(text) {
+        const el = document.createElement('div');
+        el.className = 'cheer-bubble absolute left-1/2 top-4 bg-white/90 text-stone-900 font-extrabold text-xs sm:text-sm px-4 py-1.5 rounded-full shadow-lg border-2 border-amber-400 whitespace-nowrap';
+        el.textContent = text;
+        dom.cheerContainer.appendChild(el);
+        setTimeout(() => el.remove(), 3300);
+      }
+
+      function showToast(msg) {
+        dom.toastBox.textContent = msg;
+        dom.toastBox.classList.remove('opacity-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => dom.toastBox.classList.add('opacity-0'), 2200);
+      }
+
+      function hideAllActionButtons() {
+        dom.btnSkipQueue.classList.add('hidden');
+        dom.btnSkipExit.classList.add('hidden');
+        dom.btnBoardVehicle.classList.add('hidden');
+        dom.seatSelectPanel.classList.add('hidden');
+        dom.btnSafetyBelt.classList.add('hidden');
+        dom.btnFeedGiraffe.classList.add('hidden');
+        dom.btnUnboard.classList.add('hidden');
+      }
+
+      // =======================================================
+      // 5. THREE.JS SCENE SETUP
+      // =======================================================
+      let scene, camera, ride;
+      const canvas = document.createElement('canvas');
+      let clock = new THREE.Clock();
+      let tourCurve;
+      let vehicleGroup, guideCastMesh, driverMesh, leafPropMesh;
+      let passengerNPCs = [];
+      let animatedAnimals = [];
+      let heroGiraffeLeft, heroGiraffeRight;
+      let splashParticles = [];
+      let boardingMarker, exitMarker;
+
+      function initThree() {
+        dom.canvasContainer.appendChild(canvas);
+        ride = ridePlaza('lostvalley',canvas);
+        scene = ride.scene;
+        camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.1, 350);
+        buildWorld();
+        buildTourPath();
+        buildAmphibiousVehicle();
+        buildZonesAndAnimals();
+
+        window.addEventListener('resize', onWindowResize);
+      }
+
+      function onWindowResize() {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+      }
+
+      // =======================================================
+      // 6. WORLD, QUEUE, DOCK & EXIT ARCHITECTURE
+      // =======================================================
+      function createSignBoard(text, bgColor = '#3f2e18', textColor = '#fef3c7') {
+        const canvas = document.createElement('canvas');
+        canvas.width = 512;
+        canvas.height = 160;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = bgColor;
+        ctx.fillRect(0, 0, 512, 160);
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 10;
+        ctx.strokeRect(8, 8, 496, 144);
+        ctx.fillStyle = textColor;
+        ctx.font = 'bold 42px "Noto Sans KR", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, 256, 80);
+
+        const tex = new THREE.CanvasTexture(canvas);
+        return new THREE.Mesh(
+          new THREE.PlaneGeometry(4.2, 1.3),
+          new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide })
+        );
+      }
+
+      function buildWorld() {
+        // Main Safari Terrain Ground
+        // Recess the lake bed so terrain doesn't cover the water or the vehicle.
+        const groundGeo = new THREE.PlaneGeometry(420,420,140,140);
+        const vertices=groundGeo.attributes.position;
+        for(let i=0;i<vertices.count;i++){
+          const radius=Math.hypot(vertices.getX(i)-10,vertices.getY(i)-108);
+          vertices.setZ(i,-2.4*(1-THREE.MathUtils.smoothstep(radius,29,36)));
+        }
+        groundGeo.computeVertexNormals();
+        const groundMat = new THREE.MeshLambertMaterial({ color: 0x8da45c });
+        const ground = new THREE.Mesh(groundGeo, groundMat);
+        ground.rotation.x = -Math.PI / 2;
+        ground.receiveShadow = true;
+        scene.add(ground);
+
+        // Lake Water Plane (for Zone 3: Amphibious Water Entry)
+        const lakeGeo = new THREE.CircleGeometry(36, 36);
+        const lakeMat = new THREE.MeshPhongMaterial({
+          color: 0x1d9bf0,
+          shininess: 90,
+          transparent: true,
+          opacity: 0.85
+        });
+        const lake = new THREE.Mesh(lakeGeo, lakeMat);
+        lake.rotation.x = -Math.PI / 2;
+        lake.position.set(10, -0.55, -108);
+        scene.add(lake);
+
+        // Concrete Ramp into & out of Lake
+        const rampMat = new THREE.MeshLambertMaterial({ color: 0x9ca3af });
+        const rampIn = new THREE.Mesh(new THREE.BoxGeometry(8, 0.5, 16), rampMat);
+        rampIn.position.set(34, -0.4, -84);
+        rampIn.rotation.y = -0.6;
+        rampIn.rotation.x = 0.14;
+        scene.add(rampIn);
+
+        const rampOut = new THREE.Mesh(new THREE.BoxGeometry(8, 0.5, 16), rampMat);
+        rampOut.position.set(-20, -0.4, -108);
+        rampOut.rotation.y = 1.4;
+        rampOut.rotation.x = -0.14;
+        scene.add(rampOut);
+
+        // --- ENTRANCE & QUEUE AREA (z = 28 down to z = 2) ---
+        const pathMat = new THREE.MeshLambertMaterial({ color: 0xc8b28c });
+        const queuePath = new THREE.Mesh(new THREE.BoxGeometry(7, 0.12, 30), pathMat);
+        queuePath.position.set(0, 0.06, 15);
+        queuePath.receiveShadow = true;
+        scene.add(queuePath);
+
+        // Entrance Arch ("LOST VALLEY")
+        const pillarMat = new THREE.MeshLambertMaterial({ color: 0x7c4a24 });
+        const leftPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 5.5, 8), pillarMat);
+        leftPillar.position.set(-3.6, 2.75, 24);
+        scene.add(leftPillar);
+        const rightPillar = leftPillar.clone();
+        rightPillar.position.set(3.6, 2.75, 24);
+        scene.add(rightPillar);
+        const archBeam = new THREE.Mesh(new THREE.BoxGeometry(8.6, 1.0, 0.8), pillarMat);
+        archBeam.position.set(0, 5.5, 24);
+        scene.add(archBeam);
+        const archSign = createSignBoard('LOST VALLEY 입구', '#451a03', '#fde68a');
+        archSign.position.set(0, 5.5, 24.45);
+        scene.add(archSign);
+
+        // Wooden Fences along Queue
+        const fenceMat = new THREE.MeshLambertMaterial({ color: 0x8b5a2b });
+        for (let z = 6; z <= 22; z += 3) {
+          [-3.4, 3.4].forEach((x) => {
+            const post = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.2, 0.22), fenceMat);
+            post.position.set(x, 0.6, z);
+            scene.add(post);
+          });
+        }
+        [-3.4, 3.4].forEach((x) => {
+          const rail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.15, 18), fenceMat);
+          rail.position.set(x, 0.95, 14);
+          scene.add(rail);
+        });
+
+        // Queue Exhibition Enclosures (Meerkat & Fennec Fox)
+        const exhibSignL = createSignBoard('미어캣 전시 존', '#1e3a2f', '#a7f3d0');
+        exhibSignL.scale.set(0.55, 0.55, 1);
+        exhibSignL.position.set(-4.2, 1.9, 17);
+        exhibSignL.rotation.y = Math.PI / 2;
+        scene.add(exhibSignL);
+
+        // Cute Meerkats on Left Mound
+        const mound = new THREE.Mesh(new THREE.ConeGeometry(2.2, 1.0, 8), new THREE.MeshLambertMaterial({ color: 0xb08968 }));
+        mound.position.set(-6.2, 0.5, 17);
+        scene.add(mound);
+        for (let i = 0; i < 3; i++) {
+          const mk = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.65, 8), new THREE.MeshLambertMaterial({ color: 0xd4a373 }));
+          mk.position.set(-5.8 - i * 0.6, 1.15, 16.5 + (i % 2));
+          scene.add(mk);
+        }
+
+        const exhibSignR = createSignBoard('사막여우 · 호저 존', '#451a03', '#fde68a');
+        exhibSignR.scale.set(0.55, 0.55, 1);
+        exhibSignR.position.set(4.2, 1.9, 12);
+        exhibSignR.rotation.y = -Math.PI / 2;
+        scene.add(exhibSignR);
+
+        // Cute Fennec Foxes on Right
+        for (let i = 0; i < 2; i++) {
+          const fox = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.38, 0.7), new THREE.MeshLambertMaterial({ color: 0xf4d3a1 }));
+          fox.position.set(5.8 + i * 1.1, 0.35, 12);
+          scene.add(fox);
+        }
+
+        // Queued NPC Visitors ahead of player
+        const npcColors = [0xef4444, 0x3b82f6, 0x10b981, 0xf59e0b];
+        for (let i = 0; i < 4; i++) {
+          const npc = createSimplePerson(npcColors[i]);
+          npc.position.set((i % 2 === 0 ? -0.9 : 0.9), 0, 14 - i * 2.6);
+          npc.rotation.y = Math.PI;
+          scene.add(npc);
+        }
+
+        // Boarding Dock Platform (around z = 0)
+        const dock = new THREE.Mesh(new THREE.BoxGeometry(11, 0.35, 9), new THREE.MeshLambertMaterial({ color: 0x78716c }));
+        dock.position.set(0, 0.17, 0);
+        dock.receiveShadow = true;
+        scene.add(dock);
+
+        const dockSign = createSignBoard('수륙양용차 탑승장', '#064e3b', '#6ee7b7');
+        dockSign.position.set(0, 4.2, 3.8);
+        scene.add(dockSign);
+
+        // Glowing Green Boarding Marker
+        boardingMarker = new THREE.Mesh(
+          new THREE.RingGeometry(0.8, 1.25, 24),
+          new THREE.MeshBasicMaterial({ color: 0x10b981, side: THREE.DoubleSide })
+        );
+        boardingMarker.rotation.x = -Math.PI / 2;
+        boardingMarker.position.set(0, 0.38, 3.0);
+        scene.add(boardingMarker);
+
+        // --- EXIT PLATFORM & ARCH (at x = -22, z = 6) ---
+        const exitDeck = new THREE.Mesh(new THREE.BoxGeometry(10, 0.35, 16), new THREE.MeshLambertMaterial({ color: 0x78716c }));
+        exitDeck.position.set(-24, 0.17, 8);
+        scene.add(exitDeck);
+
+        const exitArchL = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.45, 4.8, 8), pillarMat);
+        exitArchL.position.set(-27.2, 2.4, 14.5);
+        scene.add(exitArchL);
+        const exitArchR = exitArchL.clone();
+        exitArchR.position.set(-20.8, 2.4, 14.5);
+        scene.add(exitArchR);
+        const exitSign = createSignBoard('로스트밸리 출구', '#065f46', '#d1fae5');
+        exitSign.position.set(-24, 4.6, 14.5);
+        scene.add(exitSign);
+
+        exitMarker = new THREE.Mesh(
+          new THREE.RingGeometry(0.9, 1.35, 24),
+          new THREE.MeshBasicMaterial({ color: 0xf59e0b, side: THREE.DoubleSide })
+        );
+        exitMarker.rotation.x = -Math.PI / 2;
+        exitMarker.position.set(-24, 0.38, 14.2);
+        scene.add(exitMarker);
+      }
+
+      function createSimplePerson(shirtColor, hatColor = null) {
+        return ride.bear(shirtColor,hatColor!==null,.76);
+      }
+
+      // =======================================================
+      // 7. TOUR SPLINE PATH (6 ZONES)
+      // =======================================================
+      function buildTourPath() {
+        const pts = [
+          new THREE.Vector3(0, 0.0, -3),      // 0.00 Start at Boarding Dock
+          new THREE.Vector3(18, 0.0, -18),    // Zone 1: Rocky Canyon entry
+          new THREE.Vector3(44, 0.0, -34),    // Zone 1: Canyon bend
+          new THREE.Vector3(56, 0.0, -58),    // Zone 2: Savanna
+          new THREE.Vector3(42, 0.0, -78),    // Zone 2 -> 3 approach
+          new THREE.Vector3(24, -1.25, -96),  // Zone 3: Water Entry Splash!
+          new THREE.Vector3(4, -1.35, -112),  // Zone 3: Lake Cruising
+          new THREE.Vector3(-16, -1.2, -108), // Zone 3: Lake Exit Ramp
+          new THREE.Vector3(-36, 0.0, -96),   // Zone 4: Giraffe Zone approach
+          new THREE.Vector3(-52, 0.0, -72),   // Zone 4: Giraffe Feeding Stop!
+          new THREE.Vector3(-54, 0.0, -44),   // Zone 5: Elephant & White Lion
+          new THREE.Vector3(-42, 0.0, -18),   // Zone 5 -> 6
+          new THREE.Vector3(-24, 0.0, -2)     // Zone 6: Unloading Dock
+        ];
+        tourCurve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.5);
+
+        // Visual dirt road strip along land segments
+        const roadPts = tourCurve.getPoints(140);
+        const roadMat = new THREE.MeshLambertMaterial({ color: 0xb89f74 });
+        for (let i = 0; i < roadPts.length - 1; i++) {
+          const p = roadPts[i];
+          if (p.y < -0.4) continue; // skip underwater road
+          const next = roadPts[i + 1];
+          const seg = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.08, p.distanceTo(next) + 0.5), roadMat);
+          seg.position.set((p.x + next.x) / 2, 0.04, (p.z + next.z) / 2);
+          seg.lookAt(next.x, 0.04, next.z);
+          scene.add(seg);
+        }
+      }
+
+      // =======================================================
+      // 8. DETAILED 3D AMPHIBIOUS VEHICLE
+      // =======================================================
+      function buildAmphibiousVehicle() {
+        vehicleGroup = new THREE.Group();
+
+        const hullMat = new THREE.MeshLambertMaterial({ color: 0xd97706 }); // Safari Amber/Khaki
+        const trimMat = new THREE.MeshLambertMaterial({ color: 0x365314 }); // Safari Olive Green
+        const darkMat = new THREE.MeshLambertMaterial({ color: 0x292524 });
+        const seatMat = new THREE.MeshLambertMaterial({ color: 0x78350f });
+
+        // Lower Boat Hull
+        const hull = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.0, 7.2), hullMat);
+        hull.position.set(0, 0.85, 0);
+        hull.castShadow = true;
+        vehicleGroup.add(hull);
+
+        // Sloped Amphibious Prow (Front Nose)
+        const prow = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.9, 1.5), trimMat);
+        prow.position.set(0, 0.95, 3.8);
+        prow.rotation.x = -0.35;
+        vehicleGroup.add(prow);
+
+        // Side Lower Walls (Open large windows above)
+        const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.65, 6.8), trimMat);
+        leftWall.position.set(-1.55, 1.55, 0);
+        vehicleGroup.add(leftWall);
+        const rightWall = leftWall.clone();
+        rightWall.position.set(1.55, 1.55, 0);
+        vehicleGroup.add(rightWall);
+
+        // Roof & Pillars
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.16, 7.0), new THREE.MeshLambertMaterial({ color: 0xfef3c7 }));
+        roof.position.set(0, 3.05, -0.1);
+        vehicleGroup.add(roof);
+
+        [-1.55, 1.55].forEach((x) => {
+          [-3.2, -1.0, 1.2, 3.1].forEach((z) => {
+            const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.4, 6), darkMat);
+            pillar.position.set(x, 2.35, z);
+            vehicleGroup.add(pillar);
+          });
+        });
+
+        // 4 Big Wheels
+        const wheelGeo = new THREE.CylinderGeometry(0.55, 0.55, 0.4, 14);
+        wheelGeo.rotateZ(Math.PI / 2);
+        [[-1.65, 2.2], [1.65, 2.2], [-1.65, -2.2], [1.65, -2.2]].forEach(([x, z]) => {
+          const w = new THREE.Mesh(wheelGeo, darkMat);
+          w.position.set(x, 0.55, z);
+          vehicleGroup.add(w);
+        });
+
+        // Rows of Left & Right Window Seats
+        [-1.8, -0.3, 1.2].forEach((z) => {
+          [-1.05, 1.05].forEach((x) => {
+            const seatBase = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.35, 0.7), seatMat);
+            seatBase.position.set(x, 1.45, z);
+            vehicleGroup.add(seatBase);
+            const seatBack = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.65, 0.14), seatMat);
+            seatBack.position.set(x, 1.85, z - 0.3);
+            vehicleGroup.add(seatBack);
+          });
+        });
+
+        // Driver NPC (Front Left)
+        driverMesh = createSimplePerson(0x0284c7, 0x1e3a8a);
+        driverMesh.position.set(-0.85, 0.85, 2.5);
+        vehicleGroup.add(driverMesh);
+
+        // Guide Cast NPC (Front Right, standing/facing passengers)
+        guideCastMesh = createSimplePerson(0xd97706, 0x78350f);
+        guideCastMesh.position.set(0.85, 0.95, 2.4);
+        guideCastMesh.rotation.y = Math.PI; // facing passengers
+        vehicleGroup.add(guideCastMesh);
+
+        // 4 Seated Passenger NPCs
+        const pConfigs = [
+          { x: -1.05, z: 1.2, col: 0xec4899 },
+          { x: 1.05, z: 1.2, col: 0x3b82f6 },
+          { x: -1.05, z: -1.8, col: 0x10b981 },
+          { x: 1.05, z: -1.8, col: 0xa855f7 }
+        ];
+        pConfigs.forEach((cfg) => {
+          const p = createSimplePerson(cfg.col);
+          p.position.set(cfg.x, 0.85, cfg.z);
+          vehicleGroup.add(p);
+          passengerNPCs.push(p);
+        });
+
+        // Leaf Prop for Giraffe Feeding (hidden until player feeds)
+        leafPropMesh = new THREE.Group();
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.7, 6), new THREE.MeshLambertMaterial({ color: 0x4d7c0f }));
+        stem.rotation.x = Math.PI / 2;
+        leafPropMesh.add(stem);
+        const leaf1 = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 6), new THREE.MeshLambertMaterial({ color: 0x22c55e }));
+        leaf1.scale.set(1.2, 0.3, 1.6);
+        leaf1.position.set(0, 0.05, 0.35);
+        leafPropMesh.add(leaf1);
+        leafPropMesh.visible = false;
+        vehicleGroup.add(leafPropMesh);
+
+        // Place vehicle at start of spline
+        const startPt = tourCurve.getPointAt(0);
+        const nextPt = tourCurve.getPointAt(0.01);
+        vehicleGroup.position.copy(startPt);
+        vehicleGroup.lookAt(nextPt);
+        scene.add(vehicleGroup);
+      }
+
+      // =======================================================
+      // 9. 6 ANIMAL ZONES & ANIMATED 3D ANIMALS
+      // =======================================================
+      function addRock(x, y, z, sx, sy, sz, color = 0xa05a3b) {
+        const rock = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(1, 0),
+          new THREE.MeshLambertMaterial({ color })
+        );
+        rock.scale.set(sx, sy, sz);
+        rock.position.set(x, y, z);
+        rock.castShadow = true;
+        scene.add(rock);
+      }
+
+      function addAcaciaTree(x, z) {
+        const g = new THREE.Group();
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.4, 4.5, 7), new THREE.MeshLambertMaterial({ color: 0x6b4423 }));
+        trunk.position.y = 2.25;
+        g.add(trunk);
+        const canopy = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 1.8, 1.1, 9), new THREE.MeshLambertMaterial({ color: 0x4d7c0f }));
+        canopy.position.y = 4.7;
+        g.add(canopy);
+        g.position.set(x, 0, z);
+        scene.add(g);
+      }
+
+      function createQuadruped(bodyCol, sx, sy, sz, neckLen = 0.6) {
+        const g = new THREE.Group();
+        const mat = new THREE.MeshLambertMaterial({ color: bodyCol });
+        const body = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat);
+        body.position.y = sy * 0.9 + 0.5;
+        body.castShadow = true;
+        g.add(body);
+        const head = new THREE.Mesh(new THREE.BoxGeometry(sx * 0.6, sy * 0.6, sz * 0.45), mat);
+        head.position.set(0, sy * 1.1 + 0.5 + neckLen * 0.5, sz * 0.55);
+        g.add(head);
+        // 4 legs
+        [[-sx * 0.35, sz * 0.35], [sx * 0.35, sz * 0.35], [-sx * 0.35, -sz * 0.35], [sx * 0.35, -sz * 0.35]].forEach(([lx, lz]) => {
+          const leg = new THREE.Mesh(new THREE.BoxGeometry(sx * 0.2, 0.9, sx * 0.2), mat);
+          leg.position.set(lx, 0.45, lz);
+          g.add(leg);
+        });
+        return g;
+      }
+
+      function createGiraffe(x, z, rotY) {
+        const g = new THREE.Group();
+        const bodyMat = new THREE.MeshLambertMaterial({ color: 0xf59e0b });
+        const spotMat = new THREE.MeshLambertMaterial({ color: 0x78350f });
+
+        // Body
+        const body = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.1, 2.0), bodyMat);
+        body.position.y = 2.5;
+        g.add(body);
+        // Legs
+        [[-0.4, 0.7], [0.4, 0.7], [-0.4, -0.7], [0.4, -0.7]].forEach(([lx, lz]) => {
+          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.2, 0.22), bodyMat);
+          leg.position.set(lx, 1.1, lz);
+          g.add(leg);
+        });
+        // Animated Neck Pivot
+        const neckPivot = new THREE.Group();
+        neckPivot.position.set(0, 2.9, 0.8);
+        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.34, 3.6, 8), bodyMat);
+        neck.position.set(0, 1.7, 0.25);
+        neck.rotation.x = 0.2;
+        neckPivot.add(neck);
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.42, 0.9), bodyMat);
+        head.position.set(0, 3.45, 0.75);
+        neckPivot.add(head);
+        // Cute horns
+        [-0.12, 0.12].forEach((hx) => {
+          const horn = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.28, 6), spotMat);
+          horn.position.set(hx, 3.78, 0.6);
+          neckPivot.add(horn);
+        });
+        g.add(neckPivot);
+        g.userData.neckPivot = neckPivot;
+        g.userData.baseRotX = 0;
+
+        g.position.set(x, 0, z);
+        g.rotation.y = rotY;
+        scene.add(g);
+        return g;
+      }
+
+      function createElephant(x, z, rotY) {
+        const g = new THREE.Group();
+        const mat = new THREE.MeshLambertMaterial({ color: 0x78716c });
+        const body = new THREE.Mesh(new THREE.BoxGeometry(2.5, 2.3, 3.6), mat);
+        body.position.y = 2.3;
+        g.add(body);
+        const head = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.7, 1.6), mat);
+        head.position.set(0, 2.9, 2.1);
+        g.add(head);
+        // Ears
+        [-1.0, 1.0].forEach((ex) => {
+          const ear = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.4, 1.1), mat);
+          ear.position.set(ex, 2.9, 1.9);
+          g.add(ear);
+        });
+        // Trunk Pivot
+        const trunkPivot = new THREE.Group();
+        trunkPivot.position.set(0, 2.5, 2.9);
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.15, 2.1, 8), mat);
+        trunk.position.set(0, -0.8, 0.25);
+        trunk.rotation.x = -0.25;
+        trunkPivot.add(trunk);
+        g.add(trunkPivot);
+        g.userData.trunkPivot = trunkPivot;
+
+        // 4 Thick Legs
+        [[-0.9, 1.2], [0.9, 1.2], [-0.9, -1.2], [0.9, -1.2]].forEach(([lx, lz]) => {
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.4, 1.6, 8), mat);
+          leg.position.set(lx, 0.8, lz);
+          g.add(leg);
+        });
+
+        g.position.set(x, 0, z);
+        g.rotation.y = rotY;
+        scene.add(g);
+        return g;
+      }
+
+      function buildZonesAndAnimals() {
+        // --- ZONE 1: ROCKY CANYON (Barbary Sheep & Camels) ---
+        addRock(10, 4.5, -28, 7, 6, 6, 0xa85538);
+        addRock(28, 5.5, -14, 8, 7, 7, 0x9a4a2e);
+        addRock(36, 4.0, -45, 7, 5.5, 6, 0xb46244);
+
+        // Barbary Sheep on ledges
+        const sheep1 = createQuadruped(0xc29b6c, 0.7, 0.7, 1.2, 0.3);
+        sheep1.position.set(12, 5.2, -26);
+        sheep1.rotation.y = 0.8;
+        scene.add(sheep1);
+        animatedAnimals.push({ mesh: sheep1, type: 'bob', baseY: 5.2, speed: 2.0 });
+
+        // Camels
+        const camel1 = createQuadruped(0xd4a373, 1.0, 1.2, 2.0, 0.8);
+        camel1.position.set(31, 0, -24);
+        camel1.rotation.y = -0.9;
+        scene.add(camel1);
+        animatedAnimals.push({ mesh: camel1, type: 'sway', baseRot: -0.9, speed: 1.2 });
+
+        // --- ZONE 2: SAVANNA (Zebras, Rhinos, Cheetahs, Acacias) ---
+        addAcaciaTree(68, -50);
+        addAcaciaTree(44, -64);
+        addAcaciaTree(62, -74);
+
+        // Zebras
+        for (let i = 0; i < 3; i++) {
+          const z = createQuadruped(0xf8fafc, 0.85, 0.95, 1.7, 0.5);
+          z.position.set(64 + i * 3.5, 0, -56 - i * 4);
+          z.rotation.y = -1.2;
+          scene.add(z);
+          animatedAnimals.push({ mesh: z, type: 'sway', baseRot: -1.2, speed: 1.5 + i * 0.3 });
+        }
+        // White Rhino
+        const rhino = createQuadruped(0x9ca3af, 1.6, 1.4, 2.8, 0.2);
+        rhino.position.set(42, 0, -56);
+        rhino.rotation.y = 0.6;
+        scene.add(rhino);
+        animatedAnimals.push({ mesh: rhino, type: 'sway', baseRot: 0.6, speed: 0.8 });
+
+        // Cheetahs
+        const cheetah = createQuadruped(0xfbbf24, 0.65, 0.65, 1.5, 0.3);
+        cheetah.position.set(58, 0, -76);
+        cheetah.rotation.y = -2.0;
+        scene.add(cheetah);
+
+        // --- ZONE 3: AMPHIBIOUS LAKE (Flamingos on shore) ---
+        const flamingoMat = new THREE.MeshLambertMaterial({ color: 0xf472b6 });
+        for (let i = 0; i < 8; i++) {
+          const angle = -0.8 + i * 0.35;
+          const fx = 10 + Math.cos(angle) * 26;
+          const fz = -108 + Math.sin(angle) * 26;
+          const fl = new THREE.Group();
+          const fBody = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 8), flamingoMat);
+          fBody.position.y = 1.1;
+          fl.add(fBody);
+          const fLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.1, 6), flamingoMat);
+          fLeg.position.y = 0.55;
+          fl.add(fLeg);
+          fl.position.set(fx, -0.4, fz);
+          scene.add(fl);
+          animatedAnimals.push({ mesh: fl, type: 'bob', baseY: -0.4, speed: 2.5 + (i % 3) * 0.4 });
+        }
+
+        // --- ZONE 4: GIRAFFE ZONE (Hero Giraffes on both sides of the stop!) ---
+        addAcaciaTree(-64, -76);
+        addAcaciaTree(-42, -80);
+
+        // Positioned safely outside road at (-52, 0, -72)
+        heroGiraffeLeft = createGiraffe(-46.5, -72, -Math.PI / 2);
+        heroGiraffeRight = createGiraffe(-57.5, -72, Math.PI / 2);
+
+        // Background Giraffe
+        const bgGiraffe = createGiraffe(-62, -62, 1.1);
+        animatedAnimals.push({ mesh: bgGiraffe, type: 'sway', baseRot: 1.1, speed: 0.9 });
+
+        // --- ZONE 5: ELEPHANT (KOSIK) & WHITE LIONS ---
+        const kosik = createElephant(-44, -44, -1.4);
+        animatedAnimals.push({ mesh: kosik, type: 'elephant', speed: 2.2 });
+
+        // White Lions on rocky outcrop
+        addRock(-64, 1.5, -36, 5, 2.2, 4.5, 0x9ca3af);
+        const lion1 = createQuadruped(0xfef9c3, 0.9, 0.85, 1.7, 0.3);
+        lion1.position.set(-63, 2.4, -36);
+        lion1.rotation.y = 1.4;
+        scene.add(lion1);
+      }
+
+      // =======================================================
+      // 10. WATER SPLASH PARTICLE SYSTEM
+      // =======================================================
+      function triggerWaterSplash(origin) {
+        SoundFX.playWaterSplash();
+        const mat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.9 });
+        for (let i = 0; i < 45; i++) {
+          const p = new THREE.Mesh(new THREE.SphereGeometry(0.18 + Math.random() * 0.25, 6, 6), mat.clone());
+          p.position.copy(origin);
+          p.position.x += (Math.random() - 0.5) * 3.5;
+          p.position.z += (Math.random() - 0.5) * 3.5;
+          p.userData.vel = new THREE.Vector3(
+            (Math.random() - 0.5) * 9,
+            4.5 + Math.random() * 6.5,
+            (Math.random() - 0.5) * 9
+          );
+          p.userData.life = 1.0 + Math.random() * 0.6;
+          scene.add(p);
+          splashParticles.push(p);
+        }
+      }
+
+      // =======================================================
+      // 11. PHASE TRANSITIONS & GAMEPLAY FLOW
+      // =======================================================
+      function setPhase(newPhase) {
+        state.phase = newPhase;
+        hideAllActionButtons();
+        dom.tourProgressWrap.classList.add('hidden');
+        dom.btnSpeed.classList.add('hidden');
+        dom.joystickContainer.classList.add('hidden');
+
+        if (newPhase === PHASES.QUEUE_WALK) {
+          dom.titleScreen.classList.add('hidden');
+          dom.memoryModal.classList.add('hidden');
+          dom.hud.classList.remove('hidden');
+          dom.zoneIcon.textContent = '🏛️';
+          dom.phaseLabel.textContent = 'PHASE 1 · ENTRANCE & QUEUE';
+          dom.zoneName.textContent = '로스트밸리 입구 · 대기줄';
+          dom.btnSkipQueue.classList.remove('hidden');
+          dom.joystickContainer.classList.remove('hidden');
+          dom.controlHint.textContent = 'WASD/조이스틱 이동 · 드래그 360° 시점';
+
+          state.walkPos.set(0, 1.7, 25);
+          state.yaw = 0; // looking toward -Z (dock)
+          state.pitch = 0;
+          showGuideSub('로스트밸리에 오신 것을 환영합니다! 전시 구역을 구경하며 앞쪽 수륙양용차 탑승장으로 이동해 주세요.', 6500);
+        }
+        else if (newPhase === PHASES.SEAT_SELECT) {
+          dom.zoneIcon.textContent = '🚙';
+          dom.phaseLabel.textContent = 'PHASE 2 · BOARDING';
+          dom.zoneName.textContent = '수륙양용차 탑승 · 좌석 선택';
+          dom.seatSelectPanel.classList.remove('hidden');
+          dom.controlHint.textContent = '원하는 창가 좌석을 선택하세요';
+          showGuideSub('수륙양용차에 탑승하실 차례입니다! 좌측 또는 우측 창가 좌석을 선택해 주세요.', 6000);
+        }
+        else if (newPhase === PHASES.SAFETY_CHECK) {
+          dom.zoneIcon.textContent = '🔒';
+          dom.phaseLabel.textContent = 'PHASE 2 · SAFETY CHECK';
+          dom.zoneName.textContent = '안전벨트 착용 및 확인';
+          dom.btnSafetyBelt.classList.remove('hidden');
+          dom.controlHint.textContent = '드래그하여 차내 360° 둘러보기';
+          state.beltFastened = false;
+          state.yaw = 0;
+          state.pitch = 0;
+          showDriverSub('승객 여러분 반갑습니다! 출발 전 안전벨트를 꼭 착용해 주세요.', 6000);
+        }
+        else if (newPhase === PHASES.TOUR) {
+          ride.park.ride();
+          dom.tourProgressWrap.classList.remove('hidden');
+          dom.btnSpeed.classList.remove('hidden');
+          dom.controlHint.textContent = '드래그 360° 시점 · Space/C 사진 촬영';
+          state.tourProgress = 0;
+          state.currentZoneIdx = -1;
+          state.giraffeFed = false;
+          state.giraffePauseTimer = 0;
+          state.giraffePausedDone = false;
+          state.splashTriggered = false;
+          state.unboardReady = false;
+          showDriverSub('안전벨트 확인 완료! 로스트밸리 수륙양용차 지금 출발합니다!', 5500);
+          setTimeout(() => showCheer('🙌 와아! 출발한다!'), 1200);
+        }
+        else if (newPhase === PHASES.EXIT_WALK) {
+          dom.zoneIcon.textContent = '🏁';
+          dom.phaseLabel.textContent = 'PHASE 4 · EXIT WALK';
+          dom.zoneName.textContent = '로스트밸리 하차장 · 출구 이동';
+          dom.btnSkipExit.classList.remove('hidden');
+          dom.joystickContainer.classList.remove('hidden');
+          dom.controlHint.textContent = '출구 아치로 걸어가 추억 카드를 확인하세요';
+
+          state.walkPos.set(-24, 1.7, 2.5);
+          state.yaw = Math.PI; // looking toward +Z (exit arch at z=14.5)
+          state.pitch = 0;
+          showGuideSub('즐거운 투어 되셨나요? 앞쪽 로스트밸리 출구로 이동하시면 추억 카드를 확인하실 수 있습니다!', 6500);
+        }
+        else if (newPhase === PHASES.MEMORY_CARD) {
+          dom.hud.classList.add('hidden');
+          renderMemoryCard();
+          dom.memoryModal.classList.remove('hidden');
+        }
+      }
+
+      // =======================================================
+      // 12. PHOTO CAPTURE & MEMORY CARD
+      // =======================================================
+      function capturePhoto() {
+        if (state.phase === PHASES.TITLE || state.phase === PHASES.MEMORY_CARD) return;
+        SoundFX.playShutter();
+
+        // Flash effect
+        dom.shutterFlash.classList.remove('flash-active');
+        void dom.shutterFlash.offsetWidth;
+        dom.shutterFlash.classList.add('flash-active');
+
+        try {
+          ride.render(camera);
+          const dataUrl = canvas.toDataURL('image/png');
+          const now = new Date();
+          const timeStr = now.toTimeString().slice(0, 8);
+          state.photos.push({
+            dataUrl,
+            zoneName: dom.zoneName.textContent,
+            timeStr
+          });
+          dom.photoCountBadge.textContent = state.photos.length;
+          showToast(`📷 사진 촬영 완료! (총 ${state.photos.length}장)`);
+        } catch (err) {
+          console.error('Photo capture failed:', err);
+          showToast('사진 저장 중 오류가 발생했습니다.');
+        }
+      }
+
+      function renderMemoryCard() {
+        dom.statSeat.textContent = state.selectedSeat === 'left' ? '좌측 창가' : '우측 창가';
+        dom.statGiraffe.textContent = state.giraffeFed ? '성공 🌿' : '관람 완료 🦒';
+        dom.statPhotos.textContent = `${state.photos.length}장`;
+
+        dom.photoGallery.innerHTML = '';
+        if (state.photos.length === 0) {
+          dom.photoGallery.innerHTML = `
+            <div class="col-span-full bg-stone-800/60 border border-stone-700 rounded-2xl p-6 text-center text-stone-400 text-sm">
+              투어 중 촬영한 사진이 없습니다. 다음 투어에서는 📷 버튼으로 동물들과의 순간을 남겨보세요!
+            </div>`;
+          return;
+        }
+
+        state.photos.forEach((photo, idx) => {
+          const card = document.createElement('div');
+          card.className = 'bg-stone-800/90 border border-stone-700 rounded-2xl overflow-hidden flex flex-col';
+          card.innerHTML = `
+            <img src="${photo.dataUrl}" alt="투어 사진 ${idx + 1}" class="w-full h-36 object-cover bg-black" />
+            <div class="p-3 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-white text-xs font-bold truncate">${photo.zoneName}</div>
+                <div class="text-stone-400 text-[10px]">${photo.timeStr}</div>
+              </div>
+              <a href="${photo.dataUrl}" download="lostvalley_photo_${idx + 1}.png" class="btn-emerald interactive text-white text-xs font-bold px-3 py-1.5 rounded-xl whitespace-nowrap">
+                PNG 저장
+              </a>
+            </div>
+          `;
+          dom.photoGallery.appendChild(card);
+        });
+      }
+
+      // =======================================================
+      // 13. ZONE ANNOUNCEMENTS & EVENTS
+      // =======================================================
+      function onEnterZone(idx) {
+        const z = ZONES[idx];
+        dom.zoneIcon.textContent = z.icon;
+        dom.phaseLabel.textContent = z.label;
+        dom.zoneName.textContent = z.name;
+
+        if (idx === 0) {
+          showGuideSub('첫 번째 구간은 바위 협곡입니다! 절벽 위 바바리양과 사막의 낙타들을 찾아보세요.', 6500);
+        } else if (idx === 1) {
+          showGuideSub('넓은 초원 구간에 들어섰습니다! 얼룩말과 흰코뿔소, 그리고 치타가 평화롭게 쉬고 있어요.', 6500);
+          setTimeout(() => showCheer('🦓 얼룩말이랑 코뿔소다!'), 2200);
+        } else if (idx === 2) {
+          showDriverSub('여러분 꽉 잡으세요! 지금부터 수륙양용차가 호수로 입수합니다!', 5500);
+          setTimeout(() => showCheer('🌊 우와!! 물로 들어간다!!'), 1800);
+        } else if (idx === 3) {
+          showGuideSub('로스트밸리의 하이라이트, 기린 존입니다! 잠시 정차할 테니 창문으로 다가온 기린에게 나뭇잎을 건네주세요!', 7000);
+        } else if (idx === 4) {
+          showGuideSub('말하는 코끼리 코식이와 신비로운 백사자 가족이 살고 있는 구간입니다!', 6500);
+          setTimeout(() => showCheer('🐘 코끼리 코가 엄청 길어!'), 1800);
+        } else if (idx === 5) {
+          showDriverSub('로스트밸리 하차장에 도착했습니다. 차량이 완전히 멈춘 뒤 안전벨트를 해제해 주세요.', 6500);
+        }
+      }
+
+      // =======================================================
+      // 14. INPUT HANDLERS (Keyboard, Mouse, Touch, Gamepad)
+      // =======================================================
+      function setupInputs() {
+        // Buttons
+        dom.btnStartGame.addEventListener('click', () => {
+          SoundFX.init();
+          setPhase(PHASES.QUEUE_WALK);
+        });
+
+        dom.btnSkipQueue.addEventListener('click', () => setPhase(PHASES.SEAT_SELECT));
+        dom.btnBoardVehicle.addEventListener('click', () => setPhase(PHASES.SEAT_SELECT));
+        dom.btnSkipExit.addEventListener('click', () => setPhase(PHASES.MEMORY_CARD));
+
+        dom.btnSeatLeft.addEventListener('click', () => {
+          state.selectedSeat = 'left';
+          setPhase(PHASES.SAFETY_CHECK);
+        });
+        dom.btnSeatRight.addEventListener('click', () => {
+          state.selectedSeat = 'right';
+          setPhase(PHASES.SAFETY_CHECK);
+        });
+
+        dom.btnSafetyBelt.addEventListener('click', () => {
+          if (state.beltFastened) return;
+          state.beltFastened = true;
+          SoundFX.playBeltClick();
+          dom.btnSafetyBelt.classList.add('hidden');
+          showGuideSub('네, 안전벨트 확인 완료되었습니다! 즐거운 로스트밸리 탐험 되세요!', 3000);
+          setTimeout(() => {
+            if (state.phase === PHASES.SAFETY_CHECK) setPhase(PHASES.TOUR);
+          }, 1600);
+        });
+
+        dom.btnFeedGiraffe.addEventListener('click', feedGiraffe);
+
+        dom.btnUnboard.addEventListener('click', () => {
+          SoundFX.playBeltClick();
+          setPhase(PHASES.EXIT_WALK);
+        });
+
+        dom.btnSpeed.addEventListener('click', () => {
+          state.speedMultiplier = state.speedMultiplier === 1 ? 2 : 1;
+          dom.btnSpeed.textContent = `⚡ ${state.speedMultiplier}x`;
+        });
+
+        dom.btnPhoto.addEventListener('click', capturePhoto);
+
+        dom.btnMute.addEventListener('click', () => {
+          const muted = SoundFX.toggleMute();
+          dom.btnMute.textContent = muted ? '🔇' : '🔊';
+        });
+
+        dom.btnReplay.addEventListener('click', () => {
+          state.photos = [];
+          dom.photoCountBadge.textContent = '0';
+          // Reset vehicle to start
+          const p0 = tourCurve.getPointAt(0);
+          const p1 = tourCurve.getPointAt(0.01);
+          vehicleGroup.position.copy(p0);
+          vehicleGroup.lookAt(p1);
+          setPhase(PHASES.QUEUE_WALK);
+        });
+
+        // Keyboard
+        window.addEventListener('keydown', (e) => {
+          const code = e.code;
+          state.keys[code] = true;
+          if (code === 'Space' || code === 'KeyC') {
+            if (state.phase !== PHASES.TITLE && state.phase !== PHASES.MEMORY_CARD) {
+              capturePhoto();
+            }
+          }
+          if (code === 'KeyE' || code === 'Enter') {
+            handleContextInteract();
+          }
+        });
+        window.addEventListener('keyup', (e) => {
+          state.keys[e.code] = false;
+        });
+
+        // Pointer Drag for 360° Look (Mouse & Touch)
+        const canvasEl = dom.canvasContainer;
+        canvasEl.addEventListener('pointerdown', (e) => {
+          state.isDragging = true;
+          state.lastPointer.x = e.clientX;
+          state.lastPointer.y = e.clientY;
+        });
+        window.addEventListener('pointermove', (e) => {
+          if (!state.isDragging) return;
+          const dx = e.clientX - state.lastPointer.x;
+          const dy = e.clientY - state.lastPointer.y;
+          state.lastPointer.x = e.clientX;
+          state.lastPointer.y = e.clientY;
+          state.yaw -= dx * 0.0045;
+          state.pitch = Math.max(-0.9, Math.min(0.9, state.pitch - dy * 0.0045));
+        });
+        window.addEventListener('pointerup', () => {
+          state.isDragging = false;
+        });
+
+        // Mobile Virtual Joystick
+        let joyActive = false;
+        let joyCenter = { x: 0, y: 0 };
+        dom.joystickZone.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          joyActive = true;
+          const rect = dom.joystickZone.getBoundingClientRect();
+          joyCenter.x = rect.left + rect.width / 2;
+          joyCenter.y = rect.top + rect.height / 2;
+          updateJoystick(e.clientX, e.clientY);
+        });
+        window.addEventListener('pointermove', (e) => {
+          if (!joyActive) return;
+          updateJoystick(e.clientX, e.clientY);
+        });
+        window.addEventListener('pointerup', () => {
+          if (!joyActive) return;
+          joyActive = false;
+          state.joyVec.x = 0;
+          state.joyVec.y = 0;
+          dom.joystickKnob.style.transform = 'translate(-50%, -50%)';
+        });
+
+        function updateJoystick(cx, cy) {
+          const maxR = 40;
+          let dx = cx - joyCenter.x;
+          let dy = cy - joyCenter.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist > maxR) {
+            dx = (dx / dist) * maxR;
+            dy = (dy / dist) * maxR;
+          }
+          dom.joystickKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+          state.joyVec.x = dx / maxR;
+          state.joyVec.y = dy / maxR;
+        }
+      }
+
+      function handleContextInteract() {
+        if (!dom.btnBoardVehicle.classList.contains('hidden')) dom.btnBoardVehicle.click();
+        else if (!dom.btnSafetyBelt.classList.contains('hidden')) dom.btnSafetyBelt.click();
+        else if (!dom.btnFeedGiraffe.classList.contains('hidden')) dom.btnFeedGiraffe.click();
+        else if (!dom.btnUnboard.classList.contains('hidden')) dom.btnUnboard.click();
+      }
+
+      function feedGiraffe() {
+        if (state.giraffeFed) return;
+        state.giraffeFed = true;
+        dom.btnFeedGiraffe.classList.add('hidden');
+
+        // Extend 3D leaf prop toward player's window
+        const sideX = state.selectedSeat === 'left' ? 1.8 : -1.8;
+        leafPropMesh.position.set(sideX, 2.0, -0.2);
+        leafPropMesh.visible = true;
+
+        showCheer('🦒 와! 기린이 나뭇잎을 맛있게 먹어요!');
+        showGuideSub('우와, 기린이 정말 좋아하네요! 멋진 순간을 사진으로 남겨보세요!', 5000);
+        setTimeout(() => {
+          leafPropMesh.visible = false;
+        }, 3200);
+      }
+
+      function pollGamepad(dt) {
+        const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+        const gp = pads[0];
+        if (!gp) return;
+
+        // Left stick: move
+        const lx = Math.abs(gp.axes[0]) > 0.15 ? gp.axes[0] : 0;
+        const ly = Math.abs(gp.axes[1]) > 0.15 ? gp.axes[1] : 0;
+        if (lx !== 0 || ly !== 0) {
+          state.joyVec.x = lx;
+          state.joyVec.y = ly;
+        }
+        // Right stick: look
+        const rx = gp.axes.length > 2 && Math.abs(gp.axes[2]) > 0.15 ? gp.axes[2] : 0;
+        const ry = gp.axes.length > 3 && Math.abs(gp.axes[3]) > 0.15 ? gp.axes[3] : 0;
+        state.yaw -= rx * 2.0 * dt;
+        state.pitch = Math.max(-0.9, Math.min(0.9, state.pitch - ry * 1.6 * dt));
+
+        // Button 0 (A) interact
+        const btnA = gp.buttons[0] && gp.buttons[0].pressed;
+        if (btnA && !state.gamepadPrevA) handleContextInteract();
+        state.gamepadPrevA = btnA;
+
+        // Button 2 (X) photo
+        const btnX = gp.buttons[2] && gp.buttons[2].pressed;
+        if (btnX && !state.gamepadPrevPhoto) capturePhoto();
+        state.gamepadPrevPhoto = btnX;
+      }
+
+      // =======================================================
+      // 15. MAIN ANIMATION & SIMULATION LOOP
+      // =======================================================
+      function updateWalk(dt) {
+        const speed = 6.2 * dt;
+        let forward = 0;
+        let strafe = 0;
+        if (state.keys['KeyW'] || state.keys['ArrowUp']) forward += 1;
+        if (state.keys['KeyS'] || state.keys['ArrowDown']) forward -= 1;
+        if (state.keys['KeyA'] || state.keys['ArrowLeft']) strafe -= 1;
+        if (state.keys['KeyD'] || state.keys['ArrowRight']) strafe += 1;
+
+        forward -= state.joyVec.y;
+        strafe += state.joyVec.x;
+
+        if (forward !== 0 || strafe !== 0) {
+          const dirX = -Math.sin(state.yaw) * forward + Math.cos(state.yaw) * strafe;
+          const dirZ = -Math.cos(state.yaw) * forward - Math.sin(state.yaw) * strafe;
+          state.walkPos.x += dirX * speed;
+          state.walkPos.z += dirZ * speed;
+        }
+
+        if (state.phase === PHASES.QUEUE_WALK) {
+          // Clamp inside queue path
+          state.walkPos.x = Math.max(-2.7, Math.min(2.7, state.walkPos.x));
+          state.walkPos.z = Math.max(2.2, Math.min(26.0, state.walkPos.z));
+
+          // Check proximity to boarding marker
+          const dist = Math.hypot(state.walkPos.x - 0, state.walkPos.z - 3.0);
+          if (dist < 2.6) {
+            dom.btnBoardVehicle.classList.remove('hidden');
+          } else {
+            dom.btnBoardVehicle.classList.add('hidden');
+          }
+        } else if (state.phase === PHASES.EXIT_WALK) {
+          // Clamp inside exit deck
+          state.walkPos.x = Math.max(-28.0, Math.min(-20.0, state.walkPos.x));
+          state.walkPos.z = Math.max(1.0, Math.min(15.5, state.walkPos.z));
+
+          const dist = Math.hypot(state.walkPos.x - (-24), state.walkPos.z - 14.2);
+          if (dist < 2.4) {
+            setPhase(PHASES.MEMORY_CARD);
+          }
+        }
+
+        camera.position.copy(state.walkPos);
+        camera.rotation.order = 'YXZ';
+        camera.rotation.y = state.yaw;
+        camera.rotation.x = state.pitch;
+      }
+
+      function updateSeatedCamera() {
+        // The vehicle travels along local +Z, so +X is the rider's left.
+        const seatX = state.selectedSeat === 'left' ? 1.05 : -1.05;
+        const localEye = new THREE.Vector3(seatX, 2.25, -0.3);
+        const worldEye = localEye.applyMatrix4(vehicleGroup.matrixWorld);
+        camera.position.copy(worldEye);
+
+        // Combine vehicle heading with player 360° look
+        const vehEuler = new THREE.Euler().setFromQuaternion(vehicleGroup.quaternion, 'YXZ');
+        camera.rotation.order = 'YXZ';
+        camera.rotation.y = vehEuler.y + Math.PI + state.yaw;
+        camera.rotation.x = state.pitch;
+      }
+
+      function updateTour(dt, elapsed) {
+        // getPointAt uses arc length: the two giraffes flank the route at 74%.
+        let effectiveSpeed = state.speedMultiplier;
+        if (state.tourProgress >= .74 && !state.giraffePausedDone) {
+          effectiveSpeed = 0;
+          if(!state.giraffePauseTimer){
+            state.yaw=state.selectedSeat==='left'?Math.PI/2:-Math.PI/2;
+            state.pitch=.2;
+          }
+          state.giraffePauseTimer += dt;
+          if (!state.giraffeFed) {
+            dom.btnFeedGiraffe.classList.remove('hidden');
+          }
+          // Lean hero giraffes toward the vehicle window
+          if (heroGiraffeLeft && heroGiraffeRight) {
+            const lean = Math.sin(Math.min(state.giraffePauseTimer / 1.5, 1) * Math.PI * 0.5) * 1.32;
+            const chew = state.giraffeFed ? Math.sin(elapsed * 12) * 0.08 : 0;
+            heroGiraffeLeft.userData.neckPivot.rotation.x = lean + chew;
+            heroGiraffeRight.userData.neckPivot.rotation.x = lean + chew;
+          }
+          if (state.giraffePauseTimer > 11 || (state.giraffeFed && state.giraffePauseTimer > 4.5)) {
+            state.giraffePausedDone = true;
+            state.yaw=state.pitch=0;
+            dom.btnFeedGiraffe.classList.add('hidden');
+          }
+        } else {
+          // Return giraffe necks smoothly
+          if (heroGiraffeLeft && heroGiraffeRight) {
+            heroGiraffeLeft.userData.neckPivot.rotation.x *= 0.94;
+            heroGiraffeRight.userData.neckPivot.rotation.x *= 0.94;
+          }
+        }
+
+        // Advance progress
+        if (state.tourProgress < 1.0) {
+          state.tourProgress = Math.min(state.giraffePausedDone?1:.74, state.tourProgress + (dt * effectiveSpeed) / state.tourDurationSec);
+        }
+
+        // Update HUD Progress
+        const pct = Math.round(state.tourProgress * 100);
+        dom.tourProgressText.textContent = `${pct}%`;
+        dom.tourProgressBar.style.width = `${pct}%`;
+
+        // Check Zone Transitions
+        const zIdx = ZONES.findIndex((z) => state.tourProgress >= z.start && state.tourProgress < z.end);
+        if (zIdx !== -1 && zIdx !== state.currentZoneIdx) {
+          state.currentZoneIdx = zIdx;
+          onEnterZone(zIdx);
+        }
+
+        // Vehicle Position & Orientation on Spline
+        const pos = tourCurve.getPointAt(state.tourProgress);
+        const lookT = Math.min(1.0, state.tourProgress + 0.015);
+        const lookPos = tourCurve.getPointAt(lookT);
+
+        // Land suspension bounce vs Water buoyant bobbing
+        const inWater = pos.y < -0.5;
+        if (inWater) {
+          pos.y += Math.sin(elapsed * 2.8) * 0.12;
+          if (!state.splashTriggered) {
+            state.splashTriggered = true;
+            triggerWaterSplash(pos);
+          }
+        } else if (effectiveSpeed > 0 && state.tourProgress < 1.0) {
+          pos.y += Math.sin(elapsed * 11) * 0.03;
+        }
+
+        vehicleGroup.position.copy(pos);
+        if (state.tourProgress < 0.995) {
+          vehicleGroup.lookAt(lookPos);
+        }
+
+        // Unboarding ready at end of tour
+        if (state.tourProgress >= 1.0 && !state.unboardReady) {
+          state.unboardReady = true;
+          dom.btnUnboard.classList.remove('hidden');
+        }
+      }
+
+      function animate() {
+        requestAnimationFrame(animate);
+        try {
+          const dt = Math.min(clock.getDelta(), 0.05);
+          const elapsed = clock.getElapsedTime();
+
+          pollGamepad(dt);
+
+          // Animate pulsing markers
+          if (boardingMarker) {
+            const s = 1 + Math.sin(elapsed * 4) * 0.1;
+            boardingMarker.scale.set(s, s, 1);
+          }
+          if (exitMarker) {
+            const s = 1 + Math.sin(elapsed * 4) * 0.1;
+            exitMarker.scale.set(s, s, 1);
+          }
+
+          // Animate wildlife
+          animatedAnimals.forEach((a) => {
+            if (a.type === 'bob') {
+              a.mesh.position.y = a.baseY + Math.sin(elapsed * a.speed) * 0.08;
+            } else if (a.type === 'sway') {
+              a.mesh.rotation.y = a.baseRot + Math.sin(elapsed * a.speed) * 0.15;
+            } else if (a.type === 'elephant' && a.mesh.userData.trunkPivot) {
+              a.mesh.userData.trunkPivot.rotation.x = Math.sin(elapsed * a.speed) * 0.35;
+            }
+          });
+
+          // Update water splash particles
+          for (let i = splashParticles.length - 1; i >= 0; i--) {
+            const p = splashParticles[i];
+            p.userData.vel.y -= 14 * dt;
+            p.position.addScaledVector(p.userData.vel, dt);
+            p.userData.life -= dt;
+            p.material.opacity = Math.max(0, p.userData.life);
+            if (p.userData.life <= 0) {
+              scene.remove(p);
+              splashParticles.splice(i, 1);
+            }
+          }
+
+          // Phase-specific camera & logic
+          if (state.phase === PHASES.TITLE) {
+            // Gentle orbital preview of the entrance & vehicle
+            camera.position.set(Math.sin(elapsed * 0.25) * 14, 7.5, 16 + Math.cos(elapsed * 0.25) * 6);
+            camera.lookAt(0, 1.5, 0);
+          } else if (state.phase === PHASES.QUEUE_WALK || state.phase === PHASES.EXIT_WALK) {
+            updateWalk(dt);
+          } else if (state.phase === PHASES.SEAT_SELECT) {
+            camera.position.set(4.5, 2.8, 2.5);
+            camera.lookAt(vehicleGroup.position.x, 1.8, vehicleGroup.position.z);
+          } else if (state.phase === PHASES.SAFETY_CHECK) {
+            vehicleGroup.updateMatrixWorld();
+            updateSeatedCamera();
+          } else if (state.phase === PHASES.TOUR) {
+            updateTour(dt, elapsed);
+            vehicleGroup.updateMatrixWorld();
+            updateSeatedCamera();
+          }
+
+          ride.frame(camera,state.phase===PHASES.QUEUE_WALK || state.phase===PHASES.EXIT_WALK);
+          ride.render(camera);
+        } catch (err) {
+          console.error('Animation loop error:', err);
+        }
+      }
+
+      // =======================================================
+      // 16. BOOTSTRAP ON WINDOW LOAD
+      // =======================================================
+      window.onload = function () {
+        try {
+          initThree();
+          setupInputs();
+          animate();
+        } catch (err) {
+          console.error('Initialization failed:', err);
+        }
+      };
+    })();
+  </script>
 </body>
 </html>

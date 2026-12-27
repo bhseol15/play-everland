@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>T익스프레스 · 우든 코스터</title>
+    <link rel="icon" href="data:,">
     <style>
       * {
         box-sizing: border-box;
@@ -19,6 +20,7 @@
         user-select: none;
       }
       canvas {
+        width:100vw;height:100dvh;
         display: block;
         touch-action: none;
       }
@@ -506,23 +508,20 @@
         </div>
       </div>
     </div>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script>
-      'use strict';
+    <script type="module">
+      import {THREE} from '../../engine/everland-engine.js';
+      import {ridePlaza} from '../ride-plaza.js';
       try {
         const $ = (id) => document.getElementById(id),
           show = (id, on) => ($(id).hidden = !on);
         const V = (...args) => new THREE.Vector3(...args),
           TAU = Math.PI * 2,
           Y = V(0, 1, 0);
-        const scene = new THREE.Scene(),
-          camera = new THREE.PerspectiveCamera(72, 1, 0.055, 700);
+        const camera = new THREE.PerspectiveCamera(72, 1, 0.055, 700);
         const canvas = document.createElement('canvas');
-        const gl =
-          canvas.getContext('webgl2', { antialias: true }) || canvas.getContext('webgl', { antialias: true });
-        const renderer = gl ? new THREE.WebGLRenderer({ canvas, context: gl }) : null;
-        // Software path: project the same world-space beams, signs and cars onto a 2D canvas.
-        const ctx = !gl && canvas.getContext('2d');
+        document.body.prepend(canvas);
+        const ride=ridePlaza('texpress',canvas);
+        const {scene,park,view:{renderer,ctx,hemi:ambient,sun}}=ride;
         const scenery = [];
         function segment(matrix, color, tree = false) {
           const size = V().setFromMatrixScale(matrix);
@@ -587,9 +586,10 @@
             list.push({ x, y, u, v, depth: item.pad ? depth * 0.4 : depth, width, item });
           }
           scenery.forEach(project);
-          for (const group of [...trainCars, crowd, greeter, operator])
+          ride.projectSprites(project);
+          for (const group of trainCars)
             group.traverseVisible((m) => {
-              if (!m.isMesh) return;
+              if (!m.isMesh || m.userData.plazaPart) return;
               const mat = m.matrixWorld
                 .clone()
                 .scale(
@@ -615,6 +615,7 @@
           for (const { x, y, u, v, width, item } of list) {
             ctx.fillStyle = ctx.strokeStyle = item.color;
             ctx.lineWidth = width;
+            if(item.stamp!=null){ride.stamp(ctx,item.stamp,x,y,width);continue;}
             if (item.shelf) {
               const projectedWidth = width * Math.abs(camera.matrixWorldInverse.elements[0]);
               ctx.fillStyle = '#ffdda7';
@@ -658,24 +659,13 @@
             ctx.fillRect(0, 0, w, h);
           }
         }
-        document.body.prepend(canvas);
         function resize() {
-          if (renderer) {
-            renderer.setPixelRatio(Math.min(1.5, devicePixelRatio));
-            renderer.setSize(innerWidth, innerHeight);
-          } else {
-            canvas.width = innerWidth;
-            canvas.height = innerHeight;
-          }
           camera.aspect = innerWidth / innerHeight;
           camera.updateProjectionMatrix();
         }
         resize();
         addEventListener('resize', resize);
-        const ambient = new THREE.HemisphereLight(0xfffafa, 0x96a786, 1),
-          sun = new THREE.DirectionalLight(0xfff4d4, 0.8);
         sun.position.set(80, 120, 40);
-        scene.add(sun, ambient);
         const sky = new THREE.Mesh(
           new THREE.SphereGeometry(425, 24, 18),
           new THREE.ShaderMaterial({
@@ -714,22 +704,9 @@
             .querySelectorAll('[data-title-tod]')
             .forEach((btn) => btn.classList.toggle('selected', btn.dataset.titleTod === phase));
         }
-        const embedded = parent !== window;
-        const send = (data) => {
-          if (embedded) parent.postMessage(data, location.origin === 'null' ? '*' : location.origin);
-        };
-        setTimeOfDay(new URLSearchParams(location.search).get('phase'));
-        addEventListener('message', (e) => {
-          const m = e.data;
-          if (
-            embedded &&
-            e.source === parent &&
-            e.origin === location.origin &&
-            m?.ride === 'texpress' &&
-            ['EVERLAND_START', 'EVERLAND_TIME'].includes(m.type)
-          )
-            setTimeOfDay(m.phase);
-        });
+        ride.lighting=setTimeOfDay;
+        setTimeOfDay(park.time.phase);
+        if(parent!==window) document.querySelectorAll('[data-tod],[data-title-tod]').forEach(b=>b.hidden=true);
         // Path distances are in metres. The first car waits 14 m beyond the seam.
         const points = [
           [0, 0, 14],
@@ -1006,24 +983,8 @@
         // Everyone follows the same arc-length path, two guests per row ahead of the player.
         const shirts = [0x297eab,0xe3a337,0x268c75,0xd75276,0x8765b1,0x538ed9];
         function addGuest() {
-          const i=crowd.children.length, guest=new THREE.Group();
-          const skin=[0xf5b486,0xffcf99,0xb97854,0xe7996d][i%4];
-          const hair=[0x37232a,0x6b392b,0x202538][i%3];
-          const shirt=shirts[i%shirts.length];
-          part(guest,0,0.94,0,0.46,0.66,0.28,shirt);
-          part(guest,0,1.44,0,0.35,0.37,0.35,skin);
-          part(guest,0,1.63,0,0.39,0.15,0.39,hair);
-          part(guest,0,i%3===0?1.37:1.5,-0.16,0.37,i%3===0?0.45:0.22,0.10,hair);
-          if(i%3===1) part(guest,0,1.71,0.06,0.43,0.10,0.52,shirt);
-          if(i%2===0) part(guest,0,0.96,-0.21,0.35,0.45,0.18,0x334257);
-          for(const side of [-1,1]) {
-            part(guest,side*0.08,1.46,0.18,0.04,0.05,0.02,0x242733);
-            part(guest,side*0.285,1.05,0,0.13,0.38,0.20,shirt);
-            part(guest,side*0.285,0.76,0,0.13,0.23,0.17,skin);
-            part(guest,side*0.12,0.32,0,0.19,0.64,0.23,i%2?0x344457:0x574945);
-          }
-          guest.scale.setScalar(0.84+((i*7)%9)*0.029);
-          crowd.add(guest);
+          const i=crowd.children.length;
+          crowd.add(ride.bear(shirts[i%shirts.length],false,.66+(i%3)*.04));
         }
         const pairs = 9;
         for(let i=0;i<pairs*2;i++) addGuest();
@@ -1139,29 +1100,8 @@
         part(belongings,0,0,-0.15,0.84,0.42,0.29,0xc8905c);
         // Red uniforms, gold name badges and a movable arm distinguish the two cast members.
         function makeCast(x, y, z) {
-          const person = new THREE.Group(), arm = new THREE.Group();
-          const red = 0xc93522, navy = 0x192d40, skin = 0xffc496;
-          for (const side of [-1,1]) {
-            part(person, side*0.125,0.38,0,0.205,0.72,0.24,navy);
-            part(person, side*0.125,0.07,0.04,0.22,0.14,0.33,0x2a211d);
-            part(person, side*0.088,1.49,0.19,0.044,0.061,0.024,navy);
-          }
-          part(person,0,1,0,0.51,0.63,0.32,red);
-          part(person,0,1.29,0,0.41,0.07,0.36,0xfff5e5);
-          part(person,0,1.12,0.174,0.07,0.3,0.044,navy);
-          part(person,-0.15,1.15,0.18,0.13,0.077,0.03,gold);
-          part(person,0,1.49,0,0.37,0.38,0.37,skin);
-          part(person,0,1.405,0.191,0.104,0.023,0.027,0x813725);
-          part(person,0,1.7,0,0.42,0.14,0.43,red);
-          part(person,0,1.645,0.2,0.45,0.04,0.23,navy);
-          part(person,0,1.71,0.22,0.074,0.074,0.02,gold);
-          part(person,-0.33,1,0,0.15,0.48,0.18,red);
-          part(person,-0.33,0.72,0,0.16,0.16,0.17,0xfff5e5);
-          arm.position.set(0.31,1.23,0);
-          part(arm,0,-0.23,0,0.155,0.47,0.18,red);
-          part(arm,0,-0.54,0,0.17,0.19,0.18,0xfff5e5);
-          person.add(arm);
-          person.userData.arm=arm;
+          const person=ride.bear(0xc93522,true,.83);
+          person.userData.arm=person.userData.leftArm;
           person.position.set(x,y,z);
           scene.add(person);
           return person;
@@ -1219,17 +1159,10 @@
             // NPC Riders inside each car (hidden for player's chosen car)
             const riders = new THREE.Group();
             [-0.32, 0.32].forEach((xOff, idx) => {
-              const torso = new THREE.Mesh(
-                new THREE.BoxGeometry(0.38, 0.52, 0.24),
-                new THREE.MeshLambertMaterial({ color: (i + idx) % 2 === 0 ? 0x2563eb : 0x10b981 }),
-              );
-              torso.position.set(xOff, 0.96, -0.45);
-              const head = new THREE.Mesh(
-                new THREE.SphereGeometry(0.16, 8, 8),
-                new THREE.MeshLambertMaterial({ color: 0xfde68a }),
-              );
-              head.position.set(xOff, 1.36, -0.45);
-              riders.add(torso, head);
+              const passenger=ride.bear(shirts[(i+idx)%shirts.length],false,.5);
+              passenger.position.set(xOff,.56,-.4);
+              passenger.traverse(m=>m.userData.plazaPart=true);
+              riders.add(passenger);
             });
             car.add(riders);
             car.userData.riders = riders;
@@ -1339,7 +1272,6 @@
           yaw = 0,
           pitch = 0,
           seat = 0,
-          round = 0,
           pose = 'bar',
           rate = 1,
           travel = 0,
@@ -1596,7 +1528,7 @@
           setRidePose('bar');
           enter('ride');
           tone(820, 0.45);
-          send({ type: 'EVERLAND_RIDE', round: ++round });
+          park.ride();
         }
         const seatDistance = () => station + travel - seat * 2.85;
         function updateRide(dt) {
@@ -1794,7 +1726,7 @@
         let staticView = '';
         function animate(now) {
           // The ticket and photo screens do not need a continuous GPU render loop.
-          const key = ['title', 'result'].includes(mode) ? `${mode}/${phase}/${canvas.width}/${canvas.height}` : '';
+          const key = ['title', 'result'].includes(mode) ? `${mode}/${park.time.phase}/${canvas.width}/${canvas.height}` : '';
           if (key && key === staticView) {
             lastTime = now;
             requestAnimationFrame(animate);
@@ -1847,6 +1779,7 @@
             camera.fov = fov;
             camera.updateProjectionMatrix();
           }
+          ride.frame(camera,mode==='walk'||mode==='queue',1.6);
           sky.position.copy(camera.position);
           orb.position.copy(camera.position).add(V(160, phase === 'sunset' ? 35 : 104, -235));
           if (renderer) renderer.render(scene, camera);
@@ -1870,20 +1803,17 @@
           document.getElementById('btn-warp').addEventListener('click', warpToObjective);
 
           document.querySelectorAll('[data-tod]').forEach((btn) => {
-            btn.addEventListener('click', () => setTimeOfDay(btn.dataset.tod));
+            btn.addEventListener('click', () => park.setPhase(btn.dataset.tod));
           });
           document.querySelectorAll('[data-title-tod]').forEach((btn) => {
-            btn.addEventListener('click', () => setTimeOfDay(btn.dataset.titleTod));
+            btn.addEventListener('click', () => park.setPhase(btn.dataset.titleTod));
           });
           document.querySelectorAll('.seat-card[data-seat]').forEach((card) => {
             card.addEventListener('click', () => boardSeat(card.dataset.seat));
           });
         }
         bindUIEvents();
-        $('quit').onclick = () => {
-          if (embedded) send({ type: 'EVERLAND_QUIT' });
-          else location.replace('../../index.html');
-        };
+        $('quit').onclick = ride.quit;
         enter('title');
         animate(performance.now());
         $('btn-start-game').disabled = false;
@@ -1891,9 +1821,7 @@
         else $('message').textContent = 'Canvas 간편 모드 · WebGL 미지원';
       } catch (error) {
         console.error(error);
-        document.getElementById('message').textContent = window.THREE
-          ? '3D 화면을 열 수 없어요. WebGL을 지원하는 브라우저에서 하드웨어 가속을 켜고 새로고침하세요.'
-          : 'Three.js를 불러올 수 없어요. 인터넷 연결을 확인하고 새로고침하세요.';
+        document.getElementById('message').textContent = '화면을 열 수 없어요. 새로고침하거나 간편 모드(?flat=1)로 시도하세요.';
       }
     </script>
   </body>

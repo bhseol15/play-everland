@@ -291,9 +291,9 @@ const RIDES = [
   { id:'amazon',    name:'아마존 익스프레스', tag:'급류 래프팅', color:'#5ec8e8', x:200, y:560, w:150, h:105, icon:'raft',
     desc:'노래하는 곰을 만나고 8인승 보트에 올라 보세요. 급류와 폭포를 지나면 누가 가장 많이 젖었을까요? 하차 후에는 열풍 건조기가 기다려요.', thrill:3, wait:'25분', type:'워터' },
   { id:'lostvalley',name:'로스트밸리', tag:'정글 탐험', color:'#b79cff', x:300, y:420, w:140, h:105, icon:'jeep',
-    desc:'수륙양용차를 타고 기린과 코끼리를 만나는 정글 탐험.', thrill:2, wait:'45분', type:'탐험' },
+    desc:'창가 좌석을 골라 수륙양용차로 여섯 구간을 탐험하세요. 기린에게 잎을 주고 추억 사진도 남겨 보세요.', thrill:2, wait:'45분', type:'탐험' },
   { id:'hurricane', name:'허리케인', tag:'회전 어트랙션', color:'#7ec8ff', x:830, y:370, w:110, h:90, icon:'hurricane',
-    desc:'거대한 추가 360도로 돌아가는 어지러운 스릴 머신!', thrill:4, wait:'20분', type:'스릴' },
+    desc:'안전바를 내리고 360도 회전하는 진자에 올라 보세요. 만세와 환호를 보내고 최고 높이를 확인하세요!', thrill:4, wait:'20분', type:'스릴' },
   { id:'carousel',  name:'회전목마', tag:'클래식', color:'#ffd766', x:700, y:150, w:110, h:100, icon:'carousel',
     desc:'노란 모자 곰과 말이나 마차를 골라 타세요. 왈츠가 흐르는 2분 동안 광장을 돌며 기념사진을 남길 수 있어요.', thrill:1, wait:'10분', type:'힐링' },
   { id:'ferris',    name:'관람차', tag:'클래식', color:'#ff9d76', x:899, y:190, w:105, h:105, icon:'ferris',
@@ -839,7 +839,7 @@ async function checkGame(r){
 }
 function getBest(id){
   // 체험형 매장의 예전 점수는 삭제하지 않고 숨긴다.
-  if (id==='amazon' || id==='shop' || id==='carousel' || id==='ferris' || id.startsWith('snack-')) return null;
+  if (id==='amazon' || id==='shop' || id==='carousel' || ['ferris','texpress','hurricane','lostvalley'].includes(id) || id.startsWith('snack-')) return null;
   const v = localStorage.getItem('everland.best.'+id);
   return v==null ? null : Number(v);
 }
@@ -851,7 +851,7 @@ function launchGame(r){
   document.getElementById('gameTitle').textContent = `${r.name}`;
   const f = document.getElementById('gameFrame');
   lastRound = 0;
-  f.classList.toggle('ownLighting', r.id.startsWith('snack-') || ['amazon','carousel','bumper','panda','texpress','ferris','shop','parade','safari'].includes(r.id));
+  f.classList.toggle('ownLighting', r.id.startsWith('snack-') || ['amazon','carousel','bumper','panda','texpress','ferris','shop','parade','safari','lostvalley','hurricane'].includes(r.id));
   f.onload = () => sendParkTime('EVERLAND_START');
   f.src = `${gamePath(r)}?v=${Date.now()}&phase=${park.phase}`;
   document.getElementById('gameWrap').classList.add('open');
