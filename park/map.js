@@ -2,14 +2,14 @@
 const atlas=new Image();
 atlas.src='park/tiles.webp';
 const districts={
-  european:{x:363,y:79,color:'#26689a',grass:'#a4ddba',icon:20,detail:'T익스프레스 · 정원'},
+  european:{x:363,y:79,color:'#26689a',grass:'#a4ddba',icon:20,detail:'T익스프레스 · 퍼레이드'},
   magic:{x:797,y:104,color:'#7750ab',grass:'#c9dca0',icon:16,detail:'회전목마 · 관람차'},
-  american:{x:818,y:317,color:'#b1434c',grass:'#e8d797',icon:25,detail:'범퍼카 · 퍼레이드'},
+  american:{x:818,y:317,color:'#b1434c',grass:'#e8d797',icon:25,detail:'허리케인'},
   zootopia:{x:256,y:363,color:'#146851',grass:'#94d886',icon:21,detail:'판다월드 · 사파리'},
-  global:{x:670,y:499,color:'#9e5319',grass:'#f0d493',icon:17,detail:'굿즈 샵 · 쿠키앤캔디'}
+  global:{x:670,y:499,color:'#9e5319',grass:'#f0d493',icon:17,detail:'굿즈 샵 · 캔디&쿠키'}
 };
 const rideTiles={coaster:20,safari:22,panda:21,jeep:23,raft:24,hurricane:26,carousel:19,ferris:16,bumper:25,parade:27,shop:18,snack:17};
-const storeNames={'snack-zootopia':'판다 스낵바','snack-global':'쿠키앤캔디','snack-magic':'간식 매점'};
+const storeNames={shop:'그랜드 엠포리엄','snack-zootopia':'판다 스낵바','snack-global':'캔디&쿠키 샵','snack-magic':'간식 매점'};
 const nameOf=r=>storeNames[r.id]||r.name;
 const destinations=document.getElementById('destinations');
 const samePlace=(a,b)=>a===b||!!a?.from&&a.from===b?.from;
