@@ -14,6 +14,8 @@ export function ridePlaza(id,canvas){
   const sprites=new Map();
   const [cx,cz,side]={lostvalley:[0,15,9],hurricane:[0,14,16],texpress:[-13,21,12]}[id];
   const points={wheel:[cx-side-10,cz-12,2.4],shop:[cx+side,cz+2,1.25],bench:[cx-side+2,cz+3,1],fountain:[cx-side,cz-4,1.3]};
+  // Magic Land lies northwest of Hurricane. Keep the wheel behind the swing plane.
+  if(id==='hurricane') points.wheel=[-32,-34,2.4];
   let n=0;
   for(const [i,g] of roots.entries()){
     let pos=points[g.name];

@@ -652,11 +652,11 @@
     <div class="hud-top-left">
       <div class="mission-banner">
         <span class="mission-step-badge" id="mission-badge">STEP 1</span>
-        <span class="mission-text" id="mission-text">매장 안으로 들어가 용기 코너에서 봉투나 컵을 고르세요!</span>
+        <span class="mission-text" id="mission-text">용기 코너에서 젤리 봉투와 비닐장갑을 받으세요!</span>
       </div>
       <div class="bag-pill" id="bag-pill" title="담은 젤리 목록 보기">
         <span id="bag-icon">🛍️</span>
-        <span class="bag-pill-stat" id="bag-summary">용기 미선택 · 0개 (0g)</span>
+        <span class="bag-pill-stat" id="bag-summary">봉투 받기 전 · 0개 (0g)</span>
         <span class="bag-pill-stat bag-pill-price" id="bag-price">0원</span>
       </div>
       <div class="control-group" id="travel">
@@ -724,48 +724,9 @@
   <div class="overlay" id="container-modal">
     <div class="modal-card">
       <div class="brand-badge">STEP 1 · 용기 코너</div>
-      <h2 class="modal-title">용기와 도구를 골라주세요</h2>
-      <p class="modal-subtitle">원하는 봉투나 컵, 그리고 젤리를 담을 도구를 선택하세요.</p>
-
-      <div class="section-label">1. 용기 선택</div>
-      <div class="option-grid" id="container-options">
-        <div class="option-card selected" data-container="지퍼백 (소)">
-          <span class="option-emoji">🛍️</span>
-          <span class="option-name">지퍼백 (소)</span>
-          <span class="option-desc">가볍게 즐기기 좋아요</span>
-        </div>
-        <div class="option-card" data-container="지퍼백 (중)">
-          <span class="option-emoji">🛍️</span>
-          <span class="option-name">지퍼백 (중)</span>
-          <span class="option-desc">가장 인기 있는 사이즈</span>
-        </div>
-        <div class="option-card" data-container="지퍼백 (대)">
-          <span class="option-emoji">🎒</span>
-          <span class="option-name">지퍼백 (대)</span>
-          <span class="option-desc">푸짐하게 가득 담기</span>
-        </div>
-        <div class="option-card" data-container="투명 컵">
-          <span class="option-emoji">🥤</span>
-          <span class="option-name">투명 컵</span>
-          <span class="option-desc">들고 먹기 편한 컵</span>
-        </div>
-      </div>
-
-      <div class="section-label">2. 도구 선택</div>
-      <div class="option-grid" id="tool-options">
-        <div class="option-card selected" data-tool="집게">
-          <span class="option-emoji">🥢</span>
-          <span class="option-name">집게</span>
-          <span class="option-desc">하나씩 깔끔하게 집기</span>
-        </div>
-        <div class="option-card" data-tool="스쿱">
-          <span class="option-emoji">🥄</span>
-          <span class="option-name">스쿱</span>
-          <span class="option-desc">듬뿍 떠서 담기</span>
-        </div>
-      </div>
-
-      <button class="primary-btn" id="btn-confirm-container">선택 완료 & 젤리 고르기 🍬</button>
+      <h2 class="modal-title">🛍️ 젤리 봉투를 받아요</h2>
+      <p class="modal-subtitle">비닐장갑을 끼고 좋아하는 젤리를 하나씩 담아 보세요. 가운데 진열대에는 과일 젤리도 있어요!</p>
+      <button class="primary-btn" id="btn-confirm-container">비닐장갑 끼고 시작하기 🧤</button>
     </div>
   </div>
 
@@ -837,7 +798,7 @@
       <div class="receipt-paper">
         <div class="receipt-header">
           <div class="receipt-store">EVERLAND COOKIE &amp; CANDY</div>
-          <div class="receipt-meta" id="receipt-meta">용기: 지퍼백 (중) · 결제: 신용카드</div>
+          <div class="receipt-meta" id="receipt-meta">젤리 봉투 · 비닐장갑 · 결제: 신용카드</div>
         </div>
         <ul class="receipt-list" id="receipt-items"></ul>
         <div class="receipt-total-row">
@@ -867,6 +828,7 @@
     const PRICE_PER_GRAM = 29; // 2,900원 per 100g
 
     const JELLY_CATALOG = [
+      ...['청포도 송이','딸기 하트','오렌지 조각'].map((name,i)=>({id:['grape','heart','orange'][i],shape:['grape','heart','orange'][i],name:name+' 젤리',zone:'과일 구역',weight:[9,11,10][i],color:[0x90cf30,0xff2357,0xff9015][i],pos:[(i-1)*2.25,0,-1.75],rotY:0,taste:['톡톡 터지는 청포도 향!','딸기 맛이 가득해요!','상큼한 오렌지 맛!'][i]})),
       // 달콤 구역 (Left Wall)
       { id: 'bear', name: '곰돌이 젤리', zone: '달콤 구역', weight: 8, color: 0xff4d79, shape: 'bear', pos: [-5.7, 0, 0.5], rotY: Math.PI / 2, taste: '달콤 쫀득해요! 🐻' },
       { id: 'peach', name: '복숭아 젤리', zone: '달콤 구역', weight: 12, color: 0xff9a8b, shape: 'peach', pos: [-5.7, 0, -1.8], rotY: Math.PI / 2, taste: '상큼달콤 복숭아 향! 🍑' },
@@ -884,8 +846,8 @@
     const state = {
       started: false,
       stage: 1, // 1: Container, 2: Scoop, 3: Checkout, 4: Bench Eat, 5: Trash, 6: Free Roam
-      selectedContainer: '지퍼백 (소)',
-      selectedTool: '집게',
+      selectedContainer: '젤리 봉투',
+      selectedTool: '비닐장갑',
       hasContainer: false,
       bag: [], // Array of jelly objects scooped
       totalWeight: 0,
@@ -1000,7 +962,7 @@
 
       if (state.stage === 1) {
         badge.textContent = 'STEP 1';
-        text.textContent = '매장 안 오른쪽 용기 코너에서 봉투나 컵을 고르세요!';
+        text.textContent = '매장 오른쪽 용기 코너에서 봉투를 받고 비닐장갑을 끼세요!';
       } else if (state.stage === 2) {
         badge.textContent = 'STEP 2';
         if (state.bag.length === 0) {
@@ -1022,10 +984,10 @@
         text.textContent = '에버랜드 캔디&쿠키 샵과 광장을 자유롭게 둘러보세요!';
       }
 
-      bagIcon.textContent = state.selectedContainer === '투명 컵' ? '🥤' : '🛍️';
+      bagIcon.textContent = state.stage===2?'🧤':'🛍️';
       const remaining = state.bag.length - state.eatenCount;
       if (!state.hasContainer) {
-        bagSummary.textContent = '용기 미선택 · 0개 (0g)';
+        bagSummary.textContent = '봉투 받기 전 · 0개 (0g)';
       } else {
         bagSummary.textContent = `${state.selectedContainer} · ${remaining}개 (${state.totalWeight}g)`;
       }
@@ -1343,15 +1305,15 @@
         g.add(bagMesh);
       }
       const cupMesh = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.16, 0.12, 0.34, 12),
+        new THREE.BoxGeometry(.54,.19,.36),
         new THREE.MeshStandardMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.8 })
       );
-      cupMesh.position.set(0.75, 1.13, 0);
+      cupMesh.position.set(0.75, 1.05, 0);
       g.add(cupMesh);
 
       const sign = new THREE.Mesh(
         new THREE.PlaneGeometry(2.2, 0.75),
-        new THREE.MeshBasicMaterial({ map: makeSignTexture('용기 코너', '봉투 · 컵 · 집게', '#ff4d8d'), side: THREE.DoubleSide })
+        new THREE.MeshBasicMaterial({ map: makeSignTexture('용기 코너', '젤리 봉투 · 비닐장갑', '#ff4d8d'), side: THREE.DoubleSide })
       );
       sign.position.set(0, 2.05, 0);
       g.add(sign);
@@ -1387,6 +1349,13 @@
       }
       const pink = item.color;
       switch(item.shape) {
+        case 'grape':
+          for(let row=0;row<3;row++)for(let i=0;i<3-row;i++)oval((i-1+row*.5)*.55,.48-row*.55,0,.32,.34,.31,pink);
+          oval(.24,.88,0,.32,.12,.1,0x269746,.4);break;
+        case 'heart':
+          for(const s of [-1,1])oval(.29*s,0,0,.53,.97,.37,pink,-s*.64);break;
+        case 'orange':
+          part(new THREE.CylinderGeometry(.93,.93,.38,28,1,false,0,Math.PI).rotateZ(-Math.PI/2).rotateY(Math.PI/2).translate(0,-.4,0),(x,y)=>Math.hypot(x,y+.4)>.78?0xffdc83:pink);break;
         case 'bear':
           oval(0,-.27,0,.54,.63,.37,pink);
           oval(0,.41,0,.64,.52,.38,pink);
@@ -1502,7 +1471,7 @@
       const labelSign = new THREE.Mesh(
         new THREE.PlaneGeometry(1.4, 0.52),
         new THREE.MeshBasicMaterial({
-          map: makeSignTexture(item.name, `${item.zone} · ${item.weight}g/스쿱`, '#' + item.color.toString(16).padStart(6, '0')),
+          map: makeSignTexture(item.name, `${item.zone} · ${item.weight}g/개`, '#' + item.color.toString(16).padStart(6, '0')),
           side: THREE.DoubleSide
         })
       );
@@ -1658,16 +1627,23 @@
     heldGroup.position.set(.13, -.205, -.58);
     heldGroup.visible = false;
     camera.add(heldGroup);
+    const glove=new THREE.Group();heldGroup.add(glove);
+    const vinyl=new THREE.MeshPhongMaterial({color:0xe2f8ff,transparent:true,opacity:.82,shininess:95});
+    function finger(x,y,w,h,a){const m=new THREE.Mesh(new THREE.SphereGeometry(1,12,10),vinyl);m.scale.set(w,h,w*.8);m.position.set(x,y,0);m.rotation.z=a;glove.add(m)}
+    finger(0,0,.058,.068,0);
+    for(let i=0;i<4;i++)finger((i-1.5)*.027,.077,.014,[.045,.052,.048,.036][i],(.15-i*.1));
+    finger(-.054,.016,.019,.046,.64);
+    glove.position.set(.196,.025,0);glove.rotation.z=.28;
 
     const heldContainerMesh = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.11, 0.09, 0.22, 24, 1, true),
+      new THREE.BoxGeometry(.24,.22,.17),
       new THREE.MeshStandardMaterial({ color: 0xffd7ed, transparent: true, opacity: .24, roughness: .1, depthWrite:false })
     );
     heldContainerMesh.renderOrder = 2;
     heldGroup.add(heldContainerMesh);
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(.11,.004,8,40),
+    const rim = new THREE.Mesh(new THREE.BoxGeometry(.246,.01,.006),
       new THREE.MeshPhongMaterial({color:0xff86aa,shininess:85}));
-    rim.rotation.x = Math.PI/2;
+    rim.position.z=.085;
     rim.position.y = .11;
     heldGroup.add(rim);
 
@@ -1684,6 +1660,7 @@
     }
 
     function refreshHeldVisual() {
+      glove.visible = state.stage===2;
       heldGroup.visible = state.hasContainer && state.stage < 6;
       if (!heldGroup.visible) return;
 
@@ -1737,9 +1714,9 @@
 
       let label, btn;
       if (t.id === 'container') {
-        label = '용기 코너 (봉투·컵·집게)'; btn = '[E] 용기 고르기 🛍️';
+        label = '젤리 봉투 · 비닐장갑'; btn = '[E] 준비하기 🧤';
       } else if (t.data) {
-        label = `🍬 ${t.data.name} (${t.data.zone} · ${t.data.weight}g/스쿱)`; btn = '[E] 담기 (+1스쿱)';
+        label = `🍬 ${t.data.name} (${t.data.zone} · ${t.data.weight}g/개)`; btn = '[E] 🧤 한 개 담기';
       } else if (t.id === 'checkout') {
         label = state.queueing ? '⏳ 앞 손님이 계산 중입니다...' : '⚖️ 계산대 (저울 측정 · 결제)';
         btn = state.queueing ? '대기 중...' : (state.queueDone ? '[E] 저울에 올리기 ⚖️' : '[E] 계산대 줄 서기 💳');
@@ -1779,6 +1756,8 @@
 
     function scoopJelly(jelly) {
       SoundFX.scoop();
+      glove.rotation.z=.95;
+      setTimeout(()=>{glove.rotation.z=.28},220);
       state.bag.push(jelly);
       state.totalWeight += jelly.weight;
       state.totalPrice = state.totalWeight * PRICE_PER_GRAM;
@@ -1986,34 +1965,17 @@
       eatOneJelly();
     });
 
-    // Container & Tool Option Selection
-    document.querySelectorAll('#container-options .option-card').forEach(card => {
-      card.addEventListener('click', () => {
-        SoundFX.ui();
-        document.querySelectorAll('#container-options .option-card').forEach(c => c.classList.remove('selected'));
-        card.classList.add('selected');
-        state.selectedContainer = card.dataset.container;
-      });
-    });
-
-    document.querySelectorAll('#tool-options .option-card').forEach(card => {
-      card.addEventListener('click', () => {
-        SoundFX.ui();
-        document.querySelectorAll('#tool-options .option-card').forEach(c => c.classList.remove('selected'));
-        card.classList.add('selected');
-        state.selectedTool = card.dataset.tool;
-      });
-    });
+    // A single bag and disposable glove are issued together.
 
     document.getElementById('btn-confirm-container').addEventListener('click', () => {
-      SoundFX.tongs();
+      SoundFX.ui();
       state.hasContainer = true;
       state.stage = 2;
       closeAllModals();
       updateHUD();
       updateBeaconTarget();
       refreshHeldVisual();
-      showToast(`${state.selectedContainer}와 ${state.selectedTool}을(를) 챙겼어요!`);
+      showToast('🧤 비닐장갑을 꼈어요! 젤리 봉투에 담아 보세요.');
     });
 
     // Bag Peek Modal
@@ -2167,7 +2129,7 @@
         sprite(heroIndex+(Math.round(p.angle*4/Math.PI)%8+8)%8,hero.g,s);
         if(state.hasContainer){
           const a=view.project(p.x+.44,p.y+.55,p.z);
-          ctx.font=`${s*.58}px sans-serif`;ctx.textAlign='center';ctx.fillText(state.selectedContainer==='투명 컵'?'🥤':'🛍️',a.x,a.y);
+          ctx.font=`${s*.58}px sans-serif`;ctx.textAlign='center';ctx.fillText(state.stage===2?'🧤':'🛍️',a.x,a.y);
         }
         ctx.fillStyle={morning:'#fff1a308',day:'#d3faff12',sunset:'#ed664751',night:'#0f22587a'}[game.park.time.phase];
         ctx.fillRect(0,0,view.w,view.h);

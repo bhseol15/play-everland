@@ -1,5 +1,5 @@
     // =========================================================================
-    // 1. CATALOG DATA (16 Everland Signature Goods across 4 Zones)
+    // 1. CATALOG DATA (20 Everland Signature Goods across 5 Zones)
     import {create, THREE} from '../../engine/everland-engine.js';
     import {plaza} from '../../engine/playground/plaza.js';
     import {flatShop} from './flat.js';
@@ -28,7 +28,8 @@
       { id: 'panda_popcorn', zone: '팝콘통·기념 간식 존', name: '판다 팝콘통', price: 22000, emoji: '🍿', wearable: false, type: 'popcorn_panda', desc: '스트랩으로 메고 다닐 수 있는 귀여운 판다 모양 리필 팝콘통.' },
       { id: 'royal_cookie', zone: '팝콘통·기념 간식 존', name: '로얄 쿠키 틴케이스', price: 15000, emoji: '🍪', wearable: false, type: 'cookie_tin', desc: '고소한 버터 쿠키가 가득 담긴 빈티지 골드 틴케이스.' },
       { id: 'mini_balloon', zone: '팝콘통·기념 간식 존', name: '미니 헬륨 풍선', price: 12000, emoji: '🎈', wearable: false, type: 'balloon', desc: '동글동글 반짝이는 에버랜드 별빛 미니 풍선 스틱.' },
-      { id: 'lenny_choco', zone: '팝콘통·기념 간식 존', name: '레니 초콜릿 박스', price: 13000, emoji: '🍫', wearable: false, type: 'choco_box', desc: '달콤한 밀크 초콜릿이 들어있는 선물용 기프트 박스.' }
+      { id: 'lenny_choco', zone: '팝콘통·기념 간식 존', name: '레니 초콜릿 박스', price: 13000, emoji: '🍫', wearable: false, type: 'choco_box', desc: '달콤한 밀크 초콜릿이 들어있는 선물용 기프트 박스.' },
+      ...[['bamboo_throw','바오 대나무 담요',29000,'🐼','민트색 담요에 판다 얼굴을 수놓았어요.'],['sunset_throw','노을 체크 담요',27000,'🌅','노을빛 체크무늬 무릎담요예요.'],['red_pillow','레서판다 쿠션',31000,'🦊','보송보송한 레서판다 얼굴 쿠션이에요.'],['flower_pillow','데이지 꽃 쿠션',26000,'🌼','폭신한 꽃잎 여섯 장으로 만든 꽃 쿠션이에요.']].map(([id,name,price,emoji,desc])=>({id,type:id,name,price,emoji,desc,zone:'담요·쿠션 존',wearable:false}))
     ];
 
     // =========================================================================
@@ -190,15 +191,7 @@
     // Free the inner plaza for the stalls. Keep the original roots in atlas order.
     for(const g of roots){
       const {x,z}=g.position;
-      if(['steps','wall','bench','parcel','flowers'].includes(g.name))g.visible=false;
-      if(g.name==='fountain')g.position.z=-9.6;
-      if(g.name==='wheel'||g.name==='shop')g.position.z=-10;
-      if(g.name==='tree' && Math.abs(x)<11.5 && z>-7 && z<11)g.visible=false;
-      if(g.name==='lamp'){
-        if(Math.abs(x)>7)g.position.x=Math.sign(x)*11.55;
-        else g.position.z=-6.35;
-        world.block(g.position.x,g.position.z,.35,.35,3);
-      }
+      g.visible=g===hero.g||g===guide.g;
     }
     const interactables=[];
     function addCollider(l,r,t,b){world.block((l+r)/2,(t+b)/2,r-l,b-t);}
@@ -232,7 +225,24 @@
       const g = new THREE.Group();
       const mat = (color, rough = 0.6) => new THREE.MeshStandardMaterial({ color, roughness: rough });
 
-      if (type.startsWith('headband_')) {
+      if(type.endsWith('_throw')||type.endsWith('_pillow')){
+        function puff(x,y,z,w,h,d,c){const m=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),mat(c,.95));m.position.set(x,y,z);m.scale.set(w,h,d);g.add(m)}
+        const mint=type==='bamboo_throw',red=type==='red_pillow';
+        if(type.endsWith('_throw')){
+          for(let i=0;i<3;i++)puff(0,.065+i*.115,0,.36,.094,.24,mint?0x64cbbb:0xff936c);
+          if(!mint)for(let i=-2;i<=2;i++)for(const upright of [true,false]){
+            const stripe=new THREE.Mesh(new THREE.BoxGeometry(upright?.022:.63,upright?.32:.018,.012),mat(0xffe5b4));stripe.position.set(upright?i*.124:0,.18+(upright?0:i*.065),.24);g.add(stripe);
+          }
+        }
+        if(mint||red){const z=mint?.25:0,r=mint?.5:1;
+          puff(0,.25,z,.32*r,.25*r,.15*r,red?0xe57540:0xfff9ef);
+          for(const s of [-1,1]){puff(s*.21*r,.25+.2*r,z,.09*r,.09*r,.07*r,red?0xb44a27:0x252634);puff(s*.117*r,.25,z+.137*r,.06*r,.064*r,.02*r,red?0xffefdb:0x252634);puff(s*.117*r,.25,z+.155*r,.024*r,.026*r,.012*r,0x211d23)}
+          puff(0,.25-.068*r,z+.149*r,.038*r,.024*r,.023*r,0x30222c);
+        }else if(type==='flower_pillow'){
+          for(let i=0;i<6;i++)puff(.2*Math.cos(i*Math.PI/3),.31+.2*Math.sin(i*Math.PI/3),0,.135,.135,.11,0xfff4ea);
+          puff(0,.31,.06,.15,.15,.12,0xffbe30);
+        }
+      } else if (type.startsWith('headband_')) {
         const bandColor = type === 'headband_panda' ? 0x222222 : (type === 'headband_tiger' ? 0xf97316 : 0xf472b6);
         const band = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.025, 10, 24, Math.PI), mat(bandColor));
         g.add(band);
@@ -378,6 +388,17 @@
     }
 
     function buildShopWorld() {
+      // Inward-facing shell keeps the exterior transparent to the chase camera.
+      const shell=new THREE.Mesh(new THREE.BoxGeometry(24,6.4,19),new THREE.MeshLambertMaterial({side:THREE.BackSide,color:0xffe4c2}));
+      shell.position.set(0,3.15,1.5);scene.add(shell);
+      function panel(x,y,z,w,h,d,color,lit=false){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),lit?new THREE.MeshBasicMaterial({color}):new THREE.MeshLambertMaterial({color}));m.position.set(x,y,z);scene.add(m);return m}
+      for(let i=0;i<24;i++)panel(i-11.5,-.055,1.5,.993,.1,19,i%2?0xe0af80:0xeabb8f);
+      for(let i=-11;i<=11;i+=2)panel(i,2.95,-7.91,.09,6,.12,0xb27a50);
+      for(const y of [.48,5.55])panel(0,y,-7.85,24,.32,.18,0x17675f);
+      for(const x of [-8,0,8])for(const z of [-5,1,7])panel(x,6.27,z,3.8,.08,.52,0xfff6d8,true);
+      scene.add(new THREE.HemisphereLight(0xfff5dd,0xffd6af,.72));
+      const brand=panel(0,4.65,-7.65,6.8,1.12,.08,0xffffff,true);
+      brand.material.map=createSignTexture('그랜드 엠포리엄','#16645a','#fff7da','#edbe63');
       // Entrance / Exit Double Doors (Z = 9.9, X = 0)
       // An open gate instead of a solid door blocking the third-person view.
       for(const x of [-1.7,1.7]){
@@ -438,12 +459,13 @@
         radius: 2.3
       });
 
-      // 4 Display Zones
+      // 5 Display Zones
       const zoneConfigs = [
         { title: '🎀 머리띠·모자 존', x: -6.8, z: 3.0, bg: '#fdf2f8', fg: '#9d174d', border: '#ec4899', items: CATALOG.slice(0, 4) },
         { title: '🧸 인형·쿠션 존', x: -6.5, z: -4.2, bg: '#fffbeb', fg: '#92400e', border: '#f59e0b', items: CATALOG.slice(4, 8) },
         { title: '🔑 키링·소품 존', x: 0.2, z: -4.8, bg: '#ecfdf5', fg: '#065f46', border: '#10b981', items: CATALOG.slice(8, 12) },
-        { title: '🍿 팝콘통·간식 존', x: 6.8, z: -3.5, bg: '#eff6ff', fg: '#1e40af', border: '#3b82f6', items: CATALOG.slice(12, 16) }
+        { title: '🍿 팝콘통·간식 존', x: 6.8, z: -3.5, bg: '#eff6ff', fg: '#1e40af', border: '#3b82f6', items: CATALOG.slice(12, 16) },
+        {title:'담요·쿠션 존',x:-1.55,z:.45,bg:'#faf5ff',fg:'#63348d',border:'#ad78d9',items:CATALOG.slice(16,20)}
       ];
 
       zoneConfigs.forEach(zc => {
@@ -968,7 +990,7 @@
         fpBasketGroup.visible = true;
         audio.sfxPickup();
         updateStepHUD();
-        showToast('쇼핑 바구니를 들었어요! 이제 4개 구역을 자유롭게 구경해 보세요.', '🧺', 3500);
+        showToast('쇼핑 바구니를 들었어요! 이제 5개 구역을 자유롭게 구경해 보세요.', '🧺', 3500);
       } else if (t.type === 'item') {
         openItemModal(t.data);
       } else if (t.type === 'mirror') {

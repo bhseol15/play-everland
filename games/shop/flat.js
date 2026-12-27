@@ -31,8 +31,8 @@ export async function flatShop(game,models,state,catalog,queue,guests,cashier){
     c.font='bold 15px sans-serif';const w=c.measureText(text).width+24;
     box(c,0,y+2,w,29,12,'#15263835');box(c,0,y,w,28,12,color);c.fillStyle='white';c.fillText(text,0,y+5);
   }
-  const colors=['#ae4177','#94501a','#116c60','#2c609d'];
-  for(let i=0;i<16;i+=4){
+  const colors=['#ae4177','#94501a','#116c60','#2c609d','#835699'];
+  for(let i=0;i<catalog.length;i+=4){
     const t=world.targets.get(catalog[i].id);
     add({position:{x:t.x+1.35,z:t.z}},(c,x,y,s)=>{
       c.save();c.translate(x,y);const color=colors[i/4];
@@ -41,6 +41,7 @@ export async function flatShop(game,models,state,catalog,queue,guests,cashier){
       for(let j=0;j<4;j++){
         const dx=(j-1.5)*.9*s;
         box(c,dx,-.81*s,.84*s,.49*s,14,'white');
+        if(i>=16){const blanket=j<2;box(c,dx,-1.16*s,.76*s,.61*s,blanket?5:.28*s,['#88daca','#ffb691','#ff9661','#fff6db'][j]);c.font=`${.44*s}px sans-serif`;c.fillText(catalog[i+j].emoji,dx,-1.02*s);continue;}
         c.drawImage(extras,(i+j)*128,1280,128,128,dx-.45*s,-1.61*s,.9*s,.9*s);
       }
       sign(c,catalog[i].zone,-1.72*s-14,color);c.restore();
@@ -61,7 +62,7 @@ export async function flatShop(game,models,state,catalog,queue,guests,cashier){
     const p=world.player,{w,h,scale}=view,phase=game.park.time.phase;
     const key=[p.x,p.z,p.angle,models.hero.body.position.y,view.layout,phase,state.hasBasket,state.hasBag,state.wearingId,...queue.map(n=>n.visible)].join('|');
     if(key===last)return;last=key;
-    c.fillStyle='#94c980';c.fillRect(0,0,w,h);c.textAlign='center';
+    c.fillStyle='#edc59b';c.fillRect(0,0,w,h);c.fillStyle='#dfb48c';for(let x=0;x<w;x+=60)c.fillRect(x,0,30,h);c.fillStyle='#17675f';c.fillRect(0,0,w,12);c.textAlign='center';
     const depth=g=>g.name==='ground'?-100:g.position.z;
     layers.sort((a,b)=>depth(a.g)-depth(b.g));
     for(const {g,paint} of layers){
