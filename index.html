@@ -297,7 +297,7 @@ const RIDES = [
   { id:'carousel',  name:'회전목마', tag:'클래식', color:'#ffd766', x:700, y:150, w:110, h:100, icon:'carousel',
     desc:'노란 모자 곰과 말이나 마차를 골라 타세요. 왈츠가 흐르는 2분 동안 광장을 돌며 기념사진을 남길 수 있어요.', thrill:1, wait:'10분', type:'힐링' },
   { id:'ferris',    name:'관람차', tag:'클래식', color:'#ff9d76', x:899, y:190, w:105, h:105, icon:'ferris',
-    desc:'우주관람차를 타고 포시즌스 가든과 야간 퍼레이드를 감상하세요. 촬영한 사진은 하차 후 사진첩에서 저장할 수 있어요.', thrill:1, wait:'15분', type:'힐링' },
+    desc:'노란 모자 곰과 44m 높이에서 포시즌스 가든을 내려다보세요. 곰 친구와 함께 찍은 사진은 하차 후 저장할 수 있어요.', thrill:1, wait:'15분', type:'힐링' },
   { id:'bumper',    name:'범퍼카', tag:'아케이드', color:'#ff7a7a', x:710, y:405, w:100, h:70, icon:'bumper',
     desc:'쿵쿵! 친구들과 부딪히며 달리는 신나는 범퍼카.', thrill:2, wait:'15분', type:'아케이드' },
   { id:'snack-global', name:'글로벌페어 간식 코너', mapLabel:'간식 코너', tag:'🍬 먹거리', color:'#c45724', x:725, y:545, w:80, h:65, icon:'snack',
@@ -839,7 +839,7 @@ async function checkGame(r){
 }
 function getBest(id){
   // 체험형 매장의 예전 점수는 삭제하지 않고 숨긴다.
-  if (id==='shop' || id==='carousel' || id.startsWith('snack-')) return null;
+  if (id==='shop' || id==='carousel' || id==='ferris' || id.startsWith('snack-')) return null;
   const v = localStorage.getItem('everland.best.'+id);
   return v==null ? null : Number(v);
 }
