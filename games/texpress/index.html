@@ -220,6 +220,13 @@
         font-weight: 400;
         color: #f6eedc;
       }
+      .seat-card:disabled { background:#171e21; color:#c6cbc9; opacity:0.8; cursor:default; }
+      .seat-card:disabled::after { content:'마감'; display:block; color:#ffb699; font-size:13px; }
+      .seat-card:disabled p { display:none; }
+      #line-info { display:inline-block; max-width:96%; font-weight:700; font-size:14px; pointer-events:none; }
+      #line-info b { color:#ffd478; }
+      #line-info progress { display:block; width:100%; height:8px; margin-top:6px; accent-color:#ffca53; }
+      #joystick-zone::before { content:'▲'; position:absolute; top:1px; font-size:13px; color:#fff; }
       .seat-card:hover {
         background: #366357;
       }
@@ -416,7 +423,7 @@
           <button class="tod-option" data-title-tod="night">🌙 야간</button>
         </div>
         <div class="feature-list">
-          입구 왼쪽에서 직원에게 키를 확인받고 계단을 올라가세요. 안전바가 잠기면 직원이 확인한 뒤 출발합니다.<br /><b>이동</b>
+          키 확인 후 8초 안에 줄을 서면 1·3·6열 모두 선택할 수 있어요. 줄은 자동으로 이동해요.<br /><b>이동</b>
           WASD · 조이스틱　<b>시점</b> 드래그 · Q/R<br /><b>행동</b> E · 화면 버튼　<b>빠른 이동</b> 목적지로
           바로 이동
         </div>
@@ -451,6 +458,10 @@
       <div id="arms" hidden><span></span><span></span></div>
       <div id="joystick-zone" hidden><div id="joystick-knob"></div></div>
       <div id="bottom">
+        <div id="line-info" class="hud-panel" hidden>
+          <div>앞에 <b id="ahead"></b> · 순서대로 자동 이동 중</div>
+          <progress id="line-progress" max="1" value="0" aria-label="대기줄 진행률"></progress>
+        </div>
         <div id="walk-assist">
           <div id="waypoint-dist"></div>
           <button id="btn-warp">⚡ 목적지로 바로 이동</button>
@@ -462,7 +473,7 @@
         </div>
         <!-- Seat Selection Panel -->
         <div id="seat-selector" class="hud-panel">
-          <div style="font-size: 14px; font-weight: 800; color: #fbbf24">탑승할 좌석 구역을 선택하세요</div>
+          <div id="seat-info" style="font-size: 14px; font-weight: 800; color: #fbbf24"></div>
           <div class="seat-grid">
             <button class="seat-card" data-seat="front">
               <h4>🚂 맨 앞 (1열)</h4>
@@ -596,7 +607,7 @@
             });
           if (belongings.visible) {
             const front = belongings.position;
-            if (camera.position.z > front.z) project({a:front, b:front, width:2.4, shelf:itemsArt, color:'#fff'});
+            if (camera.position.z > front.z) project({a:front, b:front, width:0.84, shelf:itemsArt, color:'#fff'});
           }
           if (ring.visible && !(stop===7 && distance()<2.2))
             project({ a: ring.position, b: beacon.position, width: 0.36, color: '#ffda24', marker: true });
@@ -607,8 +618,8 @@
             if (item.shelf) {
               const projectedWidth = width * Math.abs(camera.matrixWorldInverse.elements[0]);
               ctx.fillStyle = '#ffdda7';
-              for(const offset of [-0.39,0,0.39]) ctx.fillRect(x+(offset-0.162)*projectedWidth,y-width*0.096,projectedWidth*0.324,width*0.19);
-              ctx.drawImage(item.shelf,x-projectedWidth/2,y-width/10,projectedWidth,width/5);
+              ctx.fillRect(x-projectedWidth/2,y-width/4,projectedWidth,width/2);
+              ctx.drawImage(item.shelf,x-projectedWidth/2,y-width/4,projectedWidth,width/2);
               continue;
             }
             if (item.sign) {
@@ -874,8 +885,8 @@
         const stops = [
           [-16.65, 18.4, '입구 왼쪽 · 키 측정대', '직원에게 키 확인받기 · 130 cm 이상'],
           [-13, 15.2, '입구', '대기줄 들어가기'],
-          [-20, 13, '우든 대기열', '계단 쪽으로 이동'],
-          [-18.5, upLane, '탑승 계단 앞', '계단 오르기 준비'],
+          [-20, 12.45, '우든 대기열', '자동 이동'],
+          [-18.5, upLane, '탑승 계단 앞', '자동 이동'],
           [-9.8, upLane, '탑승 계단', '승강장 입장'],
           [-8, 1, '보관 선반', '가방 · 휴대폰 · 안경 보관'],
           [-2, 1, '탑승장', '좌석 선택'],
@@ -992,9 +1003,9 @@
           group.add(m);
           return m;
         }
-        // Queue on both sides of the player's aisle, turning toward the steps at the far end.
+        // Everyone follows the same arc-length path, two guests per row ahead of the player.
         const shirts = [0x297eab,0xe3a337,0x268c75,0xd75276,0x8765b1,0x538ed9];
-        function addGuest(x,z,heading) {
+        function addGuest() {
           const i=crowd.children.length, guest=new THREE.Group();
           const skin=[0xf5b486,0xffcf99,0xb97854,0xe7996d][i%4];
           const hair=[0x37232a,0x6b392b,0x202538][i%3];
@@ -1011,26 +1022,82 @@
             part(guest,side*0.285,0.76,0,0.13,0.23,0.17,skin);
             part(guest,side*0.12,0.32,0,0.19,0.64,0.23,i%2?0x344457:0x574945);
           }
-          guest.position.set(x,0,z);
           guest.scale.setScalar(0.84+((i*7)%9)*0.029);
-          guest.userData.heading=heading;
           crowd.add(guest);
         }
-        for(let i=0;i<7;i++) {
-          addGuest(-13.1-i*0.96,11.36+0.09*Math.sin(i),-1.45);
-          addGuest(-14.5-i*0.84,13.78+0.07*Math.cos(i),-1.85);
-        }
-        for(let i=0;i<4;i++) addGuest(-21,11.9-i*1.05,2.9-i*0.32);
+        const pairs = 9;
+        for(let i=0;i<pairs*2;i++) addGuest();
         scene.add(crowd);
-        function updateQueue(now) {
-          crowd.visible = !seated() && mode !== 'result';
-          if(!crowd.visible) return;
+        const aisle = new THREE.CatmullRomCurve3([
+          V(-13,0,15.2), V(-13,0,13.7), V(-13.5,0,12.7), V(-15,0,12.45),
+          V(-18.5,0,12.45), V(-19.8,0,11.85), V(-20,0,10.4), V(-19.8,0,8.7),
+          V(-18.5,0,upLane), V(foot,0,upLane)
+        ]);
+        const lineLength = aisle.getLength() - 1.5;
+        const gap = lineLength / pairs;
+        let lineTime = 0, gateTime = 0, entrySeconds = 0, seatOptions = [];
+        function seatsFor(seconds) {
+          if (seconds <= 8) return ['front','middle','back'];
+          if (seconds <= 16) return ['middle','back'];
+          return ['middle'];
+        }
+        const rowsLabel = options => options.map(key => seatIndex[key]+1).join('·')+'열';
+        const sinceGate = () => (performance.now()-gateTime)/1000;
+        function entryHint() {
+          const seconds = sinceGate();
+          const remaining = Math.ceil((seconds <= 8 ? 8 : 16) - seconds);
+          const label = `${rowsLabel(seatsFor(seconds))} 선택 가능`;
+          const text = remaining > 0 ? `${label} · ${remaining}초 남음` : label;
+          if ($('task').textContent !== text) $('task').textContent = text;
+        }
+        function joinLine() {
+          entrySeconds = sinceGate();
+          seatOptions = seatsFor(entrySeconds);
+          stop = 2;
+          enter('queue');
+          $('task').textContent = `선택 가능: ${rowsLabel(seatOptions)}`;
+          updateQueue(0,0);
+        }
+        function linePoint(d) {
+          if (d >= lineLength) return V(-18.5+d-lineLength,0,upLane);
+          return aisle.getPointAt(d/aisle.getLength());
+        }
+        function updateQueue(now,dt) {
+          const waiting = mode === 'queue';
+          crowd.visible = waiting || (mode==='walk' && stop<2);
+          if (!crowd.visible) return;
+          if (waiting) lineTime += dt;
+          // Advance one row per interval, pausing briefly between steps. No input can change progress.
+          const cycle = Math.min(pairs,lineTime/1.32);
+          const row = Math.floor(cycle);
+          const t = THREE.MathUtils.smoothstep(cycle-row,0.12,1);
+          const d = (row+t)*gap;
           crowd.children.forEach((guest,i)=>{
-            const p=guest.position;
-            guest.visible=Math.hypot(p.x-player.x,p.z-player.z)>0.67;
-            guest.rotation.y=guest.userData.heading+0.17*Math.sin(now*0.0014+i*3);
-            guest.rotation.z=0.024*Math.sin(now*0.002+i);
+            const s = d + (1+Math.floor(i/2))*gap;
+            guest.visible = s < lineLength + 1.5;
+            if (!guest.visible) return;
+            const p = linePoint(s), dir = linePoint(s+0.25).sub(p).normalize();
+            const side = i%2 ? 0.45 : -0.45;
+            guest.position.set(p.x+side*dir.z,0,p.z-side*dir.x);
+            guest.rotation.y = Math.atan2(dir.x,dir.z)+0.12*Math.sin(now*0.0014+i*3);
+            guest.rotation.z = 0.024*Math.sin(now*0.002+i);
           });
+          if (!waiting) return;
+          if (row===pairs) {
+            player.set(-18.5,1.6,upLane);
+            stop=4;
+            enter('walk');
+            tone();
+            return;
+          }
+          stop = row<6 ? 2 : 3;
+          $('step').textContent = `${stop+1} / ${stops.length} · ${stops[stop][2]}`;
+          $('ahead').textContent = `${2*(pairs-row)}명`;
+          $('line-progress').value = d/lineLength;
+          player.copy(linePoint(d));
+          player.y = 1.6 + 0.025*Math.sin(d*6);
+          camera.position.copy(player);
+          camera.lookAt(linePoint(d+1.85).setY(1.48));
         }
 
         // One transparent front panel gives both renderers identical pockets, screen and frames.
@@ -1039,21 +1106,24 @@
         belongings.visible=false;
         scene.add(belongings);
         const itemsArt=document.createElement('canvas');
-        itemsArt.width=1200; itemsArt.height=240;
+        itemsArt.width=840; itemsArt.height=420;
         function drawItems(c) {
           const box=(x,y,w,h,r,color)=>{
             c.fillStyle=color; c.beginPath(); c.roundRect(x,y,w,h,r); c.fill();
           };
-          // Backpack in the left cubby.
+          // Pack all three items side by side in the same center cubby.
+          c.fillStyle='#ffdda7'; c.fillRect(0,0,840,420);
+          c.fillStyle='#c8905c'; c.fillRect(0,388,840,32);
+          c.setTransform(1.6,0,0,1.6,-10,14);
           box(83,11,84,61,21,'#362d3b'); box(98,24,54,37,13,'#ffca68');
           box(24,37,202,201,50,'#632f29'); box(31,37,188,191,46,'#ef6934');
           box(45,118,160,99,22,'#b93e26'); box(55,133,140,9,4,'#ffe7a0');
           box(166,133,10,28,4,'#f6c557'); box(100,64,50,28,6,'#ffe7a0');
-          // Phone on its stand.
+          c.setTransform(1.65,0,0,1.65,-523,0);
           box(540,218,120,21,7,'#26364b');box(551,44,98,184,16,'#152238');
           box(559,53,82,161,11,'#61ddff');box(580,52,40,9,5,'#152238');
           box(567,87,66,61,8,'#2165b4');box(569,167,26,26,6,'#fff9d9');box(604,167,26,26,6,'#29457a');
-          // Folded glasses in the right cubby.
+          c.setTransform(1,0,0,1,-367,157);
           c.strokeStyle='#202333';c.lineWidth=13;c.lineCap='round';
           c.beginPath();c.moveTo(957,149);c.lineTo(980,90);c.lineTo(1050,120);
           c.moveTo(1190,149);c.lineTo(1168,90);c.lineTo(1101,120);c.stroke();
@@ -1064,11 +1134,9 @@
           }
         }
         drawItems(itemsArt.getContext('2d'));
-        const itemFace=new THREE.Mesh(new THREE.PlaneGeometry(2.4,0.48),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(itemsArt),transparent:true,depthWrite:false}));
+        const itemFace=new THREE.Mesh(new THREE.PlaneGeometry(0.84,0.42),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(itemsArt),transparent:true,depthWrite:false}));
         belongings.add(itemFace);
-        part(belongings,-0.95,-0.035,-0.12,0.37,0.37,0.22,0xc44928);
-        part(belongings,0,-0.033,-0.035,0.18,0.34,0.055,0x243444);
-        for(const x of [-0.95,0,0.95]) part(belongings,x,0,-0.34,0.79,0.45,0.04,0xffdda7);
+        part(belongings,0,0,-0.15,0.84,0.42,0.29,0xc8905c);
         // Red uniforms, gold name badges and a movable arm distinguish the two cast members.
         function makeCast(x, y, z) {
           const person = new THREE.Group(), arm = new THREE.Group();
@@ -1291,7 +1359,7 @@
           check: ['안전 점검 3/3', '안전바 잠금 완료 · 직원 확인 중'],
           raising: ['하차 안내', '안전바가 올라갑니다'],
           arrived: ['승강장 도착', '안전바 올리고 하차'],
-          stored: ['보관 완료 · 내 선반', '탑승장으로 이동'],
+          stored: ['보관 완료 · 맨 위 가운데 칸', '탑승장으로 이동'],
         };
         function actionLabel(text) {
           $('main-action-text').textContent = text;
@@ -1344,12 +1412,19 @@
           show('result-overlay', mode === 'result');
           show('hud', !['title', 'result'].includes(mode));
           show('seat-selector', mode === 'seat');
+          show('line-info', mode === 'queue');
+          if (mode === 'seat') {
+            $('seat-info').textContent = `키 확인 후 ${entrySeconds.toFixed(1)}초에 입장 · ${rowsLabel(seatOptions)} 선택 가능`;
+            document.querySelectorAll('[data-seat]').forEach(card=>{
+              card.disabled = !seatOptions.includes(card.dataset.seat);
+            });
+          }
           show('ride-ui', ride);
           show('arms', ride);
           show(
             'joystick-zone',
             walk &&
-              ('ontouchstart' in window ||
+              (stairRoute() || 'ontouchstart' in window ||
                 navigator.maxTouchPoints > 0 ||
                 matchMedia('(pointer:coarse)').matches),
           );
@@ -1395,8 +1470,9 @@
           if (stairRoute()) {
             const n = Math.round(floorAt(player.x,player.z)/rise);
             const done = stop === 4 ? n : stairCount-n;
-            $('task').textContent = reached ? stops[stop][3] : `${stop === 4 ? '올라가기' : '내려가기'} · ${done} / ${stairCount}단`;
+            $('task').textContent = reached ? stops[stop][3] : `조이스틱 ↑ ${stop === 4 ? '올라가기' : '내려가기'} · ${done} / ${stairCount}단`;
           }
+          if (stop===1) entryHint();
           $('waypoint-dist').textContent = `📍 ${d.toFixed(1)} m`;
         }
         function warpToObjective() {
@@ -1417,7 +1493,8 @@
             faceObjective();
           } else {
             player.set(ring.position.x - Math.sin(yaw) * 1.25, 1.6, ring.position.z + Math.cos(yaw) * 1.25);
-            if (stop === 3 || stop === 8) player.set(ring.position.x, 1.6, ring.position.z);
+            if (stop === 8) player.set(ring.position.x, 1.6, ring.position.z);
+            if (stop === 1) player.set(-13,1.6,16.4);
             player.y = 1.6 + floorAt(player.x,player.z);
           }
           updateDistance();
@@ -1433,7 +1510,7 @@
           enter('walk');
         }
         function boardSeat(value) {
-          if (mode !== 'seat') return;
+          if (mode !== 'seat' || !seatOptions.includes(value)) return;
           seat = seatIndex[value];
           trainCars[seat].add(cockpitRig);
           moveBar(0);
@@ -1450,6 +1527,10 @@
                 return;
               }
               tone();
+              if (stop === 1) {
+                joinLine();
+                return;
+              }
               if (stop === 6) {
                 enter('seat');
                 return;
@@ -1466,8 +1547,9 @@
                 return;
               }
               stop++;
+              if (stop === 1) gateTime = performance.now();
               enter('walk');
-              if (stop === 1) notify('입구 직원: 160 cm 확인! 계단으로 올라가세요.');
+              if (stop === 1) notify('160 cm 확인! 빨리 줄을 서면 더 많은 열을 고를 수 있어요.');
               if (stop === 8) notify('소지품 회수 완료');
               break;
             case 'belt':
@@ -1656,6 +1738,15 @@
           const beforeX=player.x, beforeZ=player.z;
           let nextX = beforeX + step * (Math.sin(yaw) * forward + Math.cos(yaw) * right);
           let nextZ = beforeZ + step * (-Math.cos(yaw) * forward + Math.sin(yaw) * right);
+          // On the stairs, pushing up always follows the flight even after looking around.
+          if (stairRoute() && Math.hypot(stick.x,stick.y)>0.08) {
+            climbing=false;
+            const direction=stop===4 ? 1 : -1;
+            yaw=direction*Math.PI/2;
+            pitch=stop===4 ? 0.02 : -0.42;
+            nextX=beforeX-direction*stick.y*step;
+            nextZ=beforeZ+direction*stick.x*step;
+          }
           if (climbing) {
             const dx = ring.position.x-beforeX;
             nextX=beforeX+THREE.MathUtils.clamp(dx,-dt*2.55,dt*2.55);
@@ -1668,11 +1759,13 @@
           nextX=beforeX+THREE.MathUtils.clamp(nextX-beforeX,-tread*0.92,tread*0.92);
           if (mode === 'walk') {
             if (stop === 0) nextZ=Math.max(17.7,nextZ);
+            if (stop === 1) nextZ=Math.max(15.2,nextZ);
             if (stop === 9) nextX=Math.min(nextX,-8);
             if (stop > 4 && stop < 9) nextX=Math.max(landing+0.15,nextX);
             if (stairRoute()) {
               const lane=ring.position.z;
-              nextZ=THREE.MathUtils.clamp(nextZ,lane-1.15,lane+1.15);
+              nextX=THREE.MathUtils.clamp(nextX,-18.6,-9.8);
+              nextZ=THREE.MathUtils.clamp(nextZ,lane-1.05,lane+1.05);
             }
           }
           nextX=THREE.MathUtils.clamp(nextX,-23,-1.5);
@@ -1713,7 +1806,7 @@
           if (!autoSafety() && !gaze.active) yaw += (held('r') - held('q')) * dt * 1.9;
           animateSafety(dt);
           updateCast(now);
-          updateQueue(now);
+          updateQueue(now,dt);
           if (mode === 'ride') updateRide(dt);
           trainCars.forEach((car, i) => {
             const f = frame(station + travel - i * 2.85);
@@ -1741,12 +1834,12 @@
             if (mode==='ride') updateForwardView(car,dt);
           } else if (mode === 'stored') {
             // Keep the shelf in frame until the player explicitly continues, including on portrait screens.
-            camera.position.set(-8,deck+1.47,Math.max(2.32,2.12/camera.aspect));
+            camera.position.set(-8,deck+1.46,Math.max(1.21,0.86/camera.aspect));
             camera.lookAt(belongings.position);
           } else if (mode === 'seat') {
             camera.position.set(-4.2, deck+2.2, 3);
             camera.lookAt(0, deck+1, -2);
-          } else if (mode !== 'result') updateWalking(dt, now);
+          } else if (mode === 'walk') updateWalking(dt, now);
           const atShelf = mode === 'walk' && (stop===5 || stop===7);
           const shelfWide = atShelf ? portrait * THREE.MathUtils.clamp((4-distance())/2,0,1) : 0;
           const fov = mode === 'title' ? 57 : 72 + speed * 0.77 + 35*safetyFraming + 6*gaze.mix + 26*shelfWide;
