@@ -9,7 +9,8 @@
 | 3D 점수형 | [해피 범퍼카](games/bumper/) · C 또는 시점 버튼으로 운전석/추적 모드 전환 |
 | 3D 포토 투어 | [판다월드](games/panda/) · 앨범에서 관람을 종료하면 점수와 등급이 지도에 표시됩니다. |
 | 3D 체험형 | [아마존 익스프레스](games/amazon/) · [회전목마](games/carousel/) |
-| 연결 테스트용 풍선 게임 | T익스프레스 `texpress` · 사파리 월드 `safari` · 로스트밸리 `lostvalley` · 허리케인 `hurricane` · 관람차 `ferris` · 간식 코너 `snack` · 굿즈 샵 `shop` · 퍼레이드 `parade` |
+| 간식 모으기 | [글로벌페어](games/snack-global/) `snack-global` · [매직랜드](games/snack-magic/) `snack-magic` · [주토피아](games/snack-zootopia/) `snack-zootopia` |
+| 연결 테스트용 풍선 게임 | T익스프레스 `texpress` · 사파리 월드 `safari` · 로스트밸리 `lostvalley` · 허리케인 `hurricane` · 관람차 `ferris` · 굿즈 샵 `shop` · 퍼레이드 `parade` |
 
 ## 외부에서 개발한 게임 교체하기
 

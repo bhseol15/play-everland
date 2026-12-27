@@ -279,14 +279,18 @@ const RIDES = [
     desc:'수륙양용차를 타고 기린과 코끼리를 만나는 정글 탐험.', thrill:2, wait:'45분', type:'탐험' },
   { id:'hurricane', name:'허리케인', tag:'회전 어트랙션', color:'#7ec8ff', x:830, y:370, w:110, h:90, icon:'hurricane',
     desc:'거대한 추가 360도로 돌아가는 어지러운 스릴 머신!', thrill:4, wait:'20분', type:'스릴' },
-  { id:'carousel',  name:'회전목마', tag:'클래식', color:'#ffd766', x:720, y:150, w:110, h:100, icon:'carousel',
+  { id:'carousel',  name:'회전목마', tag:'클래식', color:'#ffd766', x:700, y:150, w:110, h:100, icon:'carousel',
     desc:'알록달록 말을 타고 빙글빙글, 모두가 사랑하는 클래식 기구.', thrill:1, wait:'10분', type:'힐링' },
-  { id:'ferris',    name:'관람차', tag:'클래식', color:'#ff9d76', x:870, y:190, w:105, h:105, icon:'ferris',
+  { id:'ferris',    name:'관람차', tag:'클래식', color:'#ff9d76', x:899, y:190, w:105, h:105, icon:'ferris',
     desc:'하늘 높이 올라 에버랜드 전경을 한눈에! 밤에는 야경이 최고.', thrill:1, wait:'15분', type:'힐링' },
   { id:'bumper',    name:'범퍼카', tag:'아케이드', color:'#ff7a7a', x:710, y:405, w:100, h:70, icon:'bumper',
     desc:'쿵쿵! 친구들과 부딪히며 달리는 신나는 범퍼카.', thrill:2, wait:'15분', type:'아케이드' },
-  { id:'snack',     name:'간식 코너', tag:'먹거리', color:'#ffc48a', x:725, y:545, w:80, h:65, icon:'snack',
-    desc:'츄러스, 솜사탕, 핫도그! 달콤한 간식으로 에너지 충전.', thrill:0, wait:'5분', type:'휴식' },
+  { id:'snack-global', name:'글로벌페어 간식 코너', mapLabel:'간식 코너', tag:'🥨 먹거리', color:'#c45724', x:725, y:545, w:80, h:65, icon:'snack',
+    desc:'굿즈 샵 옆에서 따끈한 프레첼을 만나 보세요. 10초 동안 프레첼을 눌러 모아요!', thrill:0, wait:'5분', type:'휴식' },
+  { id:'snack-magic', name:'매직랜드 간식 코너', mapLabel:'간식 코너', tag:'🍭 먹거리', color:'#8350ba', x:800, y:195, w:80, h:65, icon:'snack',
+    desc:'회전목마와 관람차 사이의 알록달록한 사탕 가게예요. 10초 동안 막대사탕을 눌러 모아요!', thrill:0, wait:'5분', type:'휴식' },
+  { id:'snack-zootopia', name:'주토피아 간식 코너', mapLabel:'간식 코너', tag:'🍦 먹거리', color:'#237858', x:342, y:540, w:90, h:70, icon:'snack',
+    desc:'로스트밸리 아래에서 시원한 간식을 즐겨요. 10초 동안 아이스크림을 눌러 모아요!', thrill:0, wait:'5분', type:'휴식' },
   { id:'shop',      name:'굿즈 샵', tag:'기념품', color:'#c9a0ff', x:630, y:545, w:90, h:75, icon:'shop',
     desc:'레니, 라라 인형과 귀여운 헤드밴드가 가득한 기념품 가게.', thrill:0, wait:'-', type:'휴식' },
   { id:'parade',    name:'퍼레이드', tag:'공연', color:'#ff6fb5', x:705, y:322, w:120, h:55, icon:'parade',
@@ -627,12 +631,12 @@ function drawRide(r, hl){
   ctx.save(); ctx.translate(r.x, r.y-8);
   const s = Math.min(r.w,r.h)/110;
   ctx.scale(s,s);
-  ICONS[r.icon](ctx, t);
+  ICONS[r.icon](ctx, t, r);
   ctx.restore();
   // 이름표
   ctx.fillStyle = r.color; rr(r.x-r.w/2+10, y+r.h-26, r.w-20, 20, 10); ctx.fill();
   ctx.fillStyle='#fff'; ctx.font='bold 13px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
-  ctx.fillText(r.name, r.x, y+r.h-16);
+  ctx.fillText(r.mapLabel || r.name, r.x, y+r.h-16);
   // 입구 표시
   ctx.fillStyle = r.color; ctx.beginPath(); ctx.moveTo(r.x-7,y+r.h+2); ctx.lineTo(r.x+7,y+r.h+2); ctx.lineTo(r.x,y+r.h+10); ctx.fill();
 }
@@ -657,7 +661,7 @@ const ICONS = {
   ferris(c,t){ c.save(); c.rotate(t*0.5); c.strokeStyle='#ff9d76'; c.lineWidth=4; c.beginPath(); c.arc(0,0,38,0,7); c.stroke(); for(let i=0;i<8;i++){ const a=i*Math.PI/4; c.beginPath(); c.moveTo(0,0); c.lineTo(Math.cos(a)*38,Math.sin(a)*38); c.stroke(); c.fillStyle=['#ff8fb1','#7ec8ff','#ffd766','#7ad38e'][i%4]; c.beginPath(); c.arc(Math.cos(a)*38,Math.sin(a)*38,7,0,7); c.fill(); } c.restore(); c.fillStyle='#ff9d76'; c.beginPath(); c.arc(0,0,6,0,7); c.fill(); },
   bumper(c,t){ c.fillStyle='#444'; rr(-45,-15,90,45,10); c.fill(); const b=(x,y,col)=>{ c.fillStyle=col; rr(x-16,y-10,32,20,8); c.fill(); c.fillStyle='#3b3b58'; c.beginPath(); c.arc(x,y-4,5,0,7); c.fill(); };
     b(-20+Math.sin(t*3)*4,5,'#ff7a7a'); b(20-Math.sin(t*3)*4,5,'#7ec8ff'); },
-  snack(c){ c.fillStyle='#ffc48a'; rr(-40,-5,80,35,8); c.fill(); c.fillStyle='#ff6f9c'; rr(-44,-15,88,12,4); c.fill(); c.fillStyle='#fff'; for(let x=-36;x<40;x+=16) c.fillRect(x,-15,8,12);
+  snack(c,t,r){ c.fillStyle='#ffc48a'; rr(-40,-5,80,35,8); c.fill(); c.fillStyle=r.color; rr(-44,-15,88,12,4); c.fill(); c.fillStyle='#fff'; for(let x=-36;x<40;x+=16) c.fillRect(x,-15,8,12);
     c.fillStyle='#ff8fb1'; c.beginPath(); c.arc(-18,-32,13,0,7); c.fill(); c.fillStyle='#fff'; c.fillRect(-20,-22,4,16); c.fillStyle='#f7c873'; rr(8,-34,26,10,4); c.fill(); c.fillStyle='#e85d5d'; c.fillRect(12,-32,18,3); },
   shop(c){ c.fillStyle='#c9a0ff'; c.beginPath(); c.moveTo(-45,-10); c.lineTo(0,-38); c.lineTo(45,-10); c.closePath(); c.fill(); c.fillStyle='#fff'; rr(-40,-10,80,40,6); c.fill(); c.fillStyle='#b79cff'; rr(-10,5,20,25,4); c.fill();
     c.fillStyle='#ffd766'; c.beginPath(); c.arc(-24,8,9,0,7); c.fill(); c.fillStyle='#ff8fb1'; c.beginPath(); c.arc(24,8,9,0,7); c.fill(); },
@@ -812,7 +816,12 @@ async function checkGame(r){
   if (location.protocol === 'file:') gameOK[r.id] = true;
   return gameOK[r.id];
 }
-function getBest(id){ const v = localStorage.getItem('everland.best.'+id); return v==null?null:Number(v); }
+function getBest(id){
+  // 기존 간식 코너 최고 점수는 글로벌페어에서만 이어받는다.
+  const v = localStorage.getItem('everland.best.'+id) ??
+    (id==='snack-global' ? localStorage.getItem('everland.best.snack') : null);
+  return v==null ? null : Number(v);
+}
 function setBest(id, s){ const b = getBest(id); if (b==null || s>b){ localStorage.setItem('everland.best.'+id, s); return true; } return false; }
 
 function launchGame(r){

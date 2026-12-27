@@ -3,14 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>간식 코너 - 미니게임 템플릿</title>
+<title>매직랜드 간식 코너 · 막대사탕 모으기</title>
 <style>
   /* ===== 기본 스타일 (마음껏 바꿔도 됨) ===== */
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
   html,body{width:100%;height:100%;overflow:hidden;font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;background:#dff3ff;color:#3b3b58;user-select:none}
   .screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px}
   .screen.on{display:flex}
-  h1{font-size:34px}
+  h1{font-size:clamp(22px,6vw,34px);word-break:keep-all}
+  body{background:linear-gradient(#ebe1ff,#ffe6f2)}
+  .screen .btn{background:#8350ba;box-shadow:0 5px 0 #60358c}
   p{color:#6b6b8a;line-height:1.6}
   .btn{border:none;border-radius:18px;padding:14px 36px;font-size:18px;font-weight:800;cursor:pointer;font-family:inherit;background:#ff8fb1;color:#fff;box-shadow:0 5px 0 #e0658f}
   .btn:active{transform:scale(.96)}
@@ -24,16 +26,16 @@
 
 <!-- ① 시작 화면 -->
 <div class="screen on" id="scrStart">
-  <div style="font-size:60px">🥨</div>
-  <h1>간식 코너</h1>
-  <p>여기에 게임 설명을 적어요.<br>(현재는 연결 테스트용 기본 템플릿입니다)</p>
+  <div style="font-size:60px">🍭</div>
+  <h1>매직랜드 간식 코너</h1>
+  <p>10초 동안 막대사탕을 눌러 모아요!<br>한 개에 1점이에요.</p>
   <button class="btn" onclick="startGame()">시작!</button>
 </div>
 
 <!-- ② 플레이 화면 -->
 <div class="screen" id="scrPlay">
   <div id="hud"><span id="hudTime">⏱ 10</span><span id="hudScore">⭐ 0</span></div>
-  <div id="target">🎈</div>
+  <div id="target">🍭</div>
 </div>
 
 <!-- ③ 결과 화면 (허브 밖에서 단독 실행할 때만 보임) -->
@@ -62,7 +64,7 @@ const EVERLAND = {
 window.addEventListener('message', e => { if (e.data && e.data.type === 'EVERLAND_START') { /* e.data.ride, e.data.name */ } });
 
 /* =========================================================
-   ↓↓↓ 여기부터 자유롭게 게임을 만드세요 (아래는 예시: 풍선 터뜨리기) ↓↓↓
+   매직랜드 · 막대사탕 모으기
    ========================================================= */
 function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on', s.id===id)); }
 
