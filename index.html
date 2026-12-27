@@ -285,7 +285,7 @@ const RIDES = [
   { id:'texpress',  name:'T익스프레스', tag:'롤러코스터', color:'#ff8fb1', x:300, y:140, w:150, h:105, icon:'coaster',
     desc:'좌석을 고르고 77도 급강하와 360도 루프를 체험하세요. 실제 기구와 다른 가상 코스예요.', thrill:5, wait:'60분', type:'스릴' },
   { id:'safari',    name:'사파리 월드', tag:'동물원', color:'#ffb347', x:140, y:430, w:150, h:110, icon:'safari',
-    desc:'사자, 호랑이, 곰이 사는 초원을 버스로 누비는 야생 탐험.', thrill:2, wait:'30분', type:'탐험' },
+    desc:'트램 창가에 앉아 호랑이·사자·불곰·하이에나의 결정적 순간을 찍어 보세요. 앨범에서 사진을 저장하고 점수를 기록해요.', thrill:2, wait:'30분', type:'탐험' },
   { id:'panda',     name:'판다월드', tag:'동물원', color:'#9ad87a', x:445, y:455, w:130, h:100, icon:'panda',
     desc:'세 구역에서 바오 가족과 레시를 촬영해 보세요. 포토 앨범에서 관람을 종료하면 점수가 기록돼요.', thrill:1, wait:'40분', type:'포토 투어' },
   { id:'amazon',    name:'아마존 익스프레스', tag:'급류 래프팅', color:'#5ec8e8', x:200, y:560, w:150, h:105, icon:'raft',
@@ -309,7 +309,7 @@ const RIDES = [
   { id:'shop',      name:'굿즈 샵', tag:'기념품', color:'#c9a0ff', x:630, y:545, w:90, h:75, icon:'shop',
     desc:'노란 모자 곰과 16종의 굿즈를 구경하고, 머리띠를 써 보세요. 모의 결제 후 출구에서 영수증을 받을 수 있어요.', thrill:0, wait:'-', type:'휴식' },
   { id:'parade',    name:'퍼레이드', tag:'공연', color:'#ff6fb5', x:705, y:322, w:120, h:55, icon:'parade',
-    desc:'음악과 함께 화려한 꽃차가 지나가는 에버랜드의 상징 퍼레이드.', thrill:1, wait:'공연 시간', type:'공연' },
+    desc:'광장 명당에서 네 대의 빛나는 퍼레이드 카를 만나요. 박자에 맞춰 응원하고 피날레 불꽃놀이를 사진으로 남겨 보세요.', thrill:1, wait:'공연 시간', type:'공연' },
 ];
 
 /* 캐릭터 */
@@ -851,7 +851,7 @@ function launchGame(r){
   document.getElementById('gameTitle').textContent = `${r.name}`;
   const f = document.getElementById('gameFrame');
   lastRound = 0;
-  f.classList.toggle('ownLighting', r.id.startsWith('snack-') || ['amazon','carousel','bumper','panda','texpress','ferris','shop'].includes(r.id));
+  f.classList.toggle('ownLighting', r.id.startsWith('snack-') || ['amazon','carousel','bumper','panda','texpress','ferris','shop','parade','safari'].includes(r.id));
   f.onload = () => sendParkTime('EVERLAND_START');
   f.src = `${gamePath(r)}?v=${Date.now()}&phase=${park.phase}`;
   document.getElementById('gameWrap').classList.add('open');

@@ -13,7 +13,9 @@
 | 3D 체험형 | [T익스프레스](games/texpress/) · [아마존 익스프레스](games/amazon/) · [회전목마](games/carousel/) (곰 보기/1인칭 전환, 스냅 앨범) · [우주관람차](games/ferris/) (곰 보기/1인칭 전환, 사진첩) |
 | 3D 간식 체험 | [글로벌페어 쿠키앤캔디](games/snack-global/) · [매직랜드 간식 매점](games/snack-magic/) · [주토피아 판다 스낵바](games/snack-zootopia/) |
 | 3D 쇼핑 체험 | [글로벌페어 굿즈 샵](games/shop/) · 광장에서 16종 구경, 곰 캐릭터 시착, 모의 결제 및 영수증 확인 |
-| 연결 테스트용 풍선 게임 | 사파리 월드 `safari` · 로스트밸리 `lostvalley` · 허리케인 `hurricane` · 퍼레이드 `parade` |
+| 리듬 공연 | [문라이트 퍼레이드](games/parade/) · 명당으로 이동해 호응하고 사진을 저장한 뒤 점수를 기록합니다. |
+| 동물 촬영 | [사파리 월드](games/safari/) · 트램에서 네 구역을 촬영하고 앨범에서 총점과 최고 등급을 기록합니다. |
+| 연결 테스트용 풍선 게임 | 로스트밸리 `lostvalley` · 허리케인 `hurricane` |
 
 ## 외부에서 개발한 게임 교체하기
 
@@ -37,7 +39,7 @@
 
 ## 실행과 연동
 
-프로젝트 루트에서 `python3 -m http.server 8000`을 실행하고 브라우저로 `http://localhost:8000/`에 접속합니다. 3D 모드에는 WebGL이 필요합니다. 범퍼카, 회전목마, 우주관람차, 굿즈 샵과 간식 코너 3곳은 `engine/`에 포함된 Three.js와 `engine/playground/`의 곰 캐릭터 및 광장을 공유합니다. WebGL이 없으면 간편 2D 모드로 실행되며 `?flat=1`로 2D를 강제할 수도 있습니다. 사진 기능이 있는 게임은 이때 2D 화면을 담습니다. `engine/` 전체와 각 게임 폴더의 `.js`, `.webp`, `.css`, 라이선스 파일도 함께 배포하세요. 나머지 3D 게임은 CDN에 접속합니다. 아마존과 판다월드는 Tailwind CSS CDN도 사용합니다.
+프로젝트 루트에서 `python3 -m http.server 8000`을 실행하고 브라우저로 `http://localhost:8000/`에 접속합니다. 3D 모드에는 WebGL이 필요합니다. 퍼레이드, 사파리 월드, 범퍼카, 회전목마, 우주관람차, 굿즈 샵과 간식 코너 3곳은 `engine/`에 포함된 Three.js와 `engine/playground/`의 곰 캐릭터 및 광장을 공유합니다. WebGL이 없으면 간편 2D 모드로 실행되며 `?flat=1`로 2D를 강제할 수도 있습니다. 사진 기능이 있는 게임은 이때 2D 화면을 담습니다. 퍼레이드와 사파리 월드는 `games/tour-plaza.js`도 필요합니다. 두 게임의 보행 중 C로 곰 보기와 1인칭 사이를 전환합니다. `engine/` 전체와 각 게임 폴더의 `.js`, `.webp`, `.css`, 라이선스 파일도 함께 배포하세요. 나머지 3D 게임은 CDN에 접속합니다. 아마존과 판다월드는 Tailwind CSS CDN도 사용합니다.
 
 - 지도에서 **입장하기 → 구역 → 기구 → 게임 시작 → 그만하기**를 확인합니다. 게임만 열려면 `games/<id>/index.html`로 접속합니다.
 - 지도는 iframe 로드 후 `{type:'EVERLAND_START', ride, name}`을 보냅니다. 체험형은 점수가 없어도 상단 그만하기로 돌아올 수 있습니다.
