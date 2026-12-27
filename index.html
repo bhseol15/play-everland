@@ -158,7 +158,7 @@
   <div class="pass">
     <div class="passBrand">PLAY EVERLAND</div>
     <h1 id="parkName">에버랜드</h1>
-    <div class="passInfo"><b>09:00 개장</b><span>탑승·간식 결제마다 +1시간</span></div>
+    <div class="passInfo"><b>09:00 개장</b><span>탑승·매장 결제마다 +1시간</span></div>
     <button id="btnStart">입장하기 <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
   </div>
 </section>
@@ -307,7 +307,7 @@ const RIDES = [
   { id:'snack-zootopia', name:'주토피아 간식 코너', mapLabel:'간식 코너', tag:'🍦 먹거리', color:'#237858', x:342, y:540, w:90, h:70, icon:'snack',
     desc:'판다 스낵바 광장을 먼저 산책하거나 바로 줄을 서세요. 먹다가 일어나도 벤치에 돌아와 이어서 먹을 수 있어요!', thrill:0, wait:'5분', type:'휴식' },
   { id:'shop',      name:'굿즈 샵', tag:'기념품', color:'#c9a0ff', x:630, y:545, w:90, h:75, icon:'shop',
-    desc:'레니, 라라 인형과 귀여운 헤드밴드가 가득한 기념품 가게.', thrill:0, wait:'-', type:'휴식' },
+    desc:'노란 모자 곰과 16종의 굿즈를 구경하고, 머리띠를 써 보세요. 모의 결제 후 출구에서 영수증을 받을 수 있어요.', thrill:0, wait:'-', type:'휴식' },
   { id:'parade',    name:'퍼레이드', tag:'공연', color:'#ff6fb5', x:705, y:322, w:120, h:55, icon:'parade',
     desc:'음악과 함께 화려한 꽃차가 지나가는 에버랜드의 상징 퍼레이드.', thrill:1, wait:'공연 시간', type:'공연' },
 ];
@@ -838,8 +838,8 @@ async function checkGame(r){
   return gameOK[r.id];
 }
 function getBest(id){
-  // 체험형으로 교체한 간식 코너는 예전 점수를 삭제하지 않고 숨긴다.
-  if (id.startsWith('snack-')) return null;
+  // 체험형 매장의 예전 점수는 삭제하지 않고 숨긴다.
+  if (id==='shop' || id.startsWith('snack-')) return null;
   const v = localStorage.getItem('everland.best.'+id);
   return v==null ? null : Number(v);
 }
@@ -851,7 +851,7 @@ function launchGame(r){
   document.getElementById('gameTitle').textContent = `${r.name}`;
   const f = document.getElementById('gameFrame');
   lastRound = 0;
-  f.classList.toggle('ownLighting', r.id.startsWith('snack-') || ['amazon','carousel','bumper','panda','texpress','ferris'].includes(r.id));
+  f.classList.toggle('ownLighting', r.id.startsWith('snack-') || ['amazon','carousel','bumper','panda','texpress','ferris','shop'].includes(r.id));
   f.onload = () => sendParkTime('EVERLAND_START');
   f.src = `${gamePath(r)}?v=${Date.now()}&phase=${park.phase}`;
   document.getElementById('gameWrap').classList.add('open');

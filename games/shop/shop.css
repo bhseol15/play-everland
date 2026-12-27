@@ -1,0 +1,36 @@
+@font-face{font-family:Jua;src:url(../../park/jua.woff) format('woff');font-display:swap}
+[hidden],.hidden{display:none!important}
+#game-canvas,#mirror-canvas{touch-action:none}
+body:not(.started) :is(#interact-prompt,#desktop-hint){display:none}
+#navigation{position:fixed;right:12px;top:66px;display:flex;align-items:center;gap:6px;z-index:21;font:16px Jua,sans-serif;color:#184947}
+#navigation>*{border-radius:14px;padding:9px 10px;background:#fffaf0;box-shadow:0 3px 8px #29385030}
+#destination{width:152px;cursor:pointer}
+#clock{font:bold 13px sans-serif}
+#toast-banner{pointer-events:none;z-index:60;top:124px;width:max-content;max-width:min(86vw,410px);word-break:keep-all}
+#interact-prompt{width:max-content;max-width:92vw;bottom:58px}
+#btn-interact-prompt{background:#08665e}
+#hud-steps,#desktop-hint{pointer-events:none}
+#overlay-title{background:linear-gradient(105deg,#12364d54,#133c3722);backdrop-filter:none;justify-content:flex-start;padding-left:6vw}
+#overlay-title>div{background:#fffaf0f7;border:3px solid white}
+#overlay-title p{word-break:keep-all}
+[id^=modal-]>div,[id^=overlay-]>div{max-height:94dvh;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain}
+#mirror-canvas{height:clamp(150px,35dvh,268px)}
+#mirror-canvas+div{width:max-content;white-space:nowrap}
+#btn-start-game:disabled,#btn-mirror-add:disabled{opacity:.55}
+#btn-start-game,#btn-return{background:#08665e}
+#overlay-receipt>div{padding-block:24px}
+.receipt-paper:before,.receipt-paper:after{display:none}
+[id^=modal-],#overlay-receipt{backdrop-filter:none}
+@media(max-width:760px),(max-height:550px){
+ #hud-steps{width:auto;max-width:calc(100vw - 206px);padding:8px 6px;top:12px;left:6px}
+ #hud-steps>div,#step-list li:not(.font-bold){display:none}
+ #step-list li{font-size:11px;margin:0;padding:2px;word-break:keep-all}
+ #desktop-hint{display:none}
+ #interact-prompt{bottom:146px}
+ #navigation{top:68px;font-size:14px}
+ #toast-banner{top:115px;font-size:12px}
+ #overlay-title{justify-content:center;padding:12px}
+ #overlay-title>div{padding:18px}
+}
+@media(max-height:500px){#interact-prompt{bottom:12px;max-width:46vw}#toast-banner{top:70px;max-width:42vw;left:24%}}
+@media(pointer:coarse){#desktop-hint{display:none}}

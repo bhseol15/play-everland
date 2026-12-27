@@ -1,97 +1,410 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>굿즈 샵 - 미니게임 템플릿</title>
-<style>
-  /* ===== 기본 스타일 (마음껏 바꿔도 됨) ===== */
-  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-  html,body{width:100%;height:100%;overflow:hidden;font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;background:#dff3ff;color:#3b3b58;user-select:none}
-  .screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px}
-  .screen.on{display:flex}
-  h1{font-size:34px}
-  p{color:#6b6b8a;line-height:1.6}
-  .btn{border:none;border-radius:18px;padding:14px 36px;font-size:18px;font-weight:800;cursor:pointer;font-family:inherit;background:#ff8fb1;color:#fff;box-shadow:0 5px 0 #e0658f}
-  .btn:active{transform:scale(.96)}
-  /* 플레이 화면 */
-  #hud{position:fixed;top:12px;left:0;right:0;display:flex;justify-content:center;gap:20px;font-weight:800;font-size:18px}
-  #hud span{background:#fff;padding:6px 14px;border-radius:20px;box-shadow:0 3px 10px rgba(0,0,0,.1)}
-  #target{position:absolute;width:80px;height:80px;border-radius:50%;background:#ffd766;border:5px solid #fff;box-shadow:0 6px 16px rgba(0,0,0,.15);display:flex;align-items:center;justify-content:center;font-size:36px;cursor:pointer}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>에버랜드 그랜드 엠포리엄 굿즈샵</title>
+  <link rel="stylesheet" href="./ui.css">
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      font-family: 'Noto Sans KR', sans-serif;
+      background: #1c1917;
+    }
+    .font-display { font-family: 'Jua', 'Noto Sans KR', sans-serif; }
+    #game-canvas {
+      display: block; width: 100vw; height: 100vh; cursor: grab;
+    }
+    #game-canvas:active { cursor: grabbing; }
+
+    /* Crosshair */
+    #crosshair {
+      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: 10px; height: 10px; border-radius: 9999px;
+      border: 2px solid rgba(255,255,255,0.9);
+      background: rgba(251, 191, 36, 0.55);
+      box-shadow: 0 0 8px rgba(0,0,0,0.45);
+      pointer-events: none; z-index: 20;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    #crosshair.active {
+      transform: translate(-50%, -50%) scale(1.6);
+      background: rgba(52, 211, 153, 0.9);
+      border-color: #fff;
+    }
+
+    /* Glass panels */
+    .glass-panel {
+      background: rgba(255, 251, 245, 0.92);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(245, 158, 11, 0.35);
+      box-shadow: 0 10px 30px rgba(40, 24, 10, 0.22);
+    }
+
+    /* Thermal Receipt jagged edge */
+    .receipt-paper {
+      background: #fffef9;
+      position: relative;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+    }
+    .receipt-paper::before, .receipt-paper::after {
+      content: "";
+      position: absolute; left: 0; right: 0; height: 10px;
+      background-size: 16px 10px;
+    }
+    .receipt-paper::before {
+      top: -10px;
+      background-image: radial-gradient(circle at 8px 0, transparent 7px, #fffef9 7.5px);
+    }
+    .receipt-paper::after {
+      bottom: -10px;
+      background-image: radial-gradient(circle at 8px 10px, transparent 7px, #fffef9 7.5px);
+    }
+
+    /* Mobile Joystick */
+    #joystick-zone {
+      position: fixed; bottom: 22px; left: 22px;
+      width: 116px; height: 116px; border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.22);
+      border: 2px solid rgba(255, 255, 255, 0.55);
+      backdrop-filter: blur(4px);
+      z-index: 30; touch-action: none;
+    }
+    #joystick-knob {
+      position: absolute; top: calc(50% - 24px); left: calc(50% - 24px);
+      width: 48px; height: 48px; border-radius: 9999px;
+      background: linear-gradient(135deg, #fbbf24, #f59e0b);
+      border: 2px solid #fff;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      pointer-events: none;
+    }
+
+    /* Custom scrollbar */
+    .thin-scroll::-webkit-scrollbar { width: 5px; }
+    .thin-scroll::-webkit-scrollbar-track { background: rgba(0,0,0,0.05); border-radius: 4px; }
+    .thin-scroll::-webkit-scrollbar-thumb { background: rgba(217, 119, 6, 0.45); border-radius: 4px; }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+    .animate-float { animation: floatSlow 2.4s ease-in-out infinite; }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
+      50% { box-shadow: 0 0 0 12px rgba(16, 185, 129, 0); }
+    }
+    .pulse-emerald { animation: pulseGlow 1.8s infinite; }
+  </style>
+  <link rel="stylesheet" href="./shop.css">
 </head>
 <body>
+  <!-- 3D Main Viewport -->
+  <canvas id="game-canvas"></canvas>
 
-<!-- ① 시작 화면 -->
-<div class="screen on" id="scrStart">
-  <div style="font-size:60px">🛍️</div>
-  <h1>굿즈 샵</h1>
-  <p>여기에 게임 설명을 적어요.<br>(현재는 연결 테스트용 기본 템플릿입니다)</p>
-  <button class="btn" onclick="startGame()">시작!</button>
-</div>
+  <!-- Center Crosshair -->
+  <div id="crosshair" class="hidden"></div>
 
-<!-- ② 플레이 화면 -->
-<div class="screen" id="scrPlay">
-  <div id="hud"><span id="hudTime">⏱ 10</span><span id="hudScore">⭐ 0</span></div>
-  <div id="target">🎈</div>
-</div>
+  <!-- Top-Left Step Tracker HUD -->
+  <div id="hud-steps" class="hidden fixed top-3 left-3 z-20 glass-panel rounded-2xl p-3 w-56 sm:w-64 text-stone-800">
+    <div class="flex items-center justify-between mb-1.5">
+      <span class="font-display text-sm sm:text-base text-amber-800 flex items-center gap-1.5">
+        <span>🎡</span> 쇼핑 코스 안내
+      </span>
+      <span id="wearing-badge" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-pink-100 text-pink-700 border border-pink-300">시착 중</span>
+    </div>
+    <ul id="step-list" class="space-y-1 text-xs">
+      <!-- Populated dynamically -->
+    </ul>
+  </div>
 
-<!-- ③ 결과 화면 (허브 밖에서 단독 실행할 때만 보임) -->
-<div class="screen" id="scrEnd">
-  <div style="font-size:60px">🏁</div>
-  <h1>끝!</h1>
-  <p id="endText"></p>
-  <button class="btn" onclick="startGame()">다시 하기</button>
-</div>
+  <!-- Top-Right Action HUD -->
+  <div id="hud-top-right" class="hidden fixed top-3 right-3 z-20 flex items-center gap-2">
+    <button id="btn-basket-hud" class="glass-panel hover:bg-amber-50 active:scale-95 transition rounded-2xl px-3 py-2 flex items-center gap-2 text-stone-800 font-bold text-xs sm:text-sm">
+      <span class="text-base sm:text-lg">🧺</span>
+      <span>바구니</span>
+      <span id="hud-basket-count" class="bg-emerald-600 text-white text-xs px-2 py-0.5 rounded-full">0</span>
+    </button>
+    <button id="btn-mute" class="glass-panel hover:bg-amber-50 active:scale-95 transition rounded-2xl px-3 py-2 text-base sm:text-lg" title="소리 켜기/끄기 (M)">
+      🔊
+    </button>
+  </div>
 
-<script>
-/* =========================================================
-   ★ 에버랜드 연결 규칙 — 이 블록은 그대로 두세요 ★
-   ========================================================= */
-const EVERLAND = {
-  inHub: window.parent !== window,                 // 허브(iframe) 안에서 실행 중인지
-  // 게임이 끝나면 이 함수 하나만 호출하면 됩니다. score 는 숫자, rank 는 선택(예:'S','A','B')
-  end(score, rank){
-    if (this.inHub) parent.postMessage({ type:'EVERLAND_END', score:Number(score)||0, rank }, '*');
-    else { document.getElementById('endText').textContent = `점수 ${score}` + (rank?` · 랭크 ${rank}`:''); show('scrEnd'); }
-  },
-  // (선택) 중간에 그만둘 때
-  quit(){ if (this.inHub) parent.postMessage({ type:'EVERLAND_QUIT' }, '*'); else show('scrStart'); }
-};
-// (선택) 허브가 보내주는 시작 신호. 필요 없으면 지워도 됩니다.
-window.addEventListener('message', e => { if (e.data && e.data.type === 'EVERLAND_START') { /* e.data.ride, e.data.name */ } });
+  <nav id="navigation" class="hidden" aria-label="광장 이동">
+    <span id="clock"></span><button id="btn-view">1인칭</button>
+    <select id="destination" aria-label="목적지로 이동"><option value="">📍 바로 이동</option></select>
+  </nav>
+  <!-- Cast / System Toast Banner -->
+  <div id="toast-banner" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-30 glass-panel rounded-full px-4 py-2 text-xs sm:text-sm font-bold text-amber-900 shadow-lg flex items-center gap-2 max-w-[92vw] text-center">
+    <span id="toast-icon">✨</span>
+    <span id="toast-text">어서오세요! 에버랜드 굿즈샵입니다!</span>
+  </div>
 
-/* =========================================================
-   ↓↓↓ 여기부터 자유롭게 게임을 만드세요 (아래는 예시: 풍선 터뜨리기) ↓↓↓
-   ========================================================= */
-function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on', s.id===id)); }
+  <!-- Center-Bottom Interaction Prompt -->
+  <div id="interact-prompt" class="hidden fixed bottom-24 sm:bottom-12 left-1/2 -translate-x-1/2 z-20">
+    <button id="btn-interact-prompt" class="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 active:scale-95 text-white font-bold px-5 py-2.5 rounded-full shadow-xl border-2 border-white/80 flex items-center gap-2 text-sm sm:text-base transition">
+      <span class="bg-white/25 px-2 py-0.5 rounded-md text-xs font-black">E</span>
+      <span id="interact-label">상호작용</span>
+    </button>
+  </div>
 
-let score=0, time=10, timer=null;
-const target = document.getElementById('target');
+  <!-- Controls Hint (Desktop) -->
+  <div id="desktop-hint" class="hidden sm:flex fixed bottom-3 left-3 z-20 bg-black/45 text-white/90 text-[11px] px-3 py-1.5 rounded-full backdrop-blur-sm gap-3">
+    <span><b>WASD/방향키</b> 이동</span>
+    <span>바닥 클릭 이동 · 3D 시점 C</span>
+    <span><b>E/클릭</b> 상호작용</span>
+    <span><b>B</b> 바구니</span>
+    <span><b>M</b> 음소거</span>
+  </div>
 
-function startGame(){
-  if (EVERLAND.inHub) parent.postMessage({type:'EVERLAND_RIDE',round:1}, '*');
-  score=0; time=10; updateHud(); moveTarget(); show('scrPlay');
-  clearInterval(timer);
-  timer = setInterval(()=>{ time--; updateHud(); if(time<=0){ clearInterval(timer); finish(); } }, 1000);
-}
-function updateHud(){
-  document.getElementById('hudTime').textContent = '⏱ '+time;
-  document.getElementById('hudScore').textContent = '⭐ '+score;
-}
-function moveTarget(){
-  const w = innerWidth-100, h = innerHeight-160;
-  target.style.left = (10+Math.random()*w)+'px';
-  target.style.top  = (70+Math.random()*h)+'px';
-}
-function hit(e){ e.preventDefault(); if(time<=0) return; score++; updateHud(); moveTarget(); }
-target.addEventListener('mousedown', hit);
-target.addEventListener('touchstart', hit, {passive:false});
+  <!-- Mobile Controls (Visible on touch/small screens) -->
+  <div id="mobile-controls" class="hidden">
+    <div id="joystick-zone">
+      <div id="joystick-knob"></div>
+    </div>
+    <button id="btn-mobile-interact" class="hidden fixed bottom-7 right-5 z-30 bg-gradient-to-br from-emerald-500 to-teal-600 text-white font-display text-base px-5 py-4 rounded-full shadow-2xl border-2 border-white active:scale-95 transition">
+      상호작용
+    </button>
+  </div>
 
-function finish(){
-  const rank = score>=20?'S':score>=14?'A':score>=8?'B':'C';
-  EVERLAND.end(score, rank);     // ← 끝날 때 이 한 줄!
-}
-</script>
-</body>
-</html>
+  <!-- ==================== TITLE OVERLAY ==================== -->
+  <div id="overlay-title" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gradient-to-br from-amber-900/80 via-stone-900/75 to-emerald-950/85 backdrop-blur-sm">
+    <div class="glass-panel rounded-3xl max-w-md w-full p-6 sm:p-8 text-center relative overflow-hidden">
+      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold mb-3 border border-amber-300">
+        <span>🏰</span> EVERLAND GRAND EMPORIUM
+      </div>
+      <h1 class="font-display text-3xl sm:text-4xl text-stone-800 leading-tight mb-2">
+        에버랜드 굿즈샵
+      </h1>
+      <p class="text-sm text-stone-600 mb-5 leading-relaxed">
+        노란 모자 곰과 함께 광장으로 나가 볼까요?<br />
+        바구니를 들고 걸어가거나 ‘바로 이동’에서 원하는 굿즈를 골라 보세요.
+      </p>
+
+      <div class="grid grid-cols-2 gap-2.5 text-left text-xs mb-6">
+        <div class="bg-amber-50/90 border border-amber-200 rounded-xl p-2.5">
+          <div class="font-bold text-amber-900 mb-0.5">🐼 4개 테마 구역</div>
+          <div class="text-stone-600">머리띠·인형·키링·팝콘통 16종 굿즈</div>
+        </div>
+        <div class="bg-pink-50/90 border border-pink-200 rounded-xl p-2.5">
+          <div class="font-bold text-pink-900 mb-0.5">🪞 피팅 거울 시착</div>
+          <div class="text-stone-600">머리띠·털모자를 직접 써보고 결정</div>
+        </div>
+        <div class="bg-emerald-50/90 border border-emerald-200 rounded-xl p-2.5">
+          <div class="font-bold text-emerald-900 mb-0.5">🧺 쇼핑 바구니</div>
+          <div class="text-stone-600">원하는 만큼 담고 빼기</div>
+        </div>
+        <div class="bg-sky-50/90 border border-sky-200 rounded-xl p-2.5">
+          <div class="font-bold text-sky-900 mb-0.5">💳 모의 결제</div>
+          <div class="text-stone-600">실제 청구 없이 공원 시간만 1시간 진행</div>
+        </div>
+      </div>
+
+      <button disabled id="btn-start-game" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 active:scale-[0.98] text-white font-display text-xl shadow-lg transition pulse-emerald">
+        에버랜드 굿즈샵 입장하기 →
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== ITEM INSPECTION MODAL ==================== -->
+  <div id="modal-item" class="hidden fixed inset-0 z-40 flex items-end sm:items-center justify-center p-4 bg-black/35 backdrop-blur-[2px]">
+    <div class="glass-panel rounded-3xl max-w-sm w-full p-5 text-stone-800 relative">
+      <button id="btn-close-item" class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-stone-200/80 hover:bg-stone-300 flex items-center justify-center text-stone-600 font-bold">✕</button>
+      <div class="flex items-center gap-3 mb-3">
+        <div id="item-modal-emoji" class="w-14 h-14 rounded-2xl bg-amber-100 border border-amber-300 flex items-center justify-center text-3xl shadow-inner">🐼</div>
+        <div>
+          <div id="item-modal-zone" class="text-[11px] font-bold text-amber-700">머리띠·모자 존</div>
+          <h2 id="item-modal-name" class="font-display text-xl text-stone-900">판다 머리띠</h2>
+          <div id="item-modal-price" class="text-sm font-black text-emerald-700">18,000원</div>
+        </div>
+      </div>
+      <p id="item-modal-desc" class="text-xs sm:text-sm text-stone-600 bg-white/70 rounded-xl p-3 mb-4 leading-relaxed border border-stone-200/70">
+        설명
+      </p>
+      <div class="flex flex-col gap-2">
+        <button id="btn-add-to-basket" class="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-bold text-sm shadow-md active:scale-[0.98] transition">
+          🧺 바구니에 담기
+        </button>
+        <button id="btn-try-on-item" class="hidden w-full py-2.5 rounded-xl bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-400 hover:to-rose-400 text-white font-bold text-sm shadow-md active:scale-[0.98] transition">
+          🪞 써보기 (시착)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== BASKET MODAL ==================== -->
+  <div id="modal-basket" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/45 backdrop-blur-sm">
+    <div class="glass-panel rounded-3xl max-w-md w-full p-5 text-stone-800 max-h-[82vh] flex flex-col">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="font-display text-2xl text-stone-900 flex items-center gap-2">
+          <span>🧺</span> 내 쇼핑 바구니
+        </h2>
+        <button id="btn-close-basket" class="w-8 h-8 rounded-full bg-stone-200 hover:bg-stone-300 flex items-center justify-center font-bold text-stone-600">✕</button>
+      </div>
+      <div id="basket-list" class="flex-1 overflow-y-auto thin-scroll space-y-2 pr-1 mb-4 min-h-[120px]">
+        <!-- Items -->
+      </div>
+      <div class="border-t border-amber-200 pt-3 flex items-center justify-between">
+        <span class="text-sm font-bold text-stone-600">예상 결제 금액</span>
+        <span id="basket-total-price" class="font-display text-2xl text-emerald-700">0원</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MIRROR TRY-ON MODAL ==================== -->
+  <div id="modal-mirror" class="hidden fixed inset-0 z-40 flex items-center justify-center p-3 sm:p-4 bg-black/55 backdrop-blur-sm">
+    <div class="glass-panel rounded-3xl max-w-lg w-full p-4 sm:p-5 text-stone-800">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="font-display text-xl sm:text-2xl text-amber-900 flex items-center gap-2">
+          <span>🪞</span> 피팅 거울 시착
+        </h2>
+        <button id="btn-close-mirror" class="w-8 h-8 rounded-full bg-stone-200 hover:bg-stone-300 flex items-center justify-center font-bold text-stone-600">✕</button>
+      </div>
+
+      <!-- Mirror Frame with 3D Canvas -->
+      <div class="relative rounded-2xl overflow-hidden border-4 border-amber-400 shadow-inner bg-gradient-to-b from-sky-100 to-amber-50 mb-3">
+        <canvas id="mirror-canvas" class="w-full h-56 sm:h-64 block cursor-ew-resize"></canvas>
+        <div class="absolute bottom-2 left-1/2 -translate-x-1/2 bg-black/45 text-white text-[11px] px-3 py-1 rounded-full pointer-events-none">
+          좌우로 드래그해서 각도를 돌려보세요
+        </div>
+      </div>
+
+      <!-- Selectable Headbands/Hats -->
+      <div id="mirror-item-buttons" class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Mirror Actions -->
+      <div class="flex gap-2">
+        <button id="btn-mirror-add" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-bold text-sm shadow active:scale-[0.98] transition disabled:opacity-40">
+          🧺 이 상품 바구니에 담기
+        </button>
+        <button id="btn-mirror-remove" class="px-4 py-2.5 rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-700 font-bold text-sm transition">
+          벗기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CHECKOUT MODAL ==================== -->
+  <div id="modal-checkout" class="hidden fixed inset-0 z-40 flex items-center justify-center p-3 sm:p-4 bg-black/55 backdrop-blur-sm">
+    <div class="glass-panel rounded-3xl max-w-md w-full p-5 text-stone-800">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="font-display text-2xl text-amber-900 flex items-center gap-2">
+          <span>🧾</span> 계산대 결제
+        </h2>
+        <button id="btn-cancel-checkout" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-stone-200 hover:bg-stone-300 text-stone-600">잠시 나가기</button>
+      </div>
+
+      <!-- Stage 0: Waiting in Queue -->
+      <div id="checkout-stage-queue" class="hidden text-center py-6">
+        <div class="text-4xl mb-3 animate-float">🧍‍♀️🧍‍♂️</div>
+        <div id="queue-status-text" class="font-display text-xl text-stone-800 mb-1">앞에 손님 2명 대기 중...</div>
+        <p class="text-xs text-stone-500 mb-4">캐스트가 앞 손님의 굿즈를 정성껏 포장하고 있어요.</p>
+        <div class="w-full bg-stone-200 h-2.5 rounded-full overflow-hidden">
+          <div id="queue-progress-bar" class="h-full bg-gradient-to-r from-amber-400 to-emerald-500 transition-all duration-300" style="width: 15%"></div>
+        </div>
+      </div>
+
+      <!-- Stage 1: Place Basket -->
+      <div id="checkout-stage-place" class="hidden text-center py-5">
+        <div class="text-4xl mb-2">🙋‍♀️</div>
+        <div class="font-display text-xl text-emerald-800 mb-1">고객님, 차례입니다!</div>
+        <p class="text-xs sm:text-sm text-stone-600 mb-5">"안녕하세요! 고르신 굿즈 바구니를 계산대에 올려주시겠어요?"</p>
+        <button id="btn-place-basket" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white font-display text-lg shadow-lg active:scale-[0.98] transition">
+          🧺 계산대에 바구니 올리기
+        </button>
+      </div>
+
+      <!-- Stage 2: Scanning -->
+      <div id="checkout-stage-scan" class="hidden">
+        <div class="flex items-center justify-between bg-stone-900 text-emerald-400 rounded-xl px-3.5 py-2.5 mb-3 font-mono text-xs">
+          <span>EVERLAND POS #02</span>
+          <span id="scan-status-badge" class="text-amber-300">바코드 스캔 중...</span>
+        </div>
+        <div id="pos-scan-list" class="bg-white/85 border border-stone-200 rounded-xl p-3 max-h-48 overflow-y-auto thin-scroll space-y-1.5 text-xs mb-3">
+          <!-- Scanned items appear here -->
+        </div>
+        <div class="flex items-center justify-between px-1">
+          <span class="text-sm font-bold text-stone-600">합계 금액</span>
+          <span id="pos-total-amount" class="font-display text-2xl text-emerald-700">0원</span>
+        </div>
+      </div>
+
+      <!-- Stage 3: Payment -->
+      <div id="checkout-stage-pay" class="hidden">
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 mb-4 flex items-center justify-between">
+          <span class="text-xs sm:text-sm font-bold text-amber-900">총 결제 금액</span>
+          <span id="pay-total-amount" class="font-display text-2xl text-emerald-700">0원</span>
+        </div>
+        <div class="text-xs font-bold text-stone-600 mb-2">결제 수단을 선택하세요</div>
+        <div class="grid grid-cols-2 gap-2.5 mb-4">
+          <button id="btn-method-card" class="pay-method-btn border-2 border-emerald-500 bg-emerald-50 rounded-xl p-3 text-center transition">
+            <div class="text-2xl mb-1">💳</div>
+            <div class="font-bold text-sm text-stone-800">신용카드</div>
+          </button>
+          <button id="btn-method-mobile" class="pay-method-btn border-2 border-stone-200 bg-white rounded-xl p-3 text-center transition">
+            <div class="text-2xl mb-1">📱</div>
+            <div class="font-bold text-sm text-stone-800">모바일 페이</div>
+          </button>
+        </div>
+        <button id="btn-tap-terminal" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-display text-lg shadow-lg active:scale-[0.98] transition pulse-emerald">
+          📶 단말기에 태그하기
+        </button>
+      </div>
+
+      <!-- Stage 4: Receive Shopping Bag -->
+      <div id="checkout-stage-bag" class="hidden text-center py-4">
+        <div class="text-5xl mb-2 animate-float">🛍️</div>
+        <div class="font-display text-2xl text-emerald-700 mb-1">결제가 완료되었습니다!</div>
+        <p class="text-xs sm:text-sm text-stone-600 mb-5">"예쁘게 담아드렸어요! 즐거운 에버랜드 하루 되세요!"</p>
+        <button id="btn-take-bag" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-display text-lg shadow-lg active:scale-[0.98] transition">
+          🛍️ 에버랜드 쇼핑백 받기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== EXIT RECEIPT OVERLAY ==================== -->
+  <div id="overlay-receipt" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm overflow-y-auto">
+    <div class="receipt-paper max-w-sm w-full p-6 text-stone-800 my-6">
+      <div class="text-center border-b-2 border-dashed border-stone-300 pb-3 mb-3">
+        <div class="text-xs font-bold tracking-widest text-amber-700">EVERLAND RESORT</div>
+        <h2 class="font-display text-2xl text-stone-900">그랜드 엠포리엄 영수증</h2>
+        <div id="receipt-date" class="text-[11px] text-stone-500 mt-0.5">2026-12-27 14:13</div>
+      </div>
+
+      <div id="receipt-items" class="space-y-1.5 text-xs border-b-2 border-dashed border-stone-300 pb-3 mb-3 max-h-52 overflow-y-auto thin-scroll">
+        <!-- Populated dynamically -->
+      </div>
+
+      <div class="space-y-1 text-xs mb-4">
+        <div class="flex justify-between text-stone-600">
+          <span>결제 수단</span>
+          <span id="receipt-method" class="font-bold text-stone-800">신용카드</span>
+        </div>
+        <div class="flex justify-between text-stone-600">
+          <span>총 구매 수량</span>
+          <span id="receipt-qty" class="font-bold text-stone-800">0개</span>
+        </div>
+        <div class="flex justify-between items-baseline pt-2 border-t border-stone-200">
+          <span class="font-bold text-sm text-stone-800">총 결제 금액</span>
+          <span id="receipt-total" class="font-display text-2xl text-emerald-700">0원</span>
+        </div>
+      </div>
+
+      <div class="text-center text-[11px] text-stone-500 mb-5">
+        오늘도 에버랜드와 함께 행복한 추억 만드셨나요? 🎡<br/>
+        이용해 주셔서 감사합니다!
+      </div>
+
+      <button id="btn-return" class="w-full py-3 rounded-xl text-white font-display text-lg mb-2">지도로 돌아가기</button>
+      <button id="btn-shop-again" class="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-display text-lg shadow-md active:scale-[0.98] transition">
+        🔄 다시 쇼핑하기
+      </button>
+    </div>
+  </div>
+
+<script type="module" src="./shop.js"></script></body></html>
