@@ -827,8 +827,11 @@ function buildEnvironment() {
     for (let i = 0; i < 16; i++) {
         const ang = (i / 16) * Math.PI * 2;
         const dist = 175 + (i % 3) * 20;
-        const hill = new THREE.Mesh(new THREE.ConeGeometry(42 + (i % 3) * 12, 28 + (i % 4) * 9, 7), hillMat);
-        hill.position.set(Math.cos(ang) * dist, 12, Math.sin(ang) * dist);
+        const hill = new THREE.Mesh(new THREE.DodecahedronGeometry(1,1), hillMat.clone());
+        hill.material.color.setHex([0x64998b,0x79ac97,0x80a8a2][i%3]);
+        hill.scale.set(48+i%3*9,26+i%4*6,42+i%3*8);
+        hill.rotation.y=ang;
+        hill.position.set(Math.cos(ang)*dist,-5,Math.sin(ang)*dist);
         scene.add(hill);
     }
 

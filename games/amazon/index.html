@@ -763,6 +763,7 @@
 
   <script type="module">
     import {create,THREE} from '../../engine/everland-engine.js';
+    import {crowns,froth} from '../habitat.mjs';
     import {riverPark} from './plaza.js';
     import {flatRiver} from './flat.js';
     (function () {
@@ -1422,21 +1423,21 @@
             const leftPt = pt.clone().addScaledVector(right, -halfWidth);
             const rightPt = pt.clone().addScaledVector(right, halfWidth);
             positions.push(leftPt.x, leftPt.y - 0.15, leftPt.z);
-            positions.push(rightPt.x, rightPt.y - 0.15, rightPt.z);
-            if (i < segments) {
-              const a = i * 2;
-              const b = a + 1;
-              const c = a + 2;
-              const d = a + 3;
-              indices.push(a, b, c, b, d, c);
+            positions.push(pt.x,pt.y-.15,pt.z,rightPt.x,rightPt.y-.15,rightPt.z);
+            if (i < segments) for(let j=0;j<2;j++){
+              const a=i*3+j;
+              indices.push(a,a+1,a+3,a+1,a+4,a+3);
             }
           }
           const geo = new THREE.BufferGeometry();
           geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+          const tones=[];
+          for(let i=0;i<=segments;i++)for(const tint of [0x55cfc0,0x166d99,0x55cfc0])tones.push(...new THREE.Color(tint).multiplyScalar(.94+.06*Math.cos(i*24*Math.PI/segments)).toArray());
+          geo.setAttribute('color',new THREE.Float32BufferAttribute(tones,3));
           geo.setIndex(indices);
           geo.computeVertexNormals();
           const mat = new THREE.MeshLambertMaterial({
-            color: 0x0284c7,
+            vertexColors:true,
             emissive: 0x0369a1,
             emissiveIntensity: 0.25,
             side: THREE.DoubleSide
@@ -1517,7 +1518,8 @@
         }
 
         // Scenery (strictly using r128 allowed primitives)
-        const waterfallParticles = [];
+        const waterfallParticles = [], riverTrees=[];
+        let spray;
         function buildAuthenticScenery() {
           const canyonMat = new THREE.MeshLambertMaterial({ color: 0x7c2d12 });
           const treeTrunkMat = new THREE.MeshLambertMaterial({ color: 0x5c3a21 });
@@ -1583,18 +1585,18 @@
                 const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.4, 4.5, 6), treeTrunkMat);
                 trunk.position.set(tPos.x, tPos.y + 2.0, tPos.z);
                 scene.add(trunk);
-                const foliage = new THREE.Mesh(new THREE.ConeGeometry(2.4, 4.2, 7), leafMat);
-                foliage.position.set(tPos.x, tPos.y + 5.2, tPos.z);
-                scene.add(foliage);
+                riverTrees.push([tPos.x,tPos.y+5.05,tPos.z]);
               }
             });
           }
 
           // Large Waterfall (t = 0.70)
+          crowns(THREE,scene,riverTrees,'river');
           const wfPt = riverCurve.getPointAt(0.70);
+          spray=froth(THREE,scene,wfPt.x,wfPt.y,wfPt.z);
           const wfMat = new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.75 });
           for (let i = 0; i < 45; i++) {
-            const drop = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.85, 0.22), wfMat);
+            const drop = new THREE.Mesh(new THREE.SphereGeometry(1,8,6).scale(.105,.49,.105), wfMat);
             drop.position.set(
               wfPt.x + (Math.random() - 0.5) * 6.5,
               wfPt.y + Math.random() * 11,
@@ -1779,6 +1781,9 @@
           tube.rotation.x = Math.PI / 2;
           tube.position.y = 0.45;
           group.add(tube);
+          const wake=new THREE.Mesh(new THREE.RingGeometry(2.63,2.72,48),new THREE.MeshBasicMaterial({color:0xeaffff,transparent:true,opacity:.55,depthWrite:false,side:THREE.DoubleSide}));
+          wake.rotation.x=-Math.PI/2;wake.position.y=-.085;group.add(wake);
+          group.userData.wake=wake;
 
           const floor = new THREE.Mesh(
             new THREE.CylinderGeometry(1.9, 1.9, 0.18, 24),
@@ -2670,6 +2675,8 @@
             const pitch = waveEase > 0 ? Math.cos(now * 0.0032 + idx) * 0.03 * waveEase : 0;
 
             boat.group.position.set(pt.x, pt.y + bobY, pt.z);
+            const wake=boat.group.userData.wake;
+            if(wake){const phase=(now*.00082+idx*.29)%1;wake.visible=t>.04&&t<.85;wake.position.y=-.085-bobY;wake.scale.setScalar(1+.22*phase);wake.material.opacity=.52*(1-phase);}
             boat.group.rotation.x = pitch;
             boat.group.rotation.z = roll;
 
@@ -2744,6 +2751,7 @@
           const dt = rawDt * gameState.speedMultiplier;
 
           turntable.rotation.y += 0.22 * rawDt;
+          if(spray)spray.position.y=.065*Math.sin(now*.007);
           waterfallParticles.forEach(function (p) {
             p.position.y -= p.userData.speed * rawDt;
             if (p.position.y < p.userData.baseY) {

@@ -527,6 +527,7 @@
 
   <script type="module">
     import {create,THREE} from '../../engine/everland-engine.js';
+    import {patch} from '../habitat.mjs';
     import {pandaPark} from './plaza.js';
     import {photoView} from './flat.js';
 
@@ -1111,6 +1112,13 @@
       rockLedge.scale.set(1.4, 0.55, 1.2);
       rockLedge.position.set(-9.0, 0.55, -31.5);
       scene.add(rockLedge);
+      const understory=[];
+      for(const z of [-8,-18,-28,-36,-46,-54,-61])for(let i=0;i<7;i++){
+        const x=-14+1.8*Math.sin(z+i*2);
+        understory.push([x,.28,z+i*.52,.84,.54,.74,[0x498b63,0x82ab52,0x599954][i%3]]);
+        if(i%2)understory.push([x+.68,.13,z+i*.52,.47,.32,.38,0x918a77]);
+      }
+      patch(THREE,scene,understory);
 
       // Fallen Log for Fubao
       const fubaoLog = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.45, 3.6, 12), woodMat);

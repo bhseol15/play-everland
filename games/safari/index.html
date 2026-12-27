@@ -860,6 +860,7 @@
 
   <script type="module">
     import {THREE} from '../../engine/everland-engine.js';
+    import {crowns,froth,patch} from '../habitat.mjs';
     import {wildlife} from '../wildlife.mjs';
     import {tourPlaza} from '../tour-plaza.js';
     (function () {
@@ -1726,20 +1727,21 @@
         // Zone Scenery (Rocks, Trees, Waterfall, Pond)
         const rockMat = new THREE.MeshLambertMaterial({ color: 0x64748b });
         const trunkMat = new THREE.MeshLambertMaterial({ color: 0x5c3a21 });
-        const leafMat = new THREE.MeshLambertMaterial({ color: 0x166534 });
+        const forest=[],stones=[];
 
         for (let z = -15; z >= -510; z -= 18) {
           [-1, 1].forEach(function (side) {
             const tx = side * (16 + Math.random() * 14);
             const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.45, 3.6, 7), trunkMat);
             trunk.position.set(tx, 1.8, z);
-            const crown = new THREE.Mesh(new THREE.ConeGeometry(2.4, 4.8, 7), leafMat);
-            crown.position.set(tx, 5.2, z);
-            scene.add(trunk, crown);
+            forest.push([tx,4.85,z]);
+            scene.add(trunk);
 
             if (Math.random() > 0.45) {
               const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.8 + Math.random() * 1.4), rockMat);
               rock.position.set(side * (11 + Math.random() * 9), 1.0, z - 6);
+              rock.scale.set(1.1,.72,.91);
+              stones.push([rock.position.x+1.5,.53,z-5,1.4,.87,1.26,side>0?0x938579:0x777f6b]);
               scene.add(rock);
             }
           });
@@ -1747,11 +1749,14 @@
 
         // Tiger Zone Waterfall (Zone 0)
         const waterfall = new THREE.Mesh(
-          new THREE.BoxGeometry(4, 7, 1.5),
+          new THREE.CylinderGeometry(1.7,2.26,7,16).scale(1,1,.52),
           new THREE.MeshLambertMaterial({ color: 0x38bdf8 })
         );
         waterfall.position.set(-18, 3.5, -72);
         scene.add(waterfall);
+        crowns(THREE,scene,forest,'forest');patch(THREE,scene,stones);
+        froth(THREE,scene,-18,.18,-72);
+        patch(THREE,scene,Array.from({length:12},(_,i)=>[-18+(i%2?1:-1)*(2.9+.23*Math.cos(i)),.6+Math.floor(i/2)*1.1,-72,1.45,1.16,1.62,i%3?0x68766b:0x938576]));
 
         // Bear Zone Pond (Zone 2)
         const pond = new THREE.Mesh(

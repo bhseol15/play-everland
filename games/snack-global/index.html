@@ -1632,6 +1632,9 @@
     const vinyl=new THREE.MeshPhongMaterial({color:0xe2f8ff,transparent:true,opacity:.82,shininess:95});
     function finger(x,y,w,h,a){const m=new THREE.Mesh(new THREE.SphereGeometry(1,12,10),vinyl);m.scale.set(w,h,w*.8);m.position.set(x,y,0);m.rotation.z=a;glove.add(m)}
     finger(0,0,.058,.068,0);
+    finger(0,-.06,.043,.057,0);
+    const cuff=new THREE.Mesh(new THREE.TorusGeometry(.043,.005,6,24),vinyl);
+    cuff.rotation.x=Math.PI/2;cuff.position.y=-.08;glove.add(cuff);
     for(let i=0;i<4;i++)finger((i-1.5)*.027,.077,.014,[.045,.052,.048,.036][i],(.15-i*.1));
     finger(-.054,.016,.019,.046,.64);
     glove.position.set(.196,.025,0);glove.rotation.z=.28;
@@ -1757,8 +1760,7 @@
 
     function scoopJelly(jelly) {
       SoundFX.scoop();
-      glove.rotation.z=.95;
-      setTimeout(()=>{glove.rotation.z=.28},220);
+      glove.userData.grab=performance.now();
       state.bag.push(jelly);
       state.totalWeight += jelly.weight;
       state.totalPrice = state.totalWeight * PRICE_PER_GRAM;
@@ -2100,7 +2102,11 @@
       if(view.first){
         if(!state.sitting)camera.position.y=p.y+1.65;
         heldGroup.scale.setScalar(Math.min(1,camera.aspect*1.25));
-        heldGroup.position.x=Math.min(.29,camera.aspect*.155);
+        const reach=Math.sin(Math.PI*Math.min(1,(performance.now()-(glove.userData.grab??-1000))/420));
+        glove.rotation.z=.28+.64*reach;
+        glove.position.x=.196-.145*reach;
+        glove.position.y=.025+.065*reach;
+        heldGroup.position.x=Math.min(.29,camera.aspect*.155,.58*Math.tan(camera.fov*Math.PI/360)*camera.aspect*.92-.295*heldGroup.scale.x);
         heldGroup.position.y=state.sitting ? -.13 : -.205+(moving?Math.sin(t*10)*.012:0);
         if(state.sitting)tasting.position.set(0,.085+.007*Math.sin(t*2),-.53);
       }

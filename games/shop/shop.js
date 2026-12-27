@@ -400,6 +400,20 @@
       scene.add(new THREE.HemisphereLight(0xfff5dd,0xffd6af,.72));
       const brand=panel(0,4.65,-7.65,6.8,1.12,.08,0xffffff,true);
       brand.material.map=createSignTexture('그랜드 엠포리엄','#16645a','#fff7da','#edbe63');
+      for(const side of [-1,1]){
+        const wall=side*7;
+        const poster=panel(wall,4.5,-7.62,4.3,1.28,.1,0xffffff,true);
+        poster.material.map=createSignTexture(side<0?'BAO • FRIENDS':'EVERLAND • GIFTS',side<0?'#fce3db':'#daf4ee','#254e4a','#cf9855');
+        for(const y of [1.4,2.65]){
+          panel(wall,y,-7.49,5,.12,.72,0xaf7243);
+          for(let i=-2;i<=2;i++){
+            const color=[0xf5aaba,0x92ccb8,0xf2bc54,0xaba6cc,0x7db6d9][i+2];
+            panel(wall+i*.86,y+.39,-7.46,.65,.65,.45,color);
+            panel(wall+i*.86,y+.39,-7.22,.09,.65,.03,0xfff1cf);
+            panel(wall+i*.86,y+.52,-7.217,.65,.08,.03,0xfff1cf);
+          }
+        }
+      }
       // Entrance / Exit Double Doors (Z = 9.9, X = 0)
       // An open gate instead of a solid door blocking the third-person view.
       for(const x of [-1.7,1.7]){
@@ -493,6 +507,12 @@
           new THREE.MeshBasicMaterial({ map: createSignTexture(zc.title, zc.bg, zc.fg, zc.border) })
         );
         sign.position.set(zc.x, 3.4, zc.z);
+        for(const side of [-1,1]){
+          const x=zc.x+side*1.41;
+          panel(x,5.55,zc.z,.032,1.6,.032,0x906d44);
+          panel(x,4.68,zc.z,.48,.16,.48,0xd1984a);
+          panel(x,4.56,zc.z,.39,.09,.39,0xffefbf,true);
+        }
         scene.add(sign);
 
         // Place 4 items along the table
@@ -503,6 +523,8 @@
           ped.position.set(ix, 0.96, iz);
           scene.add(ped);
 
+          const tag=panel(ix,.77,iz+.815,.79,.215,.025,0xffffff,true);
+          tag.material.map=createSignTexture(formatWon(item.price),'#fff9e9','#523325',zc.border);
           const goods = buildGoodsMesh(item.type, 1.05);
           goods.position.set(ix, 1.02, iz);
           scene.add(goods);

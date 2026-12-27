@@ -998,13 +998,7 @@
       if(!isCast)bear.getObjectByName('jacket').material=new THREE.MeshLambertMaterial({color:shirtColor});
       waveArm(bear);seatedPose(bear,seated);
       if(headband){
-        const cap=bear.getObjectByName('cap');cap.visible=false;
-        for(const side of [-1,1]){
-          const ear=new THREE.Mesh(headband==='fox'?new THREE.ConeGeometry(.19,.48,8):sharedGeo.bulbSmall,sharedMat[headband+'Ear']);
-          if(headband!=='fox')ear.scale.set(2.2,headband==='rabbit'?5:2.2,2);
-          ear.position.set(side*.34,headband==='rabbit'?2:1.83,.11);ear.rotation.z=-side*.22;
-          cap.parent.add(ear);
-        }
+        hero.equip(bear,headband==='fox'?'fox_hat':headband+'_band');
       }
       return bear;
     }

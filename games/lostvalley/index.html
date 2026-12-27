@@ -393,6 +393,7 @@
        ========================================================= -->
   <script type="module">
     import {THREE} from '../../engine/everland-engine.js';
+    import {crowns,flamingo} from '../habitat.mjs';
     import {wildlife} from '../wildlife.mjs';
     import {ridePlaza} from '../ride-plaza.js';
     (function () {
@@ -1030,9 +1031,7 @@
         const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.4, 4.5, 7), new THREE.MeshLambertMaterial({ color: 0x6b4423 }));
         trunk.position.y = 2.25;
         g.add(trunk);
-        const canopy = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 1.8, 1.1, 9), new THREE.MeshLambertMaterial({ color: 0x4d7c0f }));
-        canopy.position.y = 4.7;
-        g.add(canopy);
+        crowns(THREE,g,[[0,4.65,0]],'acacia');
         g.position.set(x, 0, z);
         scene.add(g);
       }
@@ -1183,18 +1182,13 @@
         scene.add(cheetah);
 
         // --- ZONE 3: AMPHIBIOUS LAKE (Flamingos on shore) ---
-        const flamingoMat = new THREE.MeshLambertMaterial({ color: 0xf472b6 });
+        // Shore flock, alternating two-legged and resting poses.
         for (let i = 0; i < 8; i++) {
           const angle = -0.8 + i * 0.35;
           const fx = 10 + Math.cos(angle) * 26;
           const fz = -108 + Math.sin(angle) * 26;
           const fl = new THREE.Group();
-          const fBody = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 8), flamingoMat);
-          fBody.position.y = 1.1;
-          fl.add(fBody);
-          const fLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.1, 6), flamingoMat);
-          fLeg.position.y = 0.55;
-          fl.add(fLeg);
+          flamingo(THREE,fl,i);
           fl.position.set(fx, -0.4, fz);
           scene.add(fl);
           animatedAnimals.push({ mesh: fl, type: 'bob', baseY: -0.4, speed: 2.5 + (i % 3) * 0.4 });
@@ -1773,7 +1767,9 @@
           // Animate wildlife
           animatedAnimals.forEach((a) => {
             if (a.type === 'bob') {
-              a.mesh.position.y = a.baseY + Math.sin(elapsed * a.speed) * 0.08;
+              const neck=a.mesh.userData.neck;
+              if(neck){const t=elapsed*a.speed*.42+a.mesh.rotation.y;neck.rotation.x=.12+1.73*Math.pow(Math.max(0,Math.sin(t)),5);neck.rotation.y=.19*Math.cos(t);}
+              else a.mesh.position.y = a.baseY + Math.sin(elapsed * a.speed) * 0.08;
             } else if (a.type === 'sway') {
               a.mesh.rotation.y = a.baseRot + Math.sin(elapsed * a.speed) * 0.15;
             } else if (a.type === 'elephant' && a.mesh.userData.trunkPivot) {
