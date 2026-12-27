@@ -1,97 +1,2226 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>판다월드 - 미니게임 템플릿</title>
-<style>
-  /* ===== 기본 스타일 (마음껏 바꿔도 됨) ===== */
-  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-  html,body{width:100%;height:100%;overflow:hidden;font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;background:#dff3ff;color:#3b3b58;user-select:none}
-  .screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px}
-  .screen.on{display:flex}
-  h1{font-size:34px}
-  p{color:#6b6b8a;line-height:1.6}
-  .btn{border:none;border-radius:18px;padding:14px 36px;font-size:18px;font-weight:800;cursor:pointer;font-family:inherit;background:#ff8fb1;color:#fff;box-shadow:0 5px 0 #e0658f}
-  .btn:active{transform:scale(.96)}
-  /* 플레이 화면 */
-  #hud{position:fixed;top:12px;left:0;right:0;display:flex;justify-content:center;gap:20px;font-weight:800;font-size:18px}
-  #hud span{background:#fff;padding:6px 14px;border-radius:20px;box-shadow:0 3px 10px rgba(0,0,0,.1)}
-  #target{position:absolute;width:80px;height:80px;border-radius:50%;background:#ffd766;border:5px solid #fff;box-shadow:0 6px 16px rgba(0,0,0,.15);display:flex;align-items:center;justify-content:center;font-size:36px;cursor:pointer}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>에버랜드 판다월드 (Panda World) - 3D 포토 미니게임</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js r128 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&display=swap');
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Noto Sans KR', sans-serif;
+      background-color: #0f172a;
+      touch-action: none;
+    }
+
+    /* 3D WebGL Container */
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    canvas#three-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+    canvas#three-canvas:active {
+      cursor: grabbing;
+    }
+
+    /* Start Screen - Highest Z-index so nothing blocks clicks */
+    #start-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      pointer-events: auto;
+    }
+
+    /* Album Modal */
+    #album-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 900;
+      pointer-events: auto;
+    }
+
+    /* Camera Viewfinder Overlay */
+    #viewfinder {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 200;
+      display: none;
+    }
+    #viewfinder.active {
+      display: block;
+    }
+
+    .vf-corner {
+      position: absolute;
+      width: 34px;
+      height: 34px;
+      border-color: rgba(255, 255, 255, 0.9);
+      border-style: solid;
+    }
+    .vf-tl { top: 10%; left: 10%; border-width: 3px 0 0 3px; border-radius: 6px 0 0 0; }
+    .vf-tr { top: 10%; right: 10%; border-width: 3px 3px 0 0; border-radius: 0 6px 0 0; }
+    .vf-bl { bottom: 14%; left: 10%; border-width: 0 0 3px 3px; border-radius: 0 0 0 6px; }
+    .vf-br { bottom: 14%; right: 10%; border-width: 0 3px 3px 0; border-radius: 0 0 6px 0; }
+
+    .vf-reticle {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 64px;
+      height: 64px;
+      border: 2px solid rgba(255, 255, 255, 0.8);
+      border-radius: 50%;
+      box-shadow: 0 0 12px rgba(0, 0, 0, 0.35);
+    }
+    .vf-reticle::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 6px;
+      height: 6px;
+      background: #4ade80;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    /* Shutter Flash */
+    #shutter-flash {
+      position: fixed;
+      inset: 0;
+      background: #ffffff;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 800;
+      transition: opacity 0.14s ease-out;
+    }
+    #shutter-flash.flash {
+      opacity: 0.85;
+      transition: none;
+    }
+
+    /* HUD Layer */
+    #hud {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 300;
+    }
+
+    /* Virtual Joystick */
+    #mobile-controls {
+      position: fixed;
+      bottom: 22px;
+      left: 22px;
+      width: 118px;
+      height: 118px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.45);
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      backdrop-filter: blur(4px);
+      z-index: 350;
+      touch-action: none;
+      pointer-events: auto;
+    }
+    #joystick-knob {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 46px;
+      height: 46px;
+      margin-left: -23px;
+      margin-top: -23px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #86efac, #16a34a);
+      border: 2px solid #ffffff;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+      pointer-events: none;
+    }
+
+    .game-btn {
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.15s ease;
+    }
+    .game-btn:active {
+      transform: scale(0.94);
+    }
+
+    /* Polaroid Card */
+    .polaroid {
+      background: #ffffff;
+      padding: 10px 10px 14px 10px;
+      border-radius: 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+      transition: transform 0.2s ease;
+    }
+    .polaroid:hover {
+      transform: translateY(-3px);
+    }
+
+    /* Cast Toast Animation */
+    @keyframes slideDownFade {
+      0% { opacity: 0; transform: translateY(-14px); }
+      12% { opacity: 1; transform: translateY(0); }
+      88% { opacity: 1; transform: translateY(0); }
+      100% { opacity: 0; transform: translateY(-10px); }
+    }
+    .cast-toast-anim {
+      animation: slideDownFade 4.4s ease forwards;
+    }
+
+    /* Custom Scrollbar */
+    .custom-scroll::-webkit-scrollbar { width: 8px; }
+    .custom-scroll::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.08); border-radius: 8px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(22, 163, 74, 0.5); border-radius: 8px; }
+  </style>
 </head>
-<body>
+<body class="text-slate-900">
 
-<!-- ① 시작 화면 -->
-<div class="screen on" id="scrStart">
-  <div style="font-size:60px">🐼</div>
-  <h1>판다월드</h1>
-  <p>여기에 게임 설명을 적어요.<br>(현재는 연결 테스트용 기본 템플릿입니다)</p>
-  <button class="btn" onclick="startGame()">시작!</button>
-</div>
+  <!-- 3D WebGL Container -->
+  <div id="game-container"></div>
 
-<!-- ② 플레이 화면 -->
-<div class="screen" id="scrPlay">
-  <div id="hud"><span id="hudTime">⏱ 10</span><span id="hudScore">⭐ 0</span></div>
-  <div id="target">🎈</div>
-</div>
+  <!-- Shutter Flash Effect -->
+  <div id="shutter-flash"></div>
 
-<!-- ③ 결과 화면 (허브 밖에서 단독 실행할 때만 보임) -->
-<div class="screen" id="scrEnd">
-  <div style="font-size:60px">🏁</div>
-  <h1>끝!</h1>
-  <p id="endText"></p>
-  <button class="btn" onclick="startGame()">다시 하기</button>
-</div>
+  <!-- Camera Viewfinder Overlay -->
+  <div id="viewfinder">
+    <div class="vf-corner vf-tl"></div>
+    <div class="vf-corner vf-tr"></div>
+    <div class="vf-corner vf-bl"></div>
+    <div class="vf-corner vf-br"></div>
+    <div class="vf-reticle"></div>
 
-<script>
-/* =========================================================
-   ★ 에버랜드 연결 규칙 — 이 블록은 그대로 두세요 ★
-   ========================================================= */
-const EVERLAND = {
-  inHub: window.parent !== window,                 // 허브(iframe) 안에서 실행 중인지
-  // 게임이 끝나면 이 함수 하나만 호출하면 됩니다. score 는 숫자, rank 는 선택(예:'S','A','B')
-  end(score, rank){
-    if (this.inHub) parent.postMessage({ type:'EVERLAND_END', score:Number(score)||0, rank }, '*');
-    else { document.getElementById('endText').textContent = `점수 ${score}` + (rank?` · 랭크 ${rank}`:''); show('scrEnd'); }
-  },
-  // (선택) 중간에 그만둘 때
-  quit(){ if (this.inHub) parent.postMessage({ type:'EVERLAND_QUIT' }, '*'); else show('scrStart'); }
-};
-// (선택) 허브가 보내주는 시작 신호. 필요 없으면 지워도 됩니다.
-window.addEventListener('message', e => { if (e.data && e.data.type === 'EVERLAND_START') { /* e.data.ride, e.data.name */ } });
+    <div class="absolute top-[11%] left-1/2 -translate-x-1/2 flex items-center gap-2.5 bg-black/60 text-white px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold backdrop-blur-sm border border-white/20 whitespace-nowrap">
+      <span class="flex items-center gap-1.5 text-emerald-400">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> REC
+      </span>
+      <span class="text-white/40">|</span>
+      <span class="text-amber-300">⚡ 플래시 OFF</span>
+      <span class="text-white/40">|</span>
+      <span id="vf-zoom-label">1.0x</span>
+      <span class="text-white/40">|</span>
+      <span id="vf-target-hint" class="text-sky-300">피사체 탐색 중...</span>
+    </div>
+  </div>
 
-/* =========================================================
-   ↓↓↓ 여기부터 자유롭게 게임을 만드세요 (아래는 예시: 풍선 터뜨리기) ↓↓↓
-   ========================================================= */
-function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on', s.id===id)); }
+  <!-- Main HUD (Hidden until game starts) -->
+  <div id="hud" class="hidden">
+    <!-- Top-Left: Zone, Timer, Score & Utility Buttons -->
+    <div class="absolute top-3 left-3 sm:top-4 sm:left-4 flex flex-col gap-2 pointer-events-auto max-w-[65vw]">
+      <div class="bg-slate-900/80 text-white backdrop-blur-md border border-white/15 rounded-2xl px-3.5 py-2.5 shadow-lg">
+        <div class="flex items-center gap-2">
+          <span id="hud-zone-badge" class="px-2 py-0.5 text-xs font-bold rounded-full bg-emerald-500 text-white">1구역</span>
+          <h2 id="hud-zone-name" class="text-sm sm:text-base font-bold tracking-tight">실내 방사장</h2>
+        </div>
+        <div class="mt-1.5 flex items-center gap-3 text-xs sm:text-sm">
+          <div class="flex items-center gap-1">
+            <span>⏱️</span>
+            <span id="hud-timer" class="font-mono font-bold text-amber-300">01:30</span>
+          </div>
+          <div class="flex items-center gap-1">
+            <span>📷</span>
+            <span id="hud-photo-count" class="font-bold text-emerald-300">0/18</span>
+          </div>
+          <div class="flex items-center gap-1">
+            <span>⭐</span>
+            <span id="hud-score" class="font-bold text-yellow-300">0</span>
+          </div>
+        </div>
+      </div>
 
-let score=0, time=10, timer=null;
-const target = document.getElementById('target');
+      <!-- Utility Buttons -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button id="btn-mute" type="button" class="game-btn bg-slate-900/75 hover:bg-slate-800 text-white text-xs font-semibold px-3 py-1.5 rounded-xl border border-white/15 backdrop-blur-md shadow">
+          🔊 사운드 ON
+        </button>
+        <button id="btn-lineup-toggle" type="button" class="game-btn bg-slate-900/75 hover:bg-slate-800 text-white text-xs font-semibold px-3 py-1.5 rounded-xl border border-white/15 backdrop-blur-md shadow">
+          📋 출근 현황
+        </button>
+        <button id="btn-album-open" type="button" class="game-btn bg-emerald-600/90 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-1.5 rounded-xl border border-emerald-300/30 backdrop-blur-md shadow">
+          📖 앨범 보기
+        </button>
+        <span id="gamepad-badge" class="hidden bg-indigo-600/90 text-white text-xs font-semibold px-2.5 py-1.5 rounded-xl border border-indigo-300/30 backdrop-blur-md shadow">
+          🎮 게임패드 연결됨
+        </span>
+      </div>
 
-function startGame(){
-  if (EVERLAND.inHub) parent.postMessage({type:'EVERLAND_RIDE',round:1}, '*');
-  score=0; time=10; updateHud(); moveTarget(); show('scrPlay');
-  clearInterval(timer);
-  timer = setInterval(()=>{ time--; updateHud(); if(time<=0){ clearInterval(timer); finish(); } }, 1000);
-}
-function updateHud(){
-  document.getElementById('hudTime').textContent = '⏱ '+time;
-  document.getElementById('hudScore').textContent = '⭐ '+score;
-}
-function moveTarget(){
-  const w = innerWidth-100, h = innerHeight-160;
-  target.style.left = (10+Math.random()*w)+'px';
-  target.style.top  = (70+Math.random()*h)+'px';
-}
-function hit(e){ e.preventDefault(); if(time<=0) return; score++; updateHud(); moveTarget(); }
-target.addEventListener('mousedown', hit);
-target.addEventListener('touchstart', hit, {passive:false});
+      <!-- Toggleable Attendance Panel -->
+      <div id="lineup-panel" class="hidden bg-slate-900/90 text-white backdrop-blur-md border border-white/20 rounded-2xl p-3 shadow-xl text-xs max-w-[270px]">
+        <div class="font-bold text-emerald-300 mb-1.5">📋 오늘의 방사장 출근 현황</div>
+        <div id="hud-lineup-list" class="flex flex-wrap gap-1.5"></div>
+      </div>
+    </div>
 
-function finish(){
-  const rank = score>=20?'S':score>=14?'A':score>=8?'B':'C';
-  EVERLAND.end(score, rank);     // ← 끝날 때 이 한 줄!
-}
-</script>
+    <!-- Top-Right: 2D Minimap -->
+    <div class="absolute top-3 right-3 sm:top-4 sm:right-4 pointer-events-auto flex flex-col items-end gap-1.5">
+      <div class="bg-slate-900/80 p-1.5 rounded-2xl border border-white/20 shadow-xl backdrop-blur-md">
+        <canvas id="minimap-canvas" width="110" height="164" class="rounded-xl block"></canvas>
+      </div>
+      <div class="bg-slate-900/75 text-[10px] sm:text-xs text-slate-200 px-2.5 py-1 rounded-lg border border-white/10 backdrop-blur-sm">
+        🟢 나 · 🐼 판다 · 🦊 레시
+      </div>
+    </div>
+
+    <!-- Cast Etiquette Toast Banner -->
+    <div id="cast-toast-container" class="fixed top-20 sm:top-24 left-1/2 -translate-x-1/2 z-40 pointer-events-none w-[92vw] max-w-md flex justify-center"></div>
+
+    <!-- Instant Photo Feedback Popup -->
+    <div id="photo-feedback" class="fixed bottom-28 sm:bottom-6 left-1/2 -translate-x-1/2 z-40 pointer-events-none opacity-0 transition-all duration-300 translate-y-4">
+      <div class="bg-white/95 text-slate-900 rounded-2xl p-2.5 shadow-2xl border-2 border-emerald-400 flex items-center gap-3 max-w-[92vw] sm:max-w-md backdrop-blur-md">
+        <img id="fb-thumb" src="" alt="스냅샷" class="w-20 h-14 sm:w-24 sm:h-16 object-cover rounded-xl border border-slate-200 bg-slate-100 shrink-0" />
+        <div class="min-w-0 pr-1">
+          <div class="flex items-center gap-1.5">
+            <span id="fb-grade" class="px-2 py-0.5 rounded-md text-xs font-black bg-amber-400 text-slate-900">S</span>
+            <span id="fb-title" class="font-bold text-sm truncate">아이바오 · 대나무 먹방</span>
+          </div>
+          <p id="fb-desc" class="text-xs text-slate-600 mt-0.5 truncate">완벽한 구도! 결정적 순간 포착!</p>
+          <div class="text-xs font-extrabold text-emerald-600 mt-0.5" id="fb-score">+98점</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom-Left: Mobile Virtual Joystick -->
+    <div id="mobile-controls">
+      <div id="joystick-knob"></div>
+    </div>
+
+    <!-- Bottom-Right: Camera, Zoom & Shutter Controls -->
+    <div class="fixed bottom-5 right-4 sm:bottom-6 sm:right-6 pointer-events-auto flex flex-col items-end gap-2.5 z-40">
+      <div id="zoom-controls" class="hidden flex items-center gap-1.5 bg-slate-900/85 px-2.5 py-1.5 rounded-full border border-white/20 backdrop-blur-md shadow-lg">
+        <button id="btn-zoom-out" type="button" class="game-btn w-8 h-8 rounded-full bg-slate-700 hover:bg-slate-600 text-white font-bold text-base flex items-center justify-center">−</button>
+        <input id="zoom-slider" type="range" min="1" max="3" step="0.1" value="1" class="w-20 sm:w-24 accent-emerald-400 cursor-pointer" />
+        <button id="btn-zoom-in" type="button" class="game-btn w-8 h-8 rounded-full bg-slate-700 hover:bg-slate-600 text-white font-bold text-base flex items-center justify-center">+</button>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <button id="btn-camera-toggle" type="button" class="game-btn px-4 py-3 rounded-2xl bg-slate-900/85 hover:bg-slate-800 text-white font-bold text-sm border-2 border-white/25 shadow-xl backdrop-blur-md flex items-center gap-1.5">
+          <span>📷</span>
+          <span id="btn-camera-label">카메라 (C)</span>
+        </button>
+
+        <button id="btn-shutter" type="button" class="game-btn w-16 h-16 rounded-full bg-gradient-to-br from-emerald-400 to-green-600 hover:from-emerald-300 hover:to-green-500 text-white font-black text-2xl border-4 border-white shadow-2xl flex items-center justify-center">
+          📸
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Start Screen Overlay -->
+  <div id="start-screen" class="bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border-4 border-emerald-400 my-auto">
+      <div class="text-center">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold mb-2">
+          🌿 EVERLAND PANDA WORLD
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+          에버랜드 판다월드 🐼
+        </h1>
+        <p class="text-sm text-slate-600 mt-1">
+          바오 패밀리와 레시를 직접 걸어 다니며 촬영하는 1인칭 3D 포토 투어!
+        </p>
+      </div>
+
+      <!-- Tour Course -->
+      <div class="mt-4 grid grid-cols-3 gap-2 text-center">
+        <div class="bg-emerald-50 rounded-2xl p-2.5 border border-emerald-100">
+          <div class="text-xl">🎋</div>
+          <div class="text-xs font-bold text-emerald-900 mt-1">1. 실내 방사장</div>
+          <div class="text-[11px] text-slate-600">아이바오·루이·후이</div>
+        </div>
+        <div class="bg-sky-50 rounded-2xl p-2.5 border border-sky-100">
+          <div class="text-xl">🌳</div>
+          <div class="text-xs font-bold text-sky-900 mt-1">2. 야외 방사장</div>
+          <div class="text-[11px] text-slate-600">러바오·푸바오·슈바오</div>
+        </div>
+        <div class="bg-orange-50 rounded-2xl p-2.5 border border-orange-100">
+          <div class="text-xl">🦊</div>
+          <div class="text-xs font-bold text-orange-900 mt-1">3. 레서판다</div>
+          <div class="text-[11px] text-slate-600">레시</div>
+        </div>
+      </div>
+
+      <!-- Today's Attendance Board -->
+      <div class="mt-4 bg-amber-50 rounded-2xl p-3 text-xs border border-amber-200">
+        <div class="font-bold text-amber-900 mb-1.5 flex items-center justify-between">
+          <span>📋 오늘의 방사장 출근 현황</span>
+          <span class="text-[10px] font-semibold text-amber-700">1~2마리 랜덤 휴식</span>
+        </div>
+        <div id="start-lineup-list" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <!-- Controls & Etiquette -->
+      <div class="mt-4 bg-slate-50 rounded-2xl p-3.5 text-xs text-slate-700 space-y-1.5 border border-slate-200">
+        <div class="font-bold text-slate-900 text-sm mb-1">📋 관람 안내 & 조작법</div>
+        <p>• <strong>이동:</strong> PC <kbd class="px-1.5 py-0.5 bg-white border rounded text-[11px]">WASD</kbd> · 모바일 <strong>좌측 조이스틱</strong> · 게임패드 <strong>좌스틱</strong></p>
+        <p>• <strong>시점:</strong> 화면 드래그(마우스/터치) · <kbd class="px-1.5 py-0.5 bg-white border rounded text-[11px]">방향키</kbd> · 게임패드 우스틱</p>
+        <p>• <strong>촬영:</strong> 카메라 <kbd class="px-1.5 py-0.5 bg-white border rounded text-[11px]">C</kbd> · 줌 <kbd class="px-1.5 py-0.5 bg-white border rounded text-[11px]">휠/Q/E</kbd> · 셔터 <kbd class="px-1.5 py-0.5 bg-white border rounded text-[11px]">Space</kbd> / 📸</p>
+        <p class="text-emerald-700 font-semibold pt-1">🤫 플래시는 자동 OFF! 관람객 사이로 좋은 각도를 찾아 베스트 샷을 찍어보세요.</p>
+      </div>
+
+      <button id="btn-start" type="button" class="game-btn mt-5 w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-400 hover:to-green-500 text-white font-black text-lg shadow-xl border-b-4 border-green-700">
+        관람 시작 🎫
+      </button>
+    </div>
+  </div>
+
+  <!-- Polaroid Photo Album Modal -->
+  <div id="album-modal" class="hidden bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6">
+    <div class="bg-slate-50 rounded-3xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl border-4 border-emerald-400 overflow-hidden">
+      <!-- Header -->
+      <div class="bg-gradient-to-r from-emerald-600 to-green-700 text-white px-5 py-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-black flex items-center gap-2">
+            📸 판다월드 추억 포토 앨범
+          </h2>
+          <p class="text-xs sm:text-sm text-emerald-100 mt-0.5">마음에 드는 베스트 샷을 PNG 이미지로 저장해 보세요!</p>
+        </div>
+        <div class="flex items-center gap-3 bg-black/25 px-4 py-2 rounded-2xl border border-white/20">
+          <div class="text-right">
+            <div class="text-[11px] text-emerald-200 font-semibold">종합 점수</div>
+            <div id="album-total-score" class="text-xl font-black text-yellow-300">0점</div>
+          </div>
+          <div id="album-overall-grade" class="w-11 h-11 rounded-xl bg-amber-400 text-slate-950 font-black text-2xl flex items-center justify-center shadow">
+            C
+          </div>
+        </div>
+      </div>
+
+      <!-- Checklist & Zone Summary -->
+      <div class="px-5 py-3 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-1.5" id="album-checklist"></div>
+        <div class="flex items-center gap-2 text-xs font-semibold text-slate-600" id="album-zone-bests"></div>
+      </div>
+
+      <!-- Polaroid Grid -->
+      <div id="album-grid" class="p-4 sm:p-5 overflow-y-auto custom-scroll flex-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 bg-slate-100"></div>
+
+      <!-- Footer Buttons -->
+      <div class="px-5 py-3.5 bg-white border-t border-slate-200 flex flex-wrap items-center justify-between gap-2.5">
+        <button id="btn-album-continue" type="button" class="game-btn px-4 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-sm">
+          ← 계속 관람하기
+        </button>
+        <div class="flex items-center gap-2">
+          <button id="btn-download-best" type="button" class="game-btn px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold text-sm shadow">
+            ⭐ 베스트 샷 저장
+          </button>
+          <button id="btn-restart" type="button" class="game-btn px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow">
+            🔄 다시 관람하기
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * 에버랜드 판다월드 (Panda World) - 1인칭 3D 포토 미니게임
+     * Complete self-contained single-file implementation with strict error handling
+     * ============================================================================
+     */
+
+    // ---------------------------------------------------------------------------
+    // 1. Web Audio API Sound Manager (Synthesized, Zero External URLs)
+    // ---------------------------------------------------------------------------
+    class SoundManager {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.ambientGain = null;
+        this.ambientStarted = false;
+      }
+
+      init() {
+        try {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            this.ctx = new AudioCtx();
+          }
+          if (this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+          if (!this.ambientStarted) {
+            this.startAmbient();
+          }
+        } catch (e) {
+          console.warn('Audio init skipped:', e);
+        }
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        try {
+          if (this.ambientGain && this.ctx) {
+            this.ambientGain.gain.setTargetAtTime(this.muted ? 0 : 0.035, this.ctx.currentTime, 0.15);
+          }
+        } catch (e) {}
+        return this.muted;
+      }
+
+      startAmbient() {
+        if (!this.ctx) return;
+        this.ambientStarted = true;
+        try {
+          const bufferSize = this.ctx.sampleRate * 2;
+          const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          let lastOut = 0;
+          for (let i = 0; i < bufferSize; i++) {
+            const white = Math.random() * 2 - 1;
+            data[i] = (lastOut + 0.02 * white) / 1.02;
+            lastOut = data[i];
+            data[i] *= 1.6;
+          }
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = buffer;
+          noise.loop = true;
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.value = 420;
+          filter.Q.value = 0.7;
+
+          this.ambientGain = this.ctx.createGain();
+          this.ambientGain.gain.value = this.muted ? 0 : 0.035;
+
+          noise.connect(filter);
+          filter.connect(this.ambientGain);
+          this.ambientGain.connect(this.ctx.destination);
+          noise.start();
+        } catch (e) {}
+      }
+
+      playShutter() {
+        if (this.muted || !this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          const bufferSize = Math.floor(this.ctx.sampleRate * 0.055);
+          const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.18));
+          }
+          const src = this.ctx.createBufferSource();
+          src.buffer = buffer;
+
+          const hp = this.ctx.createBiquadFilter();
+          hp.type = 'highpass';
+          hp.frequency.value = 1200;
+
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(0.32, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.055);
+
+          src.connect(hp);
+          hp.connect(gain);
+          gain.connect(this.ctx.destination);
+          src.start(now);
+
+          const osc = this.ctx.createOscillator();
+          const oscGain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(660, now + 0.045);
+          osc.frequency.exponentialRampToValueAtTime(220, now + 0.09);
+          oscGain.gain.setValueAtTime(0.14, now + 0.045);
+          oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
+          osc.connect(oscGain);
+          oscGain.connect(this.ctx.destination);
+          osc.start(now + 0.045);
+          osc.stop(now + 0.1);
+        } catch (e) {}
+      }
+
+      playCastChime() {
+        if (this.muted || !this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          [523.25, 659.25, 783.99].forEach((freq, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.value = freq;
+            gain.gain.setValueAtTime(0.001, now + idx * 0.11);
+            gain.gain.linearRampToValueAtTime(0.08, now + idx * 0.11 + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.11 + 0.34);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + idx * 0.11);
+            osc.stop(now + idx * 0.11 + 0.36);
+          });
+        } catch (e) {}
+      }
+
+      playSRank() {
+        if (this.muted || !this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          [659.25, 880, 1046.5, 1318.5].forEach((freq, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.value = freq;
+            gain.gain.setValueAtTime(0.001, now + idx * 0.07);
+            gain.gain.linearRampToValueAtTime(0.11, now + idx * 0.07 + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.07 + 0.3);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + idx * 0.07);
+            osc.stop(now + idx * 0.07 + 0.32);
+          });
+        } catch (e) {}
+      }
+    }
+
+    // ---------------------------------------------------------------------------
+    // 2. Game Configuration & State
+    // ---------------------------------------------------------------------------
+    const ZONES = [
+      { id: 1, name: '실내 방사장', badge: '1구역', zMin: -12, zMax: 12, duration: 90, color: '#10b981' },
+      { id: 2, name: '야외 방사장', badge: '2구역', zMin: -40, zMax: -12, duration: 90, color: '#0ea5e9' },
+      { id: 3, name: '레서판다 구역', badge: '3구역', zMin: -66, zMax: -40, duration: 90, color: '#f97316' }
+    ];
+
+    const EXIT_Z = -65.2;
+    const MAX_PHOTOS = 18;
+
+    const CAST_ANNOUNCEMENTS = [
+      '🤫 캐스트 안내: 판다들이 놀라지 않도록 조용히 관람해 주세요 (정숙)',
+      '⚡ 캐스트 안내: 카메라 플래시는 꼭 꺼주세요! (플래시 OFF 유지)',
+      '🚶 캐스트 안내: 관람객분들과 배려하며 천천히 이동해 주세요.',
+      '🐼 캐스트 안내: 판다들이 특별한 포즈를 취할 때 셔터를 눌러보세요!'
+    ];
+
+    const state = {
+      started: false,
+      albumOpen: false,
+      currentZoneIdx: 0,
+      zoneTimers: [90, 90, 90],
+      zoneWarned: [false, false, false],
+      cameraMode: false,
+      zoom: 1.0,
+      photos: [],
+      discoveredPandas: new Set(),
+      restingPandas: new Set(),
+      totalScore: 0,
+      lastCastToastTime: 0,
+      castMsgIdx: 0,
+      playerPos: { x: 0.8, y: 1.65, z: 8.5 },
+      yaw: 0.45,
+      pitch: -0.05,
+      keys: {},
+      joyVec: { x: 0, y: 0 },
+      isDragging: false,
+      dragTouchId: null,
+      lastPointer: { x: 0, y: 0 },
+      gamepadConnected: false,
+      prevGamepadButtons: [],
+      feedbackTimeout: null
+    };
+
+    const sound = new SoundManager();
+
+    // Three.js Globals
+    let scene = null;
+    let camera = null;
+    let renderer = null;
+    let clock = null;
+    let webglReady = false;
+    const pandas = [];
+    const visitors = [];
+
+    // ---------------------------------------------------------------------------
+    // 3. Procedural 3D Builders (Pandas, Red Panda, Bamboo, NPCs, Signs)
+    // ---------------------------------------------------------------------------
+    function createSignTexture(title, subtitle, bgColor) {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 180;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = bgColor || '#065f46';
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(10, 10, c.width - 20, c.height - 20);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 44px "Noto Sans KR", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(title, c.width / 2, 78);
+      ctx.fillStyle = '#d1fae5';
+      ctx.font = '600 28px "Noto Sans KR", sans-serif';
+      ctx.fillText(subtitle, c.width / 2, 134);
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    function createBambooCluster(x, z, height, count) {
+      const group = new THREE.Group();
+      const stalkMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.6 });
+      const leafMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.8 });
+
+      for (let i = 0; i < count; i++) {
+        const h = height * (0.75 + Math.random() * 0.4);
+        const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, h, 6), stalkMat);
+        const ox = (Math.random() - 0.5) * 1.4;
+        const oz = (Math.random() - 0.5) * 1.4;
+        stalk.position.set(ox, h / 2, oz);
+        stalk.rotation.z = (Math.random() - 0.5) * 0.1;
+        group.add(stalk);
+
+        const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(0.45, 0), leafMat);
+        crown.position.set(ox, h, oz);
+        crown.scale.set(1.2, 0.7, 1.2);
+        group.add(crown);
+      }
+      group.position.set(x, 0, z);
+      return group;
+    }
+
+    function createGiantPandaMesh(scale, isCub) {
+      const group = new THREE.Group();
+      const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.85 });
+      const blackMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.75 });
+      const pinkMat = new THREE.MeshStandardMaterial({ color: 0xfda4af, roughness: 0.6 });
+
+      // Body
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.68, 16, 14), whiteMat);
+      body.scale.set(1.0, 0.92, 1.15);
+      body.position.set(0, 0.75, 0);
+      group.add(body);
+
+      // Black Shoulder Band
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.62, 0.36, 14), blackMat);
+      band.position.set(0, 1.05, 0.12);
+      group.add(band);
+
+      // Head Group
+      const headGroup = new THREE.Group();
+      headGroup.position.set(0, 1.42, 0.35);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.46, 16, 14), whiteMat);
+      head.scale.set(1.08, 0.96, 1.0);
+      headGroup.add(head);
+
+      // Ears
+      const earGeo = new THREE.SphereGeometry(0.15, 10, 10);
+      const earL = new THREE.Mesh(earGeo, blackMat);
+      earL.position.set(-0.34, 0.36, -0.02);
+      const earR = new THREE.Mesh(earGeo, blackMat);
+      earR.position.set(0.34, 0.36, -0.02);
+      headGroup.add(earL, earR);
+
+      // Eye Patches & Eyes
+      const patchGeo = new THREE.SphereGeometry(0.13, 10, 10);
+      const patchL = new THREE.Mesh(patchGeo, blackMat);
+      patchL.scale.set(1.1, 0.85, 0.5);
+      patchL.position.set(-0.18, 0.06, 0.39);
+      const patchR = patchL.clone();
+      patchR.position.x = 0.18;
+      headGroup.add(patchL, patchR);
+
+      const eyeGeo = new THREE.SphereGeometry(0.035, 8, 8);
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      const eyeL = new THREE.Mesh(eyeGeo, eyeMat);
+      eyeL.position.set(-0.18, 0.08, 0.44);
+      const eyeR = eyeL.clone();
+      eyeR.position.x = 0.18;
+      headGroup.add(eyeL, eyeR);
+
+      // Nose
+      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), blackMat);
+      nose.scale.set(1.2, 0.8, 0.8);
+      nose.position.set(0, -0.06, 0.46);
+      headGroup.add(nose);
+
+      if (isCub) {
+        const blushGeo = new THREE.SphereGeometry(0.06, 8, 8);
+        const blushL = new THREE.Mesh(blushGeo, pinkMat);
+        blushL.position.set(-0.28, -0.06, 0.36);
+        const blushR = blushL.clone();
+        blushR.position.x = 0.28;
+        headGroup.add(blushL, blushR);
+      }
+      group.add(headGroup);
+
+      // Arms
+      const limbGeo = new THREE.CylinderGeometry(0.16, 0.14, 0.62, 10);
+      const armL = new THREE.Mesh(limbGeo, blackMat);
+      armL.position.set(-0.56, 0.95, 0.25);
+      armL.rotation.z = 0.35;
+      const armR = new THREE.Mesh(limbGeo, blackMat);
+      armR.position.set(0.56, 0.95, 0.25);
+      armR.rotation.z = -0.35;
+      group.add(armL, armR);
+
+      // Legs
+      const legL = new THREE.Mesh(limbGeo, blackMat);
+      legL.position.set(-0.36, 0.32, 0.1);
+      const legR = new THREE.Mesh(limbGeo, blackMat);
+      legR.position.set(0.36, 0.32, 0.1);
+      group.add(legL, legR);
+
+      // Bamboo Prop (shown during eating poses)
+      const bambooProp = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.04, 0.045, 0.95, 6),
+        new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.5 })
+      );
+      bambooProp.position.set(0.32, 1.05, 0.65);
+      bambooProp.rotation.z = 0.4;
+      bambooProp.visible = false;
+      group.add(bambooProp);
+
+      group.scale.setScalar(scale);
+      group.userData = { headGroup, armL, armR, legL, legR, bambooProp };
+      return group;
+    }
+
+    function createRedPandaMesh(scale) {
+      const group = new THREE.Group();
+      const rustMat = new THREE.MeshStandardMaterial({ color: 0xc2410c, roughness: 0.8 });
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x29150e, roughness: 0.85 });
+      const creamMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.8 });
+
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.38, 14, 12), rustMat);
+      body.scale.set(0.95, 0.85, 1.35);
+      body.position.set(0, 0.45, 0);
+      group.add(body);
+
+      const headGroup = new THREE.Group();
+      headGroup.position.set(0, 0.72, 0.42);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 12), rustMat);
+      headGroup.add(head);
+
+      const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 10), creamMat);
+      muzzle.position.set(0, -0.05, 0.22);
+      headGroup.add(muzzle);
+
+      const earGeo = new THREE.ConeGeometry(0.09, 0.18, 6);
+      const earL = new THREE.Mesh(earGeo, creamMat);
+      earL.position.set(-0.2, 0.24, 0);
+      earL.rotation.z = 0.3;
+      const earR = earL.clone();
+      earR.position.x = 0.2;
+      earR.rotation.z = -0.3;
+      headGroup.add(earL, earR);
+
+      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), darkMat);
+      nose.position.set(0, -0.02, 0.34);
+      headGroup.add(nose);
+      group.add(headGroup);
+
+      // Ringed Tail
+      const tailGroup = new THREE.Group();
+      tailGroup.position.set(0, 0.42, -0.45);
+      for (let i = 0; i < 5; i++) {
+        const seg = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.11 - i * 0.01, 0.12 - i * 0.01, 0.2, 8),
+          i % 2 === 0 ? rustMat : darkMat
+        );
+        seg.rotation.x = Math.PI / 2.2;
+        seg.position.set(0, -i * 0.02, -i * 0.18);
+        tailGroup.add(seg);
+      }
+      group.add(tailGroup);
+
+      const legGeo = new THREE.CylinderGeometry(0.08, 0.07, 0.34, 8);
+      const armL = new THREE.Mesh(legGeo, darkMat);
+      armL.position.set(-0.22, 0.22, 0.25);
+      const armR = armL.clone();
+      armR.position.x = 0.22;
+      const legL = armL.clone();
+      legL.position.z = -0.25;
+      const legR = armR.clone();
+      legR.position.z = -0.25;
+      group.add(armL, armR, legL, legR);
+
+      group.scale.setScalar(scale);
+      group.userData = { headGroup, armL, armR, tailGroup };
+      return group;
+    }
+
+    function createVisitorNPC(x, z, shirtColor) {
+      const group = new THREE.Group();
+      const body = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.24, 0.28, 1.05, 10),
+        new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.8 })
+      );
+      body.position.y = 0.85;
+      const head = new THREE.Mesh(
+        new THREE.SphereGeometry(0.2, 12, 10),
+        new THREE.MeshStandardMaterial({ color: 0xfed7aa, roughness: 0.7 })
+      );
+      head.position.y = 1.56;
+      const hair = new THREE.Mesh(
+        new THREE.SphereGeometry(0.21, 10, 10, 0, Math.PI * 2, 0, Math.PI * 0.55),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9 })
+      );
+      hair.position.y = 1.58;
+      group.add(body, head, hair);
+      group.position.set(x, 0, z);
+      group.rotation.y = -Math.PI / 2;
+      group.userData = { baseY: 0, phase: Math.random() * Math.PI * 2 };
+      return group;
+    }
+
+    function createCastNPC(x, z, rotY) {
+      const group = new THREE.Group();
+      const uniform = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.25, 0.29, 1.08, 10),
+        new THREE.MeshStandardMaterial({ color: 0x059669, roughness: 0.7 })
+      );
+      uniform.position.y = 0.85;
+      const head = new THREE.Mesh(
+        new THREE.SphereGeometry(0.2, 12, 10),
+        new THREE.MeshStandardMaterial({ color: 0xfed7aa, roughness: 0.7 })
+      );
+      head.position.y = 1.56;
+      const hat = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.22, 0.25, 0.14, 10),
+        new THREE.MeshStandardMaterial({ color: 0x047857 })
+      );
+      hat.position.y = 1.72;
+      group.add(uniform, head, hat);
+      group.position.set(x, 0, z);
+      group.rotation.y = rotY;
+      return group;
+    }
+
+    // ---------------------------------------------------------------------------
+    // 4. Build 3D Everland Panda World
+    // ---------------------------------------------------------------------------
+    function initThreeJS() {
+      if (typeof THREE === 'undefined') {
+        console.error('Three.js failed to load.');
+        return;
+      }
+      const container = document.getElementById('game-container');
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xbae6fd);
+      scene.fog = new THREE.Fog(0xbae6fd, 28, 72);
+
+      camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 120);
+      camera.rotation.order = 'YXZ';
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.domElement.id = 'three-canvas';
+      container.innerHTML = '';
+      container.appendChild(renderer.domElement);
+
+      // Lighting
+      const hemi = new THREE.HemisphereLight(0xffffff, 0x334155, 0.85);
+      scene.add(hemi);
+      const dir = new THREE.DirectionalLight(0xfffbeb, 0.9);
+      dir.position.set(12, 22, 10);
+      scene.add(dir);
+
+      buildWorld();
+      clock = new THREE.Clock();
+      webglReady = true;
+    }
+
+    function buildWorld() {
+      const woodMat = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.85 });
+      const stoneMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.9 });
+      const glassMat = new THREE.MeshPhysicalMaterial({
+        color: 0xe0f2fe,
+        transparent: true,
+        opacity: 0.22,
+        roughness: 0.1
+      });
+
+      // Continuous Visitor Walkway (x: -4 to +4, z: +12 to -68)
+      const walkway = new THREE.Mesh(
+        new THREE.BoxGeometry(8, 0.2, 82),
+        new THREE.MeshStandardMaterial({ color: 0xd6d3d1, roughness: 0.9 })
+      );
+      walkway.position.set(0, -0.1, -28);
+      scene.add(walkway);
+
+      // Right-side wall/hedge along walkway
+      const rightWall = new THREE.Mesh(
+        new THREE.BoxGeometry(0.4, 2.6, 82),
+        new THREE.MeshStandardMaterial({ color: 0x3f6212, roughness: 0.9 })
+      );
+      rightWall.position.set(4.1, 1.3, -28);
+      scene.add(rightWall);
+
+      // Back wall behind spawn
+      const backWall = new THREE.Mesh(
+        new THREE.BoxGeometry(24, 5, 0.5),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b })
+      );
+      backWall.position.set(-4, 2.5, 12.2);
+      scene.add(backWall);
+
+      // =========================================================================
+      // ZONE 1: 실내 방사장 (z: +12 to -12, Habitat x: -16 to -4.2)
+      // =========================================================================
+      const indoorFloor = new THREE.Mesh(
+        new THREE.BoxGeometry(14, 0.2, 24),
+        new THREE.MeshStandardMaterial({ color: 0x4d7c0f, roughness: 0.95 })
+      );
+      indoorFloor.position.set(-11, -0.1, 0);
+      scene.add(indoorFloor);
+
+      // Indoor Ceiling
+      const indoorRoof = new THREE.Mesh(
+        new THREE.BoxGeometry(22, 0.4, 24),
+        new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.9 })
+      );
+      indoorRoof.position.set(-7, 5.2, 0);
+      scene.add(indoorRoof);
+
+      // Indoor Glass Viewing Wall
+      const glass1 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.8, 23.8), glassMat);
+      glass1.position.set(-4.15, 1.4, 0);
+      scene.add(glass1);
+      const rail1 = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.9, 23.8), woodMat);
+      rail1.position.set(-4.0, 0.45, 0);
+      scene.add(rail1);
+
+      // Wooden Play Deck for Twin Cubs
+      const playDeck = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.65, 4.2), woodMat);
+      playDeck.position.set(-9.4, 0.32, -4.5);
+      scene.add(playDeck);
+
+      scene.add(createBambooCluster(-13.5, 6, 4.2, 5));
+      scene.add(createBambooCluster(-14.0, -2, 4.4, 5));
+      scene.add(createBambooCluster(-13.0, -8, 4.0, 4));
+
+      // Arch 1 -> 2
+      const arch1Sign = new THREE.Mesh(
+        new THREE.PlaneGeometry(4.4, 1.5),
+        new THREE.MeshBasicMaterial({ map: createSignTexture('야외 방사장 →', '러바오 · 푸바오 · 슈바오', '#0369a1') })
+      );
+      arch1Sign.position.set(0, 4.0, -12.0);
+      scene.add(arch1Sign);
+
+      // =========================================================================
+      // ZONE 2: 야외 방사장 (z: -12 to -40, Habitat x: -18 to -4.2)
+      // =========================================================================
+      const outdoorGrass = new THREE.Mesh(
+        new THREE.BoxGeometry(16, 0.2, 28),
+        new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.95 })
+      );
+      outdoorGrass.position.set(-12, -0.1, -26);
+      scene.add(outdoorGrass);
+
+      const fence2 = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.1, 27.6), woodMat);
+      fence2.position.set(-4.15, 0.55, -26);
+      scene.add(fence2);
+
+      // Climbing Tree for Lebao
+      const treeTrunk = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.42, 4.2, 10), woodMat);
+      treeTrunk.position.set(-10.5, 2.1, -25.0);
+      const treeTop = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(2.1, 0),
+        new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.85 })
+      );
+      treeTop.position.set(-10.5, 4.4, -25.0);
+      scene.add(treeTrunk, treeTop);
+
+      // Rock Ledge for Lebao
+      const rockLedge = new THREE.Mesh(new THREE.DodecahedronGeometry(1.6, 0), stoneMat);
+      rockLedge.scale.set(1.4, 0.55, 1.2);
+      rockLedge.position.set(-9.0, 0.55, -31.5);
+      scene.add(rockLedge);
+
+      // Fallen Log for Fubao
+      const fubaoLog = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.45, 3.6, 12), woodMat);
+      fubaoLog.rotation.x = Math.PI / 2;
+      fubaoLog.position.set(-8.6, 0.4, -18.2);
+      scene.add(fubaoLog);
+
+      // Toy Ball for Shubao
+      const playBall = new THREE.Mesh(
+        new THREE.SphereGeometry(0.45, 14, 12),
+        new THREE.MeshStandardMaterial({ color: 0xf43f5e, roughness: 0.4 })
+      );
+      playBall.position.set(-11.2, 0.45, -34.2);
+      scene.add(playBall);
+
+      scene.add(createBambooCluster(-16.5, -18, 5.5, 6));
+      scene.add(createBambooCluster(-17.0, -28, 5.8, 6));
+      scene.add(createBambooCluster(-15.5, -36, 5.0, 5));
+
+      // Arch 2 -> 3
+      const arch2Sign = new THREE.Mesh(
+        new THREE.PlaneGeometry(4.4, 1.5),
+        new THREE.MeshBasicMaterial({ map: createSignTexture('레서판다 구역 →', '귀여운 레시 만나기', '#c2410c') })
+      );
+      arch2Sign.position.set(0, 4.0, -40.0);
+      scene.add(arch2Sign);
+
+      // =========================================================================
+      // ZONE 3: 레서판다 구역 (z: -40 to -66, Habitat x: -16 to -4.2)
+      // =========================================================================
+      const redPandaGrass = new THREE.Mesh(
+        new THREE.BoxGeometry(14, 0.2, 26),
+        new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.95 })
+      );
+      redPandaGrass.position.set(-11, -0.1, -53);
+      scene.add(redPandaGrass);
+
+      const fence3 = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.15, 25.5), woodMat);
+      fence3.position.set(-4.15, 0.58, -53);
+      scene.add(fence3);
+
+      // Elevated Bridge for Lessy
+      const bridgePlank = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.2, 8.5), woodMat);
+      bridgePlank.position.set(-8.2, 1.75, -53);
+      const postA = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 1.8, 8), woodMat);
+      postA.position.set(-8.2, 0.9, -49.2);
+      const postB = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 1.8, 8), woodMat);
+      postB.position.set(-8.2, 0.9, -56.8);
+      scene.add(bridgePlank, postA, postB);
+
+      scene.add(createBambooCluster(-14.5, -46, 4.5, 5));
+      scene.add(createBambooCluster(-15.0, -54, 4.8, 5));
+      scene.add(createBambooCluster(-13.5, -61, 4.2, 4));
+
+      // =========================================================================
+      // EXIT GATE (z = -66)
+      // =========================================================================
+      const exitPillarL = new THREE.Mesh(new THREE.BoxGeometry(0.5, 4.5, 0.5), new THREE.MeshStandardMaterial({ color: 0x10b981 }));
+      exitPillarL.position.set(-3.2, 2.25, -66);
+      const exitPillarR = exitPillarL.clone();
+      exitPillarR.position.set(3.2, 2.25, -66);
+      scene.add(exitPillarL, exitPillarR);
+
+      const exitSign = new THREE.Mesh(
+        new THREE.PlaneGeometry(5.8, 1.6),
+        new THREE.MeshBasicMaterial({ map: createSignTexture('출구 (EXIT)', '추억 포토 앨범 보기 📸', '#047857') })
+      );
+      exitSign.position.set(0, 4.1, -66);
+      scene.add(exitSign);
+
+      // =========================================================================
+      // PANDAS (7 Characters: 6 Giant Pandas + 1 Red Panda)
+      // =========================================================================
+      pandas.length = 0;
+
+      const addPanda = (cfg) => {
+        cfg.mesh.position.copy(cfg.basePos);
+        cfg.mesh.rotation.y = Math.PI / 2;
+        scene.add(cfg.mesh);
+        pandas.push({
+          ...cfg,
+          isActive: true,
+          poseIdx: 0,
+          poseTimer: Math.random() * 2
+        });
+      };
+
+      // Zone 1: Aibao, Ruibao, Huibao
+      addPanda({
+        id: 'aibao', name: '아이바오', zone: 1,
+        mesh: createGiantPandaMesh(1.05, false),
+        basePos: new THREE.Vector3(-8.2, 0, 2.2),
+        poses: [
+          { label: '대나무 먹방', bonus: 22, duration: 7.5 },
+          { label: '손 흔들기', bonus: 26, duration: 5.5 },
+          { label: '여유로운 휴식', bonus: 12, duration: 6.0 }
+        ]
+      });
+
+      addPanda({
+        id: 'ruibao', name: '루이바오', zone: 1,
+        mesh: createGiantPandaMesh(0.58, true),
+        basePos: new THREE.Vector3(-8.8, 0.65, -3.8),
+        poses: [
+          { label: '아기 판다 뒹굴기', bonus: 28, duration: 6.5 },
+          { label: '장난치기', bonus: 22, duration: 6.0 },
+          { label: '새근새근 휴식', bonus: 12, duration: 5.5 }
+        ]
+      });
+
+      addPanda({
+        id: 'huibao', name: '후이바오', zone: 1,
+        mesh: createGiantPandaMesh(0.56, true),
+        basePos: new THREE.Vector3(-10.1, 0.65, -5.2),
+        poses: [
+          { label: '장난치기', bonus: 24, duration: 6.0 },
+          { label: '아기 판다 뒹굴기', bonus: 28, duration: 6.5 },
+          { label: '대나무 냠냠', bonus: 18, duration: 5.5 }
+        ]
+      });
+
+      // Zone 2: Lebao, Fubao, Shubao
+      addPanda({
+        id: 'lebao', name: '러바오', zone: 2,
+        mesh: createGiantPandaMesh(1.12, false),
+        basePos: new THREE.Vector3(-9.5, 0, -25.0),
+        poses: [
+          { label: '나무 오르기', bonus: 30, duration: 7.0 },
+          { label: '어슬렁거리기', bonus: 18, duration: 7.0 },
+          { label: '바위 위 낮잠', bonus: 16, duration: 6.5 },
+          { label: '대나무 먹방', bonus: 22, duration: 6.5 }
+        ]
+      });
+
+      addPanda({
+        id: 'fubao', name: '푸바오', zone: 2,
+        mesh: createGiantPandaMesh(0.96, false),
+        basePos: new THREE.Vector3(-8.6, 0.78, -18.2),
+        poses: [
+          { label: '통나무 위 포즈', bonus: 30, duration: 6.5 },
+          { label: '대나무 먹방', bonus: 24, duration: 7.0 },
+          { label: '뒹굴기', bonus: 28, duration: 6.0 },
+          { label: '카메라 응시', bonus: 26, duration: 5.5 }
+        ]
+      });
+
+      addPanda({
+        id: 'shubao', name: '슈바오', zone: 2,
+        mesh: createGiantPandaMesh(0.76, true),
+        basePos: new THREE.Vector3(-11.2, 0, -35.2),
+        poses: [
+          { label: '워토우 먹기', bonus: 26, duration: 6.5 },
+          { label: '공놀이/장난치기', bonus: 30, duration: 6.5 },
+          { label: '나무 그늘 낮잠', bonus: 16, duration: 6.0 },
+          { label: '앞발 흔들기', bonus: 24, duration: 5.5 }
+        ]
+      });
+
+      // Zone 3: Lessy (Always Active)
+      addPanda({
+        id: 'lessy', name: '레시', zone: 3,
+        mesh: createRedPandaMesh(0.95),
+        basePos: new THREE.Vector3(-8.2, 1.85, -53.0),
+        poses: [
+          { label: '두 발로 서기', bonus: 30, duration: 6.0 },
+          { label: '다리 건너기', bonus: 22, duration: 7.0 },
+          { label: '카메라 응시', bonus: 26, duration: 5.5 }
+        ]
+      });
+
+      // =========================================================================
+      // VISITOR & CAST NPCs
+      // =========================================================================
+      visitors.length = 0;
+      const visitorCoords = [
+        [-3.3, 4.5, 0x3b82f6],
+        [-3.4, -1.8, 0xec4899],
+        [-3.3, -17.0, 0xf59e0b],
+        [-3.4, -27.5, 0x8b5cf6],
+        [-3.3, -51.5, 0x14b8a6]
+      ];
+      visitorCoords.forEach(([vx, vz, col]) => {
+        const npc = createVisitorNPC(vx, vz, col);
+        scene.add(npc);
+        visitors.push(npc);
+      });
+
+      scene.add(createCastNPC(3.1, 6.5, -Math.PI / 2));
+      scene.add(createCastNPC(3.1, -13.5, -Math.PI / 2));
+      scene.add(createCastNPC(3.1, -41.5, -Math.PI / 2));
+      scene.add(createCastNPC(3.1, -64.5, -Math.PI / 2));
+    }
+
+    // ---------------------------------------------------------------------------
+    // 5. Random Resting System (1~2 Giant Pandas Resting Indoors)
+    // ---------------------------------------------------------------------------
+    const PANDA_ROSTER = [
+      { id: 'aibao', name: '아이바오', zone: 1 },
+      { id: 'ruibao', name: '루이바오', zone: 1 },
+      { id: 'huibao', name: '후이바오', zone: 1 },
+      { id: 'lebao', name: '러바오', zone: 2 },
+      { id: 'fubao', name: '푸바오', zone: 2 },
+      { id: 'shubao', name: '슈바오', zone: 2 },
+      { id: 'lessy', name: '레시', zone: 3 }
+    ];
+
+    function rollRestingPandas() {
+      state.restingPandas.clear();
+      const indoorIds = ['aibao', 'ruibao', 'huibao'];
+      const outdoorIds = ['lebao', 'fubao', 'shubao'];
+      const allGiantIds = [...indoorIds, ...outdoorIds];
+
+      const absentCount = Math.random() < 0.5 ? 1 : 2;
+      if (absentCount === 1) {
+        const pick = allGiantIds[Math.floor(Math.random() * allGiantIds.length)];
+        state.restingPandas.add(pick);
+      } else {
+        // Max 1 absent per zone so both Indoor & Outdoor always have active pandas
+        state.restingPandas.add(indoorIds[Math.floor(Math.random() * indoorIds.length)]);
+        state.restingPandas.add(outdoorIds[Math.floor(Math.random() * outdoorIds.length)]);
+      }
+
+      pandas.forEach((p) => {
+        const isResting = state.restingPandas.has(p.id);
+        p.isActive = !isResting;
+        if (p.mesh) p.mesh.visible = p.isActive;
+      });
+
+      updateLineupUI();
+    }
+
+    function getRestingPandaNames() {
+      return PANDA_ROSTER
+        .filter((p) => state.restingPandas.has(p.id))
+        .map((p) => p.name);
+    }
+
+    function updateLineupUI() {
+      const buildBadges = (darkTheme) =>
+        PANDA_ROSTER.map((p) => {
+          const resting = state.restingPandas.has(p.id);
+          if (darkTheme) {
+            return `<span class="px-2 py-0.5 rounded-full font-semibold border ${
+              resting
+                ? 'bg-slate-800 text-slate-400 border-slate-700'
+                : 'bg-emerald-500/25 text-emerald-200 border-emerald-400/40'
+            }">${resting ? '💤' : '🟢'} ${p.name}${resting ? ' (휴식)' : ''}</span>`;
+          }
+          return `<span class="px-2 py-0.5 rounded-full font-bold border ${
+            resting
+              ? 'bg-slate-100 text-slate-500 border-slate-300'
+              : 'bg-emerald-100 text-emerald-800 border-emerald-300'
+          }">${resting ? '💤' : '🟢'} ${p.name}${resting ? ' (내실 휴식)' : ''}</span>`;
+        }).join('');
+
+      const startList = document.getElementById('start-lineup-list');
+      const hudList = document.getElementById('hud-lineup-list');
+      if (startList) startList.innerHTML = buildBadges(false);
+      if (hudList) hudList.innerHTML = buildBadges(true);
+    }
+
+    // ---------------------------------------------------------------------------
+    // 6. Animations (Pandas & Visitors)
+    // ---------------------------------------------------------------------------
+    function updatePandas(dt, elapsed) {
+      pandas.forEach((p) => {
+        if (!p.isActive || !p.mesh || !p.mesh.visible) return;
+
+        p.poseTimer += dt;
+        const currentPose = p.poses[p.poseIdx];
+        if (p.poseTimer >= currentPose.duration) {
+          p.poseTimer = 0;
+          p.poseIdx = (p.poseIdx + 1) % p.poses.length;
+        }
+
+        const poseLabel = p.poses[p.poseIdx].label;
+        const ud = p.mesh.userData;
+        if (!ud) return;
+
+        // Reset rotations smoothly
+        p.mesh.rotation.z = THREE.MathUtils.lerp(p.mesh.rotation.z, 0, dt * 4);
+        if (ud.headGroup) {
+          ud.headGroup.rotation.x = THREE.MathUtils.lerp(ud.headGroup.rotation.x, 0, dt * 4);
+          ud.headGroup.rotation.z = THREE.MathUtils.lerp(ud.headGroup.rotation.z, 0, dt * 4);
+        }
+        if (ud.armL) {
+          ud.armL.rotation.x = THREE.MathUtils.lerp(ud.armL.rotation.x, 0, dt * 4);
+          ud.armL.rotation.z = THREE.MathUtils.lerp(ud.armL.rotation.z, 0.35, dt * 4);
+        }
+        if (ud.armR) {
+          ud.armR.rotation.x = THREE.MathUtils.lerp(ud.armR.rotation.x, 0, dt * 4);
+          ud.armR.rotation.z = THREE.MathUtils.lerp(ud.armR.rotation.z, -0.35, dt * 4);
+        }
+        if (ud.bambooProp) {
+          ud.bambooProp.visible = poseLabel.includes('대나무');
+        }
+
+        // Character-specific animations
+        if (p.id === 'aibao') {
+          if (poseLabel === '대나무 먹방') {
+            ud.headGroup.rotation.x = Math.sin(elapsed * 7) * 0.14;
+            ud.armR.rotation.x = 0.9 + Math.sin(elapsed * 7) * 0.2;
+          } else if (poseLabel === '손 흔들기') {
+            ud.armR.rotation.z = -2.2 + Math.sin(elapsed * 8) * 0.4;
+          }
+        } else if (p.id === 'ruibao' || p.id === 'huibao') {
+          if (poseLabel === '아기 판다 뒹굴기') {
+            p.mesh.rotation.z = Math.sin(elapsed * 3.2) * 0.95;
+            ud.armL.rotation.x = Math.sin(elapsed * 6) * 0.5;
+            ud.armR.rotation.x = -Math.sin(elapsed * 6) * 0.5;
+          } else if (poseLabel === '장난치기') {
+            p.mesh.position.y = p.basePos.y + Math.abs(Math.sin(elapsed * 5)) * 0.25;
+            ud.armL.rotation.z = 1.4;
+            ud.armR.rotation.z = -1.4;
+          } else {
+            p.mesh.position.y = THREE.MathUtils.lerp(p.mesh.position.y, p.basePos.y, dt * 4);
+          }
+        } else if (p.id === 'lebao') {
+          if (poseLabel === '나무 오르기') {
+            p.mesh.position.lerp(new THREE.Vector3(-10.1, 1.85 + Math.sin(elapsed * 2) * 0.25, -25.0), dt * 2.5);
+            ud.armL.rotation.x = 1.1;
+            ud.armR.rotation.x = 1.1;
+          } else if (poseLabel === '어슬렁거리기') {
+            p.mesh.position.lerp(new THREE.Vector3(-8.8, 0, -25.0 + Math.sin(elapsed * 0.9) * 3.2), dt * 2.5);
+            p.mesh.rotation.y = Math.PI / 2 + Math.cos(elapsed * 0.9) * 0.4;
+          } else if (poseLabel === '바위 위 낮잠') {
+            p.mesh.position.lerp(new THREE.Vector3(-9.0, 1.05, -31.5), dt * 2.5);
+            p.mesh.rotation.z = THREE.MathUtils.lerp(p.mesh.rotation.z, Math.PI / 2.2, dt * 3);
+          } else {
+            p.mesh.position.lerp(new THREE.Vector3(-8.8, 0, -25.0), dt * 2.5);
+            ud.headGroup.rotation.x = Math.sin(elapsed * 7) * 0.14;
+          }
+        } else if (p.id === 'fubao') {
+          if (poseLabel === '통나무 위 포즈') {
+            p.mesh.position.lerp(new THREE.Vector3(-8.6, 0.78, -18.2), dt * 2.5);
+            p.mesh.rotation.y = Math.PI / 2 + Math.sin(elapsed * 1.4) * 0.2;
+          } else if (poseLabel === '대나무 먹방') {
+            p.mesh.position.lerp(new THREE.Vector3(-8.8, 0, -16.2), dt * 2.5);
+            ud.headGroup.rotation.x = Math.sin(elapsed * 7.5) * 0.15;
+            ud.armR.rotation.x = 0.9 + Math.sin(elapsed * 7.5) * 0.25;
+          } else if (poseLabel === '뒹굴기') {
+            p.mesh.position.lerp(new THREE.Vector3(-9.2 + Math.sin(elapsed * 1.5) * 0.4, 0.15, -19.8), dt * 2.5);
+            p.mesh.rotation.z = Math.sin(elapsed * 3.0) * 0.95;
+          } else {
+            p.mesh.position.lerp(new THREE.Vector3(-8.2, 0, -18.0), dt * 2.5);
+            ud.headGroup.rotation.z = Math.sin(elapsed * 2.5) * 0.18;
+            ud.armR.rotation.z = -1.8 + Math.sin(elapsed * 5) * 0.25;
+          }
+        } else if (p.id === 'shubao') {
+          if (poseLabel === '워토우 먹기') {
+            p.mesh.position.lerp(new THREE.Vector3(-10.5, 0, -35.2), dt * 2.5);
+            ud.headGroup.rotation.x = Math.sin(elapsed * 8) * 0.14;
+            ud.armL.rotation.x = 0.9 + Math.sin(elapsed * 8) * 0.2;
+            ud.armR.rotation.x = 0.9 + Math.sin(elapsed * 8) * 0.2;
+          } else if (poseLabel === '공놀이/장난치기') {
+            p.mesh.position.lerp(new THREE.Vector3(-10.8, 0, -34.6 + Math.sin(elapsed * 2.4) * 0.4), dt * 3);
+            ud.armL.rotation.x = 0.7 + Math.sin(elapsed * 7) * 0.45;
+            ud.armR.rotation.x = 0.7 - Math.sin(elapsed * 7) * 0.45;
+          } else if (poseLabel === '나무 그늘 낮잠') {
+            p.mesh.position.lerp(new THREE.Vector3(-12.2, 0.1, -36.5), dt * 2.2);
+            p.mesh.rotation.z = THREE.MathUtils.lerp(p.mesh.rotation.z, Math.PI / 2.2, dt * 3);
+          } else {
+            p.mesh.position.lerp(new THREE.Vector3(-10.2, 0, -34.8), dt * 2.5);
+            ud.armR.rotation.z = -2.2 + Math.sin(elapsed * 8) * 0.45;
+          }
+        } else if (p.id === 'lessy') {
+          if (ud.tailGroup) ud.tailGroup.rotation.y = Math.sin(elapsed * 4) * 0.35;
+          if (poseLabel === '두 발로 서기') {
+            p.mesh.position.lerp(new THREE.Vector3(-8.2, 2.05, -53.0), dt * 3);
+            p.mesh.rotation.x = THREE.MathUtils.lerp(p.mesh.rotation.x, -0.55, dt * 4);
+            ud.armL.rotation.z = 1.6;
+            ud.armR.rotation.z = -1.6;
+          } else if (poseLabel === '다리 건너기') {
+            p.mesh.rotation.x = THREE.MathUtils.lerp(p.mesh.rotation.x, 0, dt * 4);
+            p.mesh.position.lerp(new THREE.Vector3(-8.2, 1.85, -53.0 + Math.sin(elapsed * 1.1) * 3.0), dt * 3);
+          } else {
+            p.mesh.rotation.x = THREE.MathUtils.lerp(p.mesh.rotation.x, 0, dt * 4);
+            p.mesh.position.lerp(new THREE.Vector3(-8.2, 1.85, -53.0), dt * 3);
+            ud.headGroup.rotation.z = Math.sin(elapsed * 3) * 0.2;
+          }
+        }
+      });
+
+      // Subtle visitor idle bobbing
+      visitors.forEach((v) => {
+        v.position.y = Math.sin(elapsed * 2 + v.userData.phase) * 0.03;
+      });
+    }
+
+    // ---------------------------------------------------------------------------
+    // 7. Camera Mode, Photo Capture & Auto-Grading
+    // ---------------------------------------------------------------------------
+    function setCameraMode(active) {
+      state.cameraMode = active;
+      const vf = document.getElementById('viewfinder');
+      const zoomCtrl = document.getElementById('zoom-controls');
+      const camLabel = document.getElementById('btn-camera-label');
+
+      if (vf) vf.classList.toggle('active', active);
+      if (zoomCtrl) zoomCtrl.classList.toggle('hidden', !active);
+      if (camLabel) camLabel.textContent = active ? '카메라 끄기 (C)' : '카메라 (C)';
+
+      if (!active) {
+        setZoom(1.0);
+      }
+    }
+
+    function setZoom(val) {
+      state.zoom = Math.max(1.0, Math.min(3.0, Math.round(val * 10) / 10));
+      const slider = document.getElementById('zoom-slider');
+      const label = document.getElementById('vf-zoom-label');
+      if (slider) slider.value = state.zoom;
+      if (label) label.textContent = state.zoom.toFixed(1) + 'x';
+      if (camera) {
+        camera.fov = 62 / state.zoom;
+        camera.updateProjectionMatrix();
+      }
+    }
+
+    function evaluateTargetInView() {
+      if (!camera) return null;
+      let best = null;
+
+      pandas.forEach((p) => {
+        if (!p.isActive || !p.mesh || !p.mesh.visible) return;
+        const targetPos = p.mesh.position.clone().add(new THREE.Vector3(0, 0.9, 0));
+        const dist = camera.position.distanceTo(targetPos);
+        if (dist > 26) return;
+
+        const projected = targetPos.clone().project(camera);
+        if (projected.z > 1) return; // Behind camera
+
+        const centerDist = Math.hypot(projected.x, projected.y);
+        if (centerDist < 0.85) {
+          if (!best || centerDist < best.centerDist) {
+            best = { panda: p, dist, centerDist };
+          }
+        }
+      });
+      return best;
+    }
+
+    function isOccludedByVisitor(targetPos) {
+      if (!camera) return false;
+      const rayDir = targetPos.clone().sub(camera.position).normalize();
+      const targetDist = camera.position.distanceTo(targetPos);
+      for (let i = 0; i < visitors.length; i++) {
+        const vPos = visitors[i].position.clone().add(new THREE.Vector3(0, 1.3, 0));
+        const vDist = camera.position.distanceTo(vPos);
+        if (vDist < targetDist - 0.5 && vDist < 3.5) {
+          const toVisitor = vPos.sub(camera.position).normalize();
+          if (rayDir.dot(toVisitor) > 0.96) return true;
+        }
+      }
+      return false;
+    }
+
+    function takePhoto() {
+      if (!state.started || state.albumOpen) return;
+      if (state.photos.length >= MAX_PHOTOS) {
+        showCastToast('📷 메모리 카드가 가득 찼습니다! 앨범에서 사진을 확인해 주세요.');
+        return;
+      }
+
+      sound.playShutter();
+
+      // Shutter flash visual
+      const flashEl = document.getElementById('shutter-flash');
+      if (flashEl) {
+        flashEl.classList.add('flash');
+        setTimeout(() => flashEl.classList.remove('flash'), 90);
+      }
+
+      // Render fresh frame & capture dataURL
+      let dataUrl = '';
+      try {
+        if (renderer && scene && camera) {
+          renderer.render(scene, camera);
+          dataUrl = renderer.domElement.toDataURL('image/png');
+        }
+      } catch (e) {
+        console.warn('Snapshot capture warning:', e);
+      }
+
+      const evalResult = evaluateTargetInView();
+      let score = 20;
+      let grade = 'C';
+      let title = '판다월드 풍경';
+      let desc = '판다가 프레임 중앙에 들어오도록 가까이 찍어보세요!';
+      let pandaId = null;
+      const zoneName = ZONES[state.currentZoneIdx].name;
+
+      if (evalResult) {
+        const { panda, dist, centerDist } = evalResult;
+        pandaId = panda.id;
+        state.discoveredPandas.add(panda.id);
+        const pose = panda.poses[panda.poseIdx];
+        title = `${panda.name} · ${pose.label}`;
+
+        const centerScore = Math.max(0, 42 * (1 - centerDist / 0.85));
+        const effectiveDist = dist / state.zoom;
+        const distScore = effectiveDist < 8 ? 28 : Math.max(8, 28 - (effectiveDist - 8) * 1.8);
+        let rawScore = Math.round(centerScore + distScore + pose.bonus);
+
+        const occluded = isOccludedByVisitor(panda.mesh.position.clone().add(new THREE.Vector3(0, 1.0, 0)));
+        if (occluded) {
+          rawScore = Math.max(25, rawScore - 22);
+          desc = '앞 관람객에게 살짝 가려졌어요! 옆으로 이동해 찍어보세요.';
+        } else if (rawScore >= 85) {
+          desc = '완벽한 구도! 결정적 순간을 포착했습니다!';
+        } else if (rawScore >= 68) {
+          desc = '아주 귀여운 순간이 잘 담겼어요!';
+        } else {
+          desc = '줌을 조금 더 당겨 중앙에 맞춰보세요!';
+        }
+
+        score = Math.min(100, Math.max(15, rawScore));
+        if (score >= 85) {
+          grade = 'S';
+          sound.playSRank();
+        } else if (score >= 68) {
+          grade = 'A';
+        } else if (score >= 48) {
+          grade = 'B';
+        } else {
+          grade = 'C';
+        }
+      }
+
+      const photoRecord = {
+        id: Date.now() + Math.random(),
+        dataUrl,
+        title,
+        desc,
+        score,
+        grade,
+        zone: zoneName,
+        pandaId
+      };
+      state.photos.push(photoRecord);
+      state.totalScore += score;
+      updateHUD();
+      showPhotoFeedback(photoRecord);
+    }
+
+    function showPhotoFeedback(photo) {
+      const box = document.getElementById('photo-feedback');
+      if (!box) return;
+      document.getElementById('fb-thumb').src = photo.dataUrl;
+      const gradeEl = document.getElementById('fb-grade');
+      gradeEl.textContent = photo.grade;
+      gradeEl.className = 'px-2 py-0.5 rounded-md text-xs font-black ' + (
+        photo.grade === 'S' ? 'bg-amber-400 text-slate-900' :
+        photo.grade === 'A' ? 'bg-emerald-400 text-slate-900' :
+        photo.grade === 'B' ? 'bg-sky-400 text-white' : 'bg-slate-300 text-slate-800'
+      );
+      document.getElementById('fb-title').textContent = photo.title;
+      document.getElementById('fb-desc').textContent = photo.desc;
+      document.getElementById('fb-score').textContent = `+${photo.score}점`;
+
+      box.classList.remove('opacity-0', 'translate-y-4');
+      box.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(state.feedbackTimeout);
+      state.feedbackTimeout = setTimeout(() => {
+        box.classList.remove('opacity-100', 'translate-y-0');
+        box.classList.add('opacity-0', 'translate-y-4');
+      }, 3000);
+    }
+
+    // ---------------------------------------------------------------------------
+    // 8. HUD, Minimap, Cast Announcements & Photo Album
+    // ---------------------------------------------------------------------------
+    function showCastToast(message) {
+      sound.playCastChime();
+      const container = document.getElementById('cast-toast-container');
+      if (!container) return;
+      container.innerHTML = '';
+      const el = document.createElement('div');
+      el.className = 'cast-toast-anim bg-slate-900/90 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-2xl border border-emerald-400/50 shadow-2xl backdrop-blur-md text-center';
+      el.textContent = message;
+      container.appendChild(el);
+    }
+
+    function updateHUD() {
+      const zone = ZONES[state.currentZoneIdx];
+      document.getElementById('hud-zone-badge').textContent = zone.badge;
+      document.getElementById('hud-zone-badge').style.backgroundColor = zone.color;
+      document.getElementById('hud-zone-name').textContent = zone.name;
+
+      const secs = Math.max(0, Math.ceil(state.zoneTimers[state.currentZoneIdx]));
+      const mm = String(Math.floor(secs / 60)).padStart(2, '0');
+      const ss = String(secs % 60).padStart(2, '0');
+      const timerEl = document.getElementById('hud-timer');
+      timerEl.textContent = `${mm}:${ss}`;
+      timerEl.className = 'font-mono font-bold ' + (secs <= 15 ? 'text-rose-400 animate-pulse' : 'text-amber-300');
+
+      document.getElementById('hud-photo-count').textContent = `${state.photos.length}/${MAX_PHOTOS}`;
+      document.getElementById('hud-score').textContent = state.totalScore;
+    }
+
+    function updateMinimap() {
+      const canvas = document.getElementById('minimap-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, w, h);
+
+      const toMX = (x) => ((x + 18) / 23) * w;
+      const toMY = (z) => ((z + 68) / 80) * h;
+
+      // Zone bands
+      const drawBand = (zMin, zMax, color) => {
+        ctx.fillStyle = color;
+        ctx.fillRect(0, toMY(zMin), w, toMY(zMax) - toMY(zMin));
+      };
+      drawBand(-12, 12, 'rgba(16, 185, 129, 0.22)');
+      drawBand(-40, -12, 'rgba(14, 165, 233, 0.22)');
+      drawBand(-66, -40, 'rgba(249, 115, 22, 0.22)');
+
+      // Walkway strip
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+      ctx.fillRect(toMX(-4), 0, toMX(4) - toMX(-4), h);
+
+      // Active Pandas
+      pandas.forEach((p) => {
+        if (!p.isActive || !p.mesh || !p.mesh.visible) return;
+        const px = toMX(p.mesh.position.x);
+        const py = toMY(p.mesh.position.z);
+        ctx.fillStyle = p.id === 'lessy' ? '#fb923c' : '#ffffff';
+        ctx.beginPath();
+        ctx.arc(px, py, 3.8, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Player position & look direction
+      const plX = toMX(state.playerPos.x);
+      const plY = toMY(state.playerPos.z);
+      ctx.strokeStyle = 'rgba(74, 222, 128, 0.7)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(plX, plY);
+      ctx.lineTo(plX - Math.sin(state.yaw) * 14, plY - Math.cos(state.yaw) * 14);
+      ctx.stroke();
+
+      ctx.fillStyle = '#4ade80';
+      ctx.beginPath();
+      ctx.arc(plX, plY, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function openAlbum() {
+      state.albumOpen = true;
+      setCameraMode(false);
+      document.getElementById('album-modal').classList.remove('hidden');
+
+      // Total score & rank
+      document.getElementById('album-total-score').textContent = `${state.totalScore}점`;
+      const overallGrade =
+        state.totalScore >= 550 ? 'S' :
+        state.totalScore >= 320 ? 'A' :
+        state.totalScore >= 140 ? 'B' : 'C';
+      document.getElementById('album-overall-grade').textContent = overallGrade;
+
+      // Panda checklist (Active vs Resting)
+      const checklistEl = document.getElementById('album-checklist');
+      checklistEl.innerHTML = PANDA_ROSTER.map((p) => {
+        if (state.restingPandas.has(p.id)) {
+          return `<span class="px-2.5 py-1 rounded-full text-xs font-bold border bg-amber-50 text-amber-700 border-amber-200">💤 ${p.name} (휴식 중)</span>`;
+        }
+        const found = state.discoveredPandas.has(p.id);
+        return `<span class="px-2.5 py-1 rounded-full text-xs font-bold border ${
+          found ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-slate-100 text-slate-400 border-slate-200'
+        }">${found ? '✅' : '⬜'} ${p.name}</span>`;
+      }).join('');
+
+      // Zone summary
+      const zoneBestsEl = document.getElementById('album-zone-bests');
+      zoneBestsEl.textContent = `촬영 사진: ${state.photos.length}장`;
+
+      // Polaroid Grid
+      const gridEl = document.getElementById('album-grid');
+      if (state.photos.length === 0) {
+        gridEl.innerHTML = `
+          <div class="col-span-full text-center py-12 text-slate-500">
+            <div class="text-4xl mb-2">📷</div>
+            <p class="font-bold">아직 촬영한 사진이 없습니다.</p>
+            <p class="text-xs mt-1">계속 관람하기를 눌러 판다들의 귀여운 순간을 찍어보세요!</p>
+          </div>
+        `;
+      } else {
+        const sorted = [...state.photos].sort((a, b) => b.score - a.score);
+        gridEl.innerHTML = sorted.map((photo, idx) => `
+          <div class="polaroid flex flex-col">
+            <div class="relative rounded-lg overflow-hidden bg-slate-200 aspect-[4/3]">
+              <img src="${photo.dataUrl}" alt="${photo.title}" class="w-full h-full object-cover" />
+              <span class="absolute top-2 left-2 px-2 py-0.5 rounded-md text-xs font-black shadow ${
+                photo.grade === 'S' ? 'bg-amber-400 text-slate-900' :
+                photo.grade === 'A' ? 'bg-emerald-400 text-slate-900' :
+                photo.grade === 'B' ? 'bg-sky-400 text-white' : 'bg-slate-700 text-white'
+              }">${photo.grade} · ${photo.score}점</span>
+              ${idx === 0 ? '<span class="absolute top-2 right-2 px-2 py-0.5 rounded-md text-[10px] font-black bg-rose-500 text-white shadow">👑 BEST</span>' : ''}
+            </div>
+            <div class="mt-2.5 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="font-bold text-sm text-slate-900 truncate">${photo.title}</div>
+                <div class="text-[11px] text-slate-500 truncate">${photo.zone}</div>
+              </div>
+              <button type="button" data-photo-id="${photo.id}" class="btn-save-photo game-btn shrink-0 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow">
+                PNG 저장
+              </button>
+            </div>
+          </div>
+        `).join('');
+
+        // Bind individual PNG save buttons
+        gridEl.querySelectorAll('.btn-save-photo').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = Number(btn.getAttribute('data-photo-id'));
+            const target = state.photos.find((p) => p.id === id);
+            if (target) downloadPhotoPNG(target);
+          });
+        });
+      }
+    }
+
+    function downloadPhotoPNG(photo) {
+      if (!photo || !photo.dataUrl) return;
+      try {
+        const link = document.createElement('a');
+        link.href = photo.dataUrl;
+        const safeName = photo.title.replace(/[^가-힣a-zA-Z0-9]/g, '_');
+        link.download = `에버랜드_판다월드_${safeName}_${photo.score}점.png`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      } catch (e) {
+        console.warn('PNG download error:', e);
+      }
+    }
+
+    function restartGame() {
+      state.albumOpen = false;
+      state.currentZoneIdx = 0;
+      state.zoneTimers = [90, 90, 90];
+      state.zoneWarned = [false, false, false];
+      state.photos = [];
+      state.discoveredPandas.clear();
+      state.totalScore = 0;
+      state.lastCastToastTime = 0;
+      state.playerPos = { x: 0.8, y: 1.65, z: 8.5 };
+      state.yaw = 0.45;
+      state.pitch = -0.05;
+
+      rollRestingPandas();
+      setCameraMode(false);
+      document.getElementById('album-modal').classList.add('hidden');
+      updateHUD();
+
+      const restingNames = getRestingPandaNames().join(', ');
+      showCastToast(`🐼 관람을 다시 시작합니다! 오늘은 ${restingNames}가 내실에서 휴식 중입니다.`);
+    }
+
+    // ---------------------------------------------------------------------------
+    // 9. Controls (PC Keyboard/Mouse, Mobile Joystick/Touch, Gamepad API)
+    // ---------------------------------------------------------------------------
+    function bindUIAndControls() {
+      // 1. Start Button
+      const btnStart = document.getElementById('btn-start');
+      if (btnStart) {
+        btnStart.addEventListener('click', () => {
+          sound.init();
+          state.started = true;
+          document.getElementById('start-screen').classList.add('hidden');
+          document.getElementById('hud').classList.remove('hidden');
+          updateHUD();
+          const restingNames = getRestingPandaNames().join(', ');
+          showCastToast(`🐼 판다월드 입장! 오늘은 ${restingNames}가 내실에서 휴식 중입니다.`);
+        });
+      }
+
+      // 2. Mute Button
+      const btnMute = document.getElementById('btn-mute');
+      if (btnMute) {
+        btnMute.addEventListener('click', () => {
+          sound.init();
+          const muted = sound.toggleMute();
+          btnMute.textContent = muted ? '🔇 사운드 OFF' : '🔊 사운드 ON';
+        });
+      }
+
+      // 3. Lineup Panel Toggle
+      const btnLineup = document.getElementById('btn-lineup-toggle');
+      if (btnLineup) {
+        btnLineup.addEventListener('click', () => {
+          document.getElementById('lineup-panel').classList.toggle('hidden');
+        });
+      }
+
+      // 4. Album Open / Continue / Best Download / Restart
+      document.getElementById('btn-album-open').addEventListener('click', openAlbum);
+      document.getElementById('btn-album-continue').addEventListener('click', () => {
+        state.albumOpen = false;
+        document.getElementById('album-modal').classList.add('hidden');
+        if (state.playerPos.z <= EXIT_Z) {
+          state.playerPos.z = -62.5;
+        }
+      });
+      document.getElementById('btn-download-best').addEventListener('click', () => {
+        if (state.photos.length === 0) return;
+        const best = [...state.photos].sort((a, b) => b.score - a.score)[0];
+        downloadPhotoPNG(best);
+      });
+      document.getElementById('btn-restart').addEventListener('click', restartGame);
+
+      // 5. Camera Toggle, Shutter & Zoom
+      document.getElementById('btn-camera-toggle').addEventListener('click', () => {
+        setCameraMode(!state.cameraMode);
+      });
+      document.getElementById('btn-shutter').addEventListener('click', takePhoto);
+      document.getElementById('btn-zoom-in').addEventListener('click', () => setZoom(state.zoom + 0.3));
+      document.getElementById('btn-zoom-out').addEventListener('click', () => setZoom(state.zoom - 0.3));
+      document.getElementById('zoom-slider').addEventListener('input', (e) => {
+        setZoom(parseFloat(e.target.value));
+      });
+
+      // 6. Keyboard Controls
+      window.addEventListener('keydown', (e) => {
+        if (!state.started || state.albumOpen) return;
+        const code = e.code;
+        state.keys[code] = true;
+        if (code === 'KeyC') setCameraMode(!state.cameraMode);
+        if (code === 'Space') {
+          e.preventDefault();
+          takePhoto();
+        }
+        if (code === 'KeyE' && state.cameraMode) setZoom(state.zoom + 0.2);
+        if (code === 'KeyQ' && state.cameraMode) setZoom(state.zoom - 0.2);
+      });
+
+      window.addEventListener('keyup', (e) => {
+        state.keys[e.code] = false;
+      });
+
+      // 7. Mouse Drag Look & Wheel Zoom (No Pointer Lock required)
+      const container = document.getElementById('game-container');
+      container.addEventListener('mousedown', (e) => {
+        if (!state.started || state.albumOpen) return;
+        if (e.button === 2) {
+          setCameraMode(!state.cameraMode);
+          return;
+        }
+        state.isDragging = true;
+        state.lastPointer = { x: e.clientX, y: e.clientY };
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (!state.isDragging || !state.started || state.albumOpen) return;
+        const dx = e.clientX - state.lastPointer.x;
+        const dy = e.clientY - state.lastPointer.y;
+        state.lastPointer = { x: e.clientX, y: e.clientY };
+        const sens = 0.004 / state.zoom;
+        state.yaw -= dx * sens;
+        state.pitch = Math.max(-0.55, Math.min(0.65, state.pitch - dy * sens));
+      });
+      window.addEventListener('mouseup', () => {
+        state.isDragging = false;
+      });
+      container.addEventListener('contextmenu', (e) => e.preventDefault());
+      window.addEventListener('wheel', (e) => {
+        if (!state.started || state.albumOpen || !state.cameraMode) return;
+        setZoom(state.zoom + (e.deltaY < 0 ? 0.2 : -0.2));
+      }, { passive: true });
+
+      // 8. Touch Drag Look on Canvas
+      container.addEventListener('touchstart', (e) => {
+        if (!state.started || state.albumOpen) return;
+        if (state.dragTouchId === null && e.changedTouches.length > 0) {
+          const t = e.changedTouches[0];
+          state.dragTouchId = t.identifier;
+          state.lastPointer = { x: t.clientX, y: t.clientY };
+        }
+      }, { passive: true });
+
+      container.addEventListener('touchmove', (e) => {
+        if (!state.started || state.albumOpen || state.dragTouchId === null) return;
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          const t = e.changedTouches[i];
+          if (t.identifier === state.dragTouchId) {
+            const dx = t.clientX - state.lastPointer.x;
+            const dy = t.clientY - state.lastPointer.y;
+            state.lastPointer = { x: t.clientX, y: t.clientY };
+            const sens = 0.005 / state.zoom;
+            state.yaw -= dx * sens;
+            state.pitch = Math.max(-0.55, Math.min(0.65, state.pitch - dy * sens));
+          }
+        }
+      }, { passive: true });
+
+      container.addEventListener('touchend', (e) => {
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          if (e.changedTouches[i].identifier === state.dragTouchId) {
+            state.dragTouchId = null;
+          }
+        }
+      }, { passive: true });
+
+      // 9. Virtual Joystick (Mobile & Touch)
+      const joyZone = document.getElementById('mobile-controls');
+      const joyKnob = document.getElementById('joystick-knob');
+      let joyTouchId = null;
+
+      const updateJoystick = (clientX, clientY) => {
+        const rect = joyZone.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const maxR = rect.width / 2 - 20;
+        let dx = clientX - cx;
+        let dy = clientY - cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist > maxR) {
+          dx = (dx / dist) * maxR;
+          dy = (dy / dist) * maxR;
+        }
+        joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+        state.joyVec.x = dx / maxR;
+        state.joyVec.y = dy / maxR;
+      };
+
+      const resetJoystick = () => {
+        joyTouchId = null;
+        joyKnob.style.transform = 'translate(0px, 0px)';
+        state.joyVec.x = 0;
+        state.joyVec.y = 0;
+      };
+
+      joyZone.addEventListener('touchstart', (e) => {
+        e.stopPropagation();
+        if (e.changedTouches.length > 0) {
+          const t = e.changedTouches[0];
+          joyTouchId = t.identifier;
+          updateJoystick(t.clientX, t.clientY);
+        }
+      }, { passive: true });
+
+      joyZone.addEventListener('touchmove', (e) => {
+        e.stopPropagation();
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          if (e.changedTouches[i].identifier === joyTouchId) {
+            updateJoystick(e.changedTouches[i].clientX, e.changedTouches[i].clientY);
+          }
+        }
+      }, { passive: true });
+
+      joyZone.addEventListener('touchend', (e) => {
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          if (e.changedTouches[i].identifier === joyTouchId) resetJoystick();
+        }
+      }, { passive: true });
+
+      // 10. Gamepad API
+      window.addEventListener('gamepadconnected', () => {
+        state.gamepadConnected = true;
+        document.getElementById('gamepad-badge').classList.remove('hidden');
+      });
+      window.addEventListener('gamepaddisconnected', () => {
+        state.gamepadConnected = false;
+        document.getElementById('gamepad-badge').classList.add('hidden');
+      });
+
+      // 11. Resize Handler
+      window.addEventListener('resize', () => {
+        if (!camera || !renderer) return;
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+    }
+
+    function pollGamepad(dt) {
+      try {
+        if (!navigator.getGamepads) return;
+        const pads = navigator.getGamepads();
+        const pad = pads && pads[0];
+        if (!pad) return;
+
+        const deadzone = 0.18;
+        const lx = Math.abs(pad.axes[0]) > deadzone ? pad.axes[0] : 0;
+        const ly = Math.abs(pad.axes[1]) > deadzone ? pad.axes[1] : 0;
+        const rx = Math.abs(pad.axes[2]) > deadzone ? pad.axes[2] : 0;
+        const ry = Math.abs(pad.axes[3]) > deadzone ? pad.axes[3] : 0;
+
+        if (lx !== 0 || ly !== 0) {
+          const speed = 5.2 * dt;
+          const forwardX = -Math.sin(state.yaw);
+          const forwardZ = -Math.cos(state.yaw);
+          const rightX = Math.cos(state.yaw);
+          const rightZ = -Math.sin(state.yaw);
+          state.playerPos.x += (forwardX * -ly + rightX * lx) * speed;
+          state.playerPos.z += (forwardZ * -ly + rightZ * lx) * speed;
+        }
+        if (rx !== 0 || ry !== 0) {
+          state.yaw -= rx * 2.1 * dt / state.zoom;
+          state.pitch = Math.max(-0.55, Math.min(0.65, state.pitch - ry * 1.6 * dt / state.zoom));
+        }
+
+        const pressed = (idx) => pad.buttons[idx] && pad.buttons[idx].pressed;
+        const justPressed = (idx) => pressed(idx) && !state.prevGamepadButtons[idx];
+
+        if (justPressed(0) || justPressed(7)) takePhoto(); // A or RT
+        if (justPressed(2) || justPressed(6)) setCameraMode(!state.cameraMode); // X or LT
+        if (pressed(5) && state.cameraMode) setZoom(state.zoom + 1.5 * dt); // RB
+        if (pressed(4) && state.cameraMode) setZoom(state.zoom - 1.5 * dt); // LB
+
+        state.prevGamepadButtons = pad.buttons.map((b) => b.pressed);
+      } catch (e) {}
+    }
+
+    // ---------------------------------------------------------------------------
+    // 10. Main Game Loop
+    // ---------------------------------------------------------------------------
+    function updatePlayer(dt) {
+      // Arrow keys for look
+      const lookSpeed = 1.8 * dt / state.zoom;
+      if (state.keys['ArrowLeft']) state.yaw += lookSpeed;
+      if (state.keys['ArrowRight']) state.yaw -= lookSpeed;
+      if (state.keys['ArrowUp']) state.pitch = Math.min(0.65, state.pitch + lookSpeed * 0.7);
+      if (state.keys['ArrowDown']) state.pitch = Math.max(-0.55, state.pitch - lookSpeed * 0.7);
+
+      // WASD + Joystick movement
+      let moveF = 0;
+      let moveR = 0;
+      if (state.keys['KeyW']) moveF += 1;
+      if (state.keys['KeyS']) moveF -= 1;
+      if (state.keys['KeyD']) moveR += 1;
+      if (state.keys['KeyA']) moveR -= 1;
+
+      moveF -= state.joyVec.y;
+      moveR += state.joyVec.x;
+
+      if (moveF !== 0 || moveR !== 0) {
+        const len = Math.hypot(moveF, moveR);
+        if (len > 1) { moveF /= len; moveR /= len; }
+        const speed = 5.4 * dt;
+        const forwardX = -Math.sin(state.yaw);
+        const forwardZ = -Math.cos(state.yaw);
+        const rightX = Math.cos(state.yaw);
+        const rightZ = -Math.sin(state.yaw);
+        state.playerPos.x += (forwardX * moveF + rightX * moveR) * speed;
+        state.playerPos.z += (forwardZ * moveF + rightZ * moveR) * speed;
+      }
+
+      pollGamepad(dt);
+
+      // Clamp to walkway bounds
+      state.playerPos.x = Math.max(-2.9, Math.min(2.9, state.playerPos.x));
+      state.playerPos.z = Math.max(-67.0, Math.min(10.5, state.playerPos.z));
+
+      if (camera) {
+        camera.position.set(state.playerPos.x, state.playerPos.y, state.playerPos.z);
+        camera.rotation.y = state.yaw;
+        camera.rotation.x = state.pitch;
+      }
+
+      // Detect Zone Transitions
+      let newZone = 0;
+      if (state.playerPos.z < -40) newZone = 2;
+      else if (state.playerPos.z < -12) newZone = 1;
+      if (newZone !== state.currentZoneIdx) {
+        state.currentZoneIdx = newZone;
+        showCastToast(`🌿 ${ZONES[newZone].name}에 도착했습니다! (${ZONES[newZone].badge})`);
+      }
+
+      // Zone Timer
+      if (state.zoneTimers[state.currentZoneIdx] > 0) {
+        state.zoneTimers[state.currentZoneIdx] -= dt;
+        if (state.zoneTimers[state.currentZoneIdx] <= 15 && !state.zoneWarned[state.currentZoneIdx]) {
+          state.zoneWarned[state.currentZoneIdx] = true;
+          showCastToast(`⏱️ ${ZONES[state.currentZoneIdx].name} 관람 시간이 15초 남았습니다! 다음 구역으로 이동을 준비해 주세요.`);
+        }
+      }
+
+      // Exit Gate Trigger
+      if (state.playerPos.z <= EXIT_Z && !state.albumOpen) {
+        openAlbum();
+      }
+
+      // Periodic Cast Announcements
+      state.lastCastToastTime += dt;
+      if (state.lastCastToastTime > 28) {
+        state.lastCastToastTime = 0;
+        const restingNames = getRestingPandaNames().join(', ');
+        const pool = [
+          ...CAST_ANNOUNCEMENTS,
+          `💤 캐스트 안내: 오늘은 ${restingNames}가 내실에서 휴식 중입니다.`
+        ];
+        showCastToast(pool[state.castMsgIdx % pool.length]);
+        state.castMsgIdx++;
+      }
+
+      // Viewfinder target hint
+      if (state.cameraMode) {
+        const hintEl = document.getElementById('vf-target-hint');
+        const target = evaluateTargetInView();
+        if (hintEl) {
+          hintEl.textContent = target
+            ? `🎯 ${target.panda.name} (${target.panda.poses[target.panda.poseIdx].label})`
+            : '피사체 탐색 중...';
+        }
+      }
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      try {
+        if (!webglReady || !clock) return;
+        const dt = Math.min(clock.getDelta(), 0.1);
+        const elapsed = clock.getElapsedTime();
+
+        updatePandas(dt, elapsed);
+
+        if (state.started && !state.albumOpen) {
+          updatePlayer(dt);
+          updateHUD();
+          updateMinimap();
+        } else if (!state.started && camera) {
+          // Gentle scenic camera pan on Start Screen
+          camera.position.set(1.2, 2.2, 6.5);
+          camera.lookAt(-8.5, 1.0, -1.5 + Math.sin(elapsed * 0.3) * 3.0);
+        }
+
+        if (renderer && scene && camera) {
+          renderer.render(scene, camera);
+        }
+      } catch (e) {
+        console.error('Loop error:', e);
+      }
+    }
+
+    // ---------------------------------------------------------------------------
+    // 11. Safe Bootstrap on DOMContentLoaded
+    // ---------------------------------------------------------------------------
+    document.addEventListener('DOMContentLoaded', () => {
+      // Bind UI buttons FIRST so clicks always work regardless of WebGL state
+      try {
+        bindUIAndControls();
+      } catch (e) {
+        console.error('UI bind error:', e);
+      }
+
+      // Initialize 3D scene & randomize resting pandas
+      try {
+        initThreeJS();
+      } catch (e) {
+        console.error('Three.js init error:', e);
+      }
+
+      try {
+        rollRestingPandas();
+        animate();
+      } catch (e) {
+        console.error('Game start error:', e);
+      }
+    });
+  </script>
 </body>
 </html>
