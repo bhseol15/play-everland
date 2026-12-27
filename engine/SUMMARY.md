@@ -1,5 +1,12 @@
 # Everland Engine — 변경 이력
 
+## 1.1.0 · 2026-12-27
+
+- 첫 게임 이전(`games/snack-global`)에 필요한 선택 기능 추가. 기존 사용법은 그대로.
+- `seat.onUse`: 지정하면 착석 중 사용 버튼이 기립 대신 이 함수를 호출한다. 기립은 Esc/`act('back')`.
+- `create({tapToUse:false})`: 1인칭에서 화면 탭이 상호작용을 실행하지 않는다.
+- `game.pause(true)` 중에도 화면은 계속 그린다(대화상자 뒤 배경 유지).
+
 ## 1.0.0 · 2026-12-27
 
 - 최초 독립 모듈과 `playground/` 추가. 지도 및 미니게임에 아직 적용하지 않음. 의존성: 로컬 Three.js r128(MIT), ES 모듈, Canvas, 선택적 WebGL/Gamepad API.

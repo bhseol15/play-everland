@@ -2,9 +2,11 @@
 
 - ID: `snack-global` · 실행 파일: `index.html` · 위치: 굿즈 샵 오른쪽
 - v2 · 2026-12-27 — 프레첼 모으기를 쿠키앤캔디 젤리 가게로 교체. 카드·모바일 모의 결제마다 `EVERLAND_RIDE`로 1시간 반영. 점수 대신 영수증을 표시합니다.
-- `EVERLAND_START`·`EVERLAND_TIME`으로 자체 조명을 동기화합니다. 상단 그만하기로 지도에 복귀합니다. Three.js r128 CDN이 필요합니다. WebGL 미지원 시 `../snack-lite.js`가 목적지 선택 방식의 2D 모드를 제공합니다.
+- `EVERLAND_START`·`EVERLAND_TIME`으로 자체 조명을 동기화합니다. 상단 그만하기로 지도에 복귀합니다. `engine/` 폴더가 필요합니다. WebGL 미지원 시 `../snack-lite.js`가 목적지 선택 방식의 2D 모드를 제공합니다.
 
 ## 수정 이력
+
+- v3 · 2026-12-27 — Everland Engine 1.1.0으로 이전. 렌더러·루프·입력·충돌·상호작용·착석·공원 시계를 엔진이 담당하고, 매장 모델·결제·시식은 게임 코드에 유지. Three.js CDN 대신 `engine/vendor`를 사용하며 ES 모듈이라 `file://` 실행은 지원하지 않는다. 걷기 3.5m/s(기존 5.2), Shift·달리기 버튼 6.2m/s, 게임패드 지원, `?flat=1`로 간편 2D 강제. 2D의 계산대 목적지를 충돌 영역 밖으로 조정.
 
 - v2.1 · 2026-12-27 — 시식 중 일어나기·Esc와 재착석 추가. 마지막 젤리를 먹으면 자동 기립한다. WebGL 진열대와 용기에서 9종의 모양과 색을 구분하고 벤치에서 다음 젤리를 확대한다. 종류별로 지오메트리와 재질을 재사용한다.
 
@@ -19,7 +21,7 @@
 
 ## 1. 개요
 - **게임명**: 에버랜드 쿠키앤캔디 젤리 가게 체험 (Everland Cookie & Candy · Weeny Beeny)
-- **구현 파일**: `index.html` (단일 HTML 파일, Three.js r128 + Web Audio API)
+- **구현 파일**: `index.html` (Everland Engine + Web Audio API)
 - **장르 / 컨셉**: 방문객 시점 1인칭 3D 셀프 픽(Pick & Mix) 리얼 시뮬레이션
 - **가격 정책**: 예산 무제한, 100g당 2,900원 기준 실시간 무게·금액 계산
 

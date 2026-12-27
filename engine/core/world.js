@@ -34,7 +34,8 @@ export class World {
     const n=distance(this.player,t);if(n<d && n<=(t.range??2) && t.enabled?.()!==false){best=t;d=n;}
   }return best;}
   interact(){
-    if(this.seat)return this.stand();
+    // A seat may take over the use button (eat, drink...). Standing stays on 'back'.
+    if(this.seat){if(!this.seat.seat.onUse)return this.stand();this.seat.seat.onUse(this);return true;}
     const t=this.nearby(); if(!t)return false;
     this.destination=null;
     if(t.seat){this.seat=t;this.beforeSeat={...this.player};Object.assign(this.player,{x:t.x,z:t.z,y:t.seat.height??.6,angle:t.seat.angle??0});}

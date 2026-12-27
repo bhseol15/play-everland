@@ -4,7 +4,7 @@ import {View} from './core/view.js';
 import {controls} from './core/controls.js';
 import {connectPark} from './core/park.js';
 export {THREE,World};
-export const version='1.0.0';
+export const version='1.1.0';
 
 // One instance per game. Game-specific models, rules and UI are supplied by the caller.
 export function create({canvas,id,stick,run,onBack,onMiss,onLoss,...options}){
@@ -22,13 +22,13 @@ export function create({canvas,id,stick,run,onBack,onMiss,onLoss,...options}){
   }
   const input=controls({canvas,stick,run,signal,action:act,look:(x,y)=>{if(!paused)view.look(x,y);},tap:(x,y)=>{
     if(paused||world.seat)return;
-    if(view.first){act();return;}
+    if(view.first){if(options.tapToUse!==false)act();return;}
     const q=view.ground(x,y);if(q && world.free(q)){world.destination=q;stuck=0;}
   }});
   function tick(now){
     const dt=last?Math.min(.1,(now-last)/1000):0;last=now;
     frame=requestAnimationFrame(tick);
-    if(paused)return;
+    if(paused){draw();return;} // keep the scene visible behind dialogs
     elapsed+=dt;frames++;if(!period)period=now;
     if(now-period>=1000){stats.fps=Math.round(frames*1000/(now-period));period=now;frames=0;view.sample(stats.fps);}
     const p=world.player,control=input.read(dt),angle=view.yaw,step=dt*(control.run?6.2:3.5);
@@ -41,6 +41,9 @@ export function create({canvas,id,stick,run,onBack,onMiss,onLoss,...options}){
     world.move(dx,dz);stats.moving=oldX!==p.x||oldZ!==p.z;
     if(world.destination){stuck=stats.moving?0:stuck+dt;if(stuck>.16)world.destination=null;}
     view.follow(p,world.seat);api.update?.(dt,elapsed);
+    draw();
+  }
+  function draw(){
     if(view.renderer)view.renderer.render(scene,view.camera);
     else if(api.drawFlat){view.ctx.setTransform(view.dpr,0,0,view.dpr,0,0);api.drawFlat(view.ctx,elapsed);}
   }

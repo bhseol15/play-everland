@@ -1,4 +1,4 @@
-# Everland Engine 1.0.0
+# Everland Engine 1.1.0
 
 기존 지도와 게임을 바꾸지 않고 새 게임부터 선택적으로 도입하는 브라우저용 ES 모듈. 복사할 때 `engine/` 전체를 같은 이름으로 유지한다. 빌드나 외부 CDN이 필요 없다. Three.js r128은 `vendor/`에 MIT 라이선스와 함께 포함했다(공식 npm three@0.128.0의 three.module.js를 esbuild로 압축).
 

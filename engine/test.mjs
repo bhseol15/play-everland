@@ -13,3 +13,6 @@ fake.setQuality('auto');fake.sample(16);fake.sample(16);assert.equal(fake.tier,1
 for(let i=0;i<8;i++)fake.sample(60);assert.equal(fake.tier,2);
 fake.setQuality('high');fake.sample(8);fake.sample(8);assert.equal(fake.tier,2);
 console.log('PASS 각 지점, 시계 경계, 자동 화질 하향·상향, 수동 화질');
+let used=0;const s=new World();s.add({id:'b',x:0,z:0,seat:{onUse:()=>used++,exits:[{x:1,z:0}]}});
+assert.ok(s.interact()&&s.seat);assert.ok(s.interact()&&s.seat);assert.equal(used,1);assert.ok(s.stand()&&!s.seat);
+console.log('PASS 착석 중 사용 동작');
