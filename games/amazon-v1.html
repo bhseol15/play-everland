@@ -1,0 +1,3110 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>에버랜드 아마존 익스프레스 3D</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Jua & Noto Sans KR -->
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;600;700;900&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #062117;
+      font-family: 'Noto Sans KR', sans-serif;
+      color: #ffffff;
+    }
+    .font-title {
+      font-family: 'Jua', sans-serif;
+    }
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      margin: 0;
+      padding: 0;
+      transform: none;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #115e59 0%, #064e3b 55%, #022c22 100%);
+    }
+    #three-canvas {
+      position: fixed;
+      inset: 0;
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      margin: 0;
+      padding: 0;
+      transform: none;
+      touch-action: none;
+      cursor: grab;
+    }
+    #three-canvas:active {
+      cursor: grabbing;
+    }
+    #droplet-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 20;
+    }
+    #speech-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 25;
+      overflow: hidden;
+    }
+    .splash-flash {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle, rgba(186, 230, 253, 0.55) 0%, rgba(14, 165, 233, 0.32) 100%);
+      pointer-events: none;
+      z-index: 19;
+      opacity: 0;
+      transition: opacity 0.22s ease-out;
+    }
+    .water-surge-overlay {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 45%;
+      background: linear-gradient(to top, rgba(2, 132, 199, 0.85) 0%, rgba(56, 189, 248, 0.45) 55%, transparent 100%);
+      pointer-events: none;
+      z-index: 19;
+      opacity: 0;
+      transform: translateY(30%);
+      transition: opacity 0.25s ease-out, transform 0.25s ease-out;
+    }
+    .water-surge-overlay.active {
+      opacity: 1;
+      transform: translateY(0%);
+    }
+    .warm-glow-overlay {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at 50% 45%, rgba(251, 146, 60, 0.28) 0%, rgba(234, 88, 12, 0.1) 60%, transparent 100%);
+      pointer-events: none;
+      z-index: 18;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+    .npc-bubble {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      background: rgba(255, 255, 255, 0.96);
+      color: #0f172a;
+      padding: 5px 11px;
+      border-radius: 16px;
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38);
+      border: 2px solid #38bdf8;
+      animation: popBubble 0.24s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+    }
+    .npc-bubble::after {
+      content: '';
+      position: absolute;
+      bottom: -8px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-width: 8px 6px 0 6px;
+      border-style: solid;
+      border-color: #38bdf8 transparent transparent transparent;
+    }
+    @keyframes popBubble {
+      0% { transform: translate(-50%, -80%) scale(0.5); opacity: 0; }
+      100% { transform: translate(-50%, -100%) scale(1); opacity: 1; }
+    }
+    .btn-jungle {
+      background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
+      border: 2px solid #fef08a;
+      box-shadow: 0 5px 0 #9a3412, 0 10px 20px rgba(0, 0, 0, 0.35);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+    }
+    .btn-jungle:hover { filter: brightness(1.08); }
+    .btn-jungle:active {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 #9a3412, 0 4px 10px rgba(0, 0, 0, 0.3);
+    }
+    .btn-water {
+      background: linear-gradient(135deg, #06b6d4 0%, #2563eb 100%);
+      border: 2px solid #bae6fd;
+      box-shadow: 0 5px 0 #1e3a8a, 0 8px 18px rgba(0, 0, 0, 0.3);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+    }
+    .btn-water:hover { filter: brightness(1.08); }
+    .btn-water:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #1e3a8a;
+    }
+    .btn-dryer-on {
+      background: linear-gradient(135deg, #ef4444 0%, #f97316 100%);
+      border: 2px solid #fde047;
+      box-shadow: 0 0 24px rgba(249, 115, 22, 0.65), 0 4px 0 #9a3412;
+    }
+    .btn-emerald {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      border: 2px solid #a7f3d0;
+      box-shadow: 0 5px 0 #065f46, 0 8px 18px rgba(0, 0, 0, 0.3);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+    }
+    .btn-emerald:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #065f46;
+    }
+    .glass-panel {
+      background: rgba(7, 26, 18, 0.86);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(110, 231, 183, 0.32);
+    }
+    @keyframes musicBounce {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-4px) scale(1.12); }
+    }
+    .music-bounce { animation: musicBounce 0.6s ease-in-out infinite; }
+    @keyframes karaokeSweep {
+      0% { background-position: 100% 0; }
+      100% { background-position: 0% 0; }
+    }
+    .karaoke-text {
+      background: linear-gradient(90deg, #fde047 0%, #fb923c 50%, #ffffff 50%, #ffffff 100%);
+      background-size: 200% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: karaokeSweep 4.8s linear forwards;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 12px rgba(52, 211, 153, 0.6); }
+      50% { box-shadow: 0 0 28px rgba(52, 211, 153, 1); }
+    }
+    .arrival-glow { animation: pulseGlow 1.1s ease-in-out infinite; }
+    .seat-btn {
+      position: absolute;
+      width: 42px;
+      height: 42px;
+      margin-left: -21px;
+      margin-top: -21px;
+      border-radius: 9999px;
+      font-weight: 800;
+      font-size: 11px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.05;
+      transition: transform 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+      cursor: pointer;
+    }
+    .seat-btn:hover { transform: scale(1.12); }
+    .custom-scroll::-webkit-scrollbar { width: 6px; }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.25);
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(56, 189, 248, 0.55);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body>
+  <!-- 3D World & Overlay Canvases -->
+  <div id="game-container">
+    <canvas id="three-canvas"></canvas>
+    <div id="warm-glow" class="warm-glow-overlay"></div>
+    <div id="splash-flash" class="splash-flash"></div>
+    <div id="water-surge" class="water-surge-overlay"></div>
+    <canvas id="droplet-canvas"></canvas>
+    <div id="speech-layer"></div>
+  </div>
+
+  <!-- WebGL Fallback Notice -->
+  <div id="webgl-error" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-emerald-950/95">
+    <div class="glass-panel max-w-md w-full rounded-3xl p-6 text-center border-red-400/50">
+      <div class="text-4xl mb-3">⚠️</div>
+      <h2 class="font-title text-2xl text-amber-300 mb-2">3D 그래픽을 불러올 수 없습니다</h2>
+      <p class="text-sm text-emerald-100 leading-relaxed">
+        현재 브라우저에서 WebGL 또는 Three.js를 초기화하는 데 문제가 발생했습니다.
+        최신 Chrome, Safari, Edge 브라우저에서 하드웨어 가속을 켜고 다시 시도해 주세요.
+      </p>
+    </div>
+  </div>
+
+  <!-- Floating Alert Toast -->
+  <div id="toast-box" class="hidden fixed top-24 left-1/2 -translate-x-1/2 z-40 w-[90%] max-w-md pointer-events-none">
+    <div id="toast-inner" class="glass-panel rounded-2xl px-4 py-2.5 border-rose-400/70 bg-rose-950/85 text-center shadow-2xl">
+      <div id="toast-text" class="font-title text-sm sm:text-base text-rose-200">
+        💦 비닐 틈으로 물이 콸콸 들어와요!!
+      </div>
+    </div>
+  </div>
+
+  <!-- Cast Subtitle Box -->
+  <div id="subtitle-box" class="hidden fixed bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-30 w-[92%] max-w-xl pointer-events-none">
+    <div class="glass-panel rounded-2xl px-4 py-2.5 sm:px-5 sm:py-3 border-amber-400/50 shadow-2xl flex items-center gap-3">
+      <span class="text-2xl shrink-0">🎙️</span>
+      <div class="min-w-0">
+        <div class="text-[10px] font-bold text-amber-300 tracking-wide">아마존 캐스트 안내</div>
+        <div id="subtitle-text" class="text-xs sm:text-sm font-bold text-white leading-snug">
+          어서 오세요! 아마존 익스프레스입니다!
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- STAGE 1: TITLE SCREEN                                                 -->
+  <!-- ===================================================================== -->
+  <div id="stage-title" class="fixed inset-0 z-40 flex items-center justify-center p-4 bg-gradient-to-b from-emerald-950/65 via-teal-950/55 to-black/75">
+    <a href="../index.html" class="fixed top-4 left-4 z-50 glass-panel hover:bg-emerald-900/80 text-emerald-100 text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition">
+      <span>←</span>
+      <span>에버랜드 홈</span>
+    </a>
+
+    <button id="btn-title-mute" class="fixed top-4 right-4 z-50 glass-panel hover:bg-emerald-900/80 text-emerald-100 text-xs sm:text-sm font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition">
+      <span>🔊</span>
+      <span>사운드 ON</span>
+    </button>
+
+    <div class="glass-panel max-w-md w-full rounded-3xl p-6 sm:p-8 text-center shadow-2xl border-emerald-400/40">
+      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-bold mb-3">
+        🌴 EVERLAND · 1~6호기 순환 체험
+      </div>
+      <h1 class="font-title text-4xl sm:text-5xl text-transparent bg-clip-text bg-gradient-to-b from-yellow-200 via-amber-400 to-orange-500 drop-shadow mb-1">
+        아마존 익스프레스 3D
+      </h1>
+      <div class="text-xs font-bold text-emerald-300 tracking-widest mb-4">현장 대기줄 · 복불복 비닐 막 · 전신 건조기</div>
+      <p class="text-emerald-100 text-sm sm:text-base mb-5 leading-relaxed">
+        노래하는 캐스트와 함께 <span class="text-amber-300 font-bold">천천히 줄을 서서</span> 기다린 뒤,<br />
+        보트에 앉아 <span class="text-sky-300 font-bold">가방 보관 & 방수 비닐 막</span>을 준비하고 급류를 즐겨보세요!
+      </p>
+
+      <div class="grid grid-cols-3 gap-2 mb-6 text-xs">
+        <div class="bg-black/35 rounded-xl p-2.5 border border-white/10">
+          <div class="text-lg mb-1">🎤</div>
+          <div class="font-bold text-amber-200">현장 대기줄</div>
+          <div class="text-emerald-200/80 text-[11px]">캐스트 8절 라이브</div>
+        </div>
+        <div class="bg-black/35 rounded-xl p-2.5 border border-white/10">
+          <div class="text-lg mb-1">🛡️</div>
+          <div class="font-bold text-sky-200">가방 & 비닐 막</div>
+          <div class="text-emerald-200/80 text-[11px]">찍찍이 복불복!</div>
+        </div>
+        <div class="bg-black/35 rounded-xl p-2.5 border border-white/10">
+          <div class="text-lg mb-1">🔥</div>
+          <div class="font-bold text-orange-300">전신 건조기</div>
+          <div class="text-emerald-200/80 text-[11px]">따뜻한 열풍 말리기</div>
+        </div>
+      </div>
+
+      <button id="btn-start-queue" class="btn-jungle w-full py-3.5 rounded-2xl font-title text-xl sm:text-2xl text-white tracking-wide">
+        대기줄 입장하기 🌿
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- STAGE 2: 1ST-PERSON 3D WAITING QUEUE HUD & KARAOKE                    -->
+  <!-- ===================================================================== -->
+  <div id="queue-hud" class="hidden fixed top-0 left-0 right-0 z-30 p-2 sm:p-3 pointer-events-none">
+    <div class="max-w-4xl mx-auto flex flex-col gap-2">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <div class="glass-panel rounded-2xl px-3 py-1.5 sm:px-4 sm:py-2 flex items-center gap-2.5 sm:gap-3 pointer-events-auto">
+          <span class="text-xl">🚶</span>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <div class="font-title text-sm sm:text-base text-amber-300 leading-tight">
+                현재 대기 순번: <span id="queue-rank-text" class="text-white">12번째 / 12</span>
+              </div>
+              <span id="queue-status-tag" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/25 text-amber-200 border border-amber-400/40">
+                앞 보트 탑승 중... 잠시 대기
+              </span>
+            </div>
+            <div id="queue-time-text" class="text-[11px] sm:text-xs text-emerald-200 font-semibold mt-0.5">
+              예상 대기: 약 75초 · 6대 순환 운행 중
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2 pointer-events-auto">
+          <button id="btn-skip-queue" class="glass-panel hover:bg-amber-600/50 rounded-xl px-2.5 py-2 text-[11px] sm:text-xs font-bold text-amber-200 border-amber-400/40 active:scale-95 transition">
+            지금 바로 입장 ➔
+          </button>
+          <button id="btn-queue-speed" class="glass-panel hover:bg-emerald-900/80 rounded-xl px-2.5 py-2 text-xs sm:text-sm font-bold text-amber-300 active:scale-95 transition">
+            1x
+          </button>
+          <button id="btn-queue-mute" class="glass-panel hover:bg-emerald-900/80 rounded-xl px-2.5 py-2 text-xs sm:text-sm font-bold text-emerald-200 active:scale-95 transition" title="사운드/음성 토글">
+            🔊
+          </button>
+        </div>
+      </div>
+
+      <div class="w-full h-2.5 bg-black/50 rounded-full overflow-hidden border border-emerald-400/30">
+        <div id="queue-progress-bar" class="h-full bg-gradient-to-r from-amber-400 via-orange-400 to-emerald-400 transition-all duration-300" style="width: 0%"></div>
+      </div>
+
+      <div id="queue-drag-hint" class="self-center bg-black/55 text-emerald-100 text-[11px] sm:text-xs px-3 py-1 rounded-full border border-white/15 transition-opacity duration-700">
+        👆 드래그하여 노래하는 캐스트와 승하차장을 오가는 1~6호기 보트를 구경하세요!
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Karaoke Lyrics Box -->
+  <div id="karaoke-box" class="hidden fixed bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-30 w-[94%] max-w-xl pointer-events-none">
+    <div class="glass-panel rounded-2xl px-4 py-3 sm:px-5 sm:py-4 border-amber-400/60 shadow-2xl flex items-center gap-3">
+      <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center text-2xl shrink-0 border-2 border-yellow-200 shadow music-bounce">
+        🎤
+      </div>
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center justify-between gap-2 mb-0.5">
+          <span class="text-[11px] font-bold text-amber-300 tracking-wide">🎵 아마존 캐스트 라이브 송</span>
+          <span id="karaoke-step" class="text-[10px] font-bold text-emerald-300/90">1 / 8</span>
+        </div>
+        <div id="karaoke-lyric" class="font-title text-base sm:text-xl leading-snug tracking-wide">
+          ♪ 여기는 아마존~ 아마존 조로조로존~ ♪
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- STAGE 3: ROTATING PLATFORM — BOAT ARRIVAL WAIT & SEAT PICKER          -->
+  <!-- ===================================================================== -->
+  <div id="boarding-top-hud" class="hidden fixed top-0 left-0 right-0 z-30 p-2 sm:p-3 pointer-events-none">
+    <div class="max-w-2xl mx-auto flex flex-col gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="glass-panel rounded-2xl px-3.5 py-2 flex items-center gap-2.5 pointer-events-auto flex-1 border-amber-400/50">
+          <span class="text-xl">🚤</span>
+          <div class="min-w-0 flex-1">
+            <div id="boarding-status-title" class="font-title text-sm sm:text-base text-amber-300 leading-tight">
+              1호기 보트 진입 중... (도착까지 약 6초)
+            </div>
+            <div class="w-full h-1.5 bg-black/55 rounded-full overflow-hidden mt-1 border border-emerald-400/30">
+              <div id="boarding-arrival-bar" class="h-full bg-gradient-to-r from-amber-400 via-sky-400 to-emerald-400 transition-all duration-100" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 pointer-events-auto">
+          <button id="btn-board-speed" class="glass-panel hover:bg-emerald-900/80 rounded-xl px-2.5 py-2 text-xs sm:text-sm font-bold text-amber-300 active:scale-95 transition">
+            1x
+          </button>
+          <button id="btn-board-mute" class="glass-panel hover:bg-emerald-900/80 rounded-xl px-2.5 py-2 text-xs sm:text-sm font-bold text-emerald-200 active:scale-95 transition">
+            🔊
+          </button>
+        </div>
+      </div>
+
+      <div id="boarding-arrived-banner" class="hidden self-center px-4 py-1.5 rounded-full bg-emerald-500/90 text-slate-950 font-title text-sm sm:text-base border-2 border-white shadow-lg arrival-glow">
+        ✅ 1호기 보트 도착! 지금 탑승해 주세요!
+      </div>
+    </div>
+  </div>
+
+  <div id="stage-boarding" class="hidden fixed inset-x-0 bottom-4 z-40 flex justify-center px-4 pointer-events-none">
+    <div class="glass-panel max-w-md w-full rounded-3xl p-4 sm:p-5 text-center shadow-2xl pointer-events-auto border-sky-400/40">
+      <div class="flex items-center justify-center gap-2 mb-1">
+        <span class="text-xs font-bold text-sky-300">고지대 회전 승하차장</span>
+        <span id="boarding-boat-badge" class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-amber-500 text-slate-950 shadow">
+          🚤 1호기 배정
+        </span>
+      </div>
+      <h2 class="font-title text-xl sm:text-2xl text-amber-300 mb-0.5">
+        <span id="boarding-boat-title">1호기</span> 좌석 미리 선택 (1~8번)
+      </h2>
+      <p class="text-[11px] sm:text-xs text-emerald-100/90 mb-2.5">
+        컨베이어에서 올라오는 보트를 보며 좌석을 선택해 두세요! (드래그 시선 이동 가능)
+      </p>
+
+      <!-- Circular 8-Seat Raft Diagram -->
+      <div class="relative w-44 h-44 mx-auto mb-3">
+        <div id="boarding-raft-ring" class="absolute inset-3 rounded-full border-[11px] border-amber-500 bg-slate-900/80 shadow-inner flex items-center justify-center">
+          <div class="w-14 h-14 rounded-full border-2 border-orange-300/80 bg-orange-500/35 flex flex-col items-center justify-center text-[10px] font-bold text-amber-100 leading-tight">
+            <span id="boarding-center-label" class="font-title text-sm text-white">1호기</span>
+            <span class="text-[9px] text-amber-200">원형 보트</span>
+          </div>
+        </div>
+        <div id="seat-buttons-container" class="absolute inset-0"></div>
+      </div>
+
+      <button id="btn-board-boat" disabled class="w-full py-3 rounded-2xl font-title text-lg sm:text-xl text-slate-300 bg-slate-700/75 border border-slate-500/50 cursor-not-allowed transition">
+        ⏳ 1호기 보트 도착 대기 중...
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- STAGE 4: SEATED PREP — BAG PLACEMENT & VINYL COVER ATTACH             -->
+  <!-- ===================================================================== -->
+  <div id="stage-prep" class="hidden fixed inset-x-0 bottom-5 z-40 flex justify-center px-4 pointer-events-none">
+    <div class="glass-panel max-w-md w-full rounded-3xl p-5 text-center shadow-2xl pointer-events-auto border-amber-400/50">
+      <div class="flex items-center justify-center gap-2 mb-1">
+        <span id="prep-step-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-500/25 text-amber-300 border border-amber-400/40">
+          STEP 1 / 2 · 가방 위치 선택
+        </span>
+      </div>
+
+      <!-- Step A: Bag Placement -->
+      <div id="prep-bag-section">
+        <h2 class="font-title text-xl sm:text-2xl text-amber-300 mb-1">가방을 어디에 둘까요?</h2>
+        <p class="text-xs text-emerald-100/90 mb-4 leading-relaxed">
+          발 밑에 두면 바닥 물에 젖기 쉽고, 품에 안으면 위에서 떨어지는 폭포에 젖을 수 있어요!
+        </p>
+        <div class="grid grid-cols-2 gap-3">
+          <button id="btn-bag-feet" class="p-3.5 rounded-2xl bg-black/45 hover:bg-emerald-900/60 border-2 border-emerald-400/40 hover:border-amber-300 transition text-center active:scale-95">
+            <div class="text-3xl mb-1">🎒</div>
+            <div class="font-title text-base text-amber-200">발 밑에 두기</div>
+            <div class="text-[11px] text-emerald-200/80 mt-0.5">바닥 물 고임 주의</div>
+          </button>
+          <button id="btn-bag-hug" class="p-3.5 rounded-2xl bg-black/45 hover:bg-emerald-900/60 border-2 border-emerald-400/40 hover:border-sky-300 transition text-center active:scale-95">
+            <div class="text-3xl mb-1">🤗</div>
+            <div class="font-title text-base text-sky-200">품에 안고 있기</div>
+            <div class="text-[11px] text-emerald-200/80 mt-0.5">머리 위 폭포 주의</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Step B: Attach Vinyl Cover -->
+      <div id="prep-vinyl-section" class="hidden">
+        <h2 class="font-title text-xl sm:text-2xl text-sky-300 mb-1">방수 비닐 막을 붙여주세요!</h2>
+        <p class="text-xs text-emerald-100/90 mb-4 leading-relaxed">
+          무릎 위로 비닐 막을 당겨 양옆 찍찍이에 붙입니다.<br />
+          <span class="text-amber-300 font-bold">(과연 찍찍이가 잘 붙을까요...?)</span>
+        </p>
+        <button id="btn-attach-vinyl" class="btn-water w-full py-3.5 rounded-2xl font-title text-xl text-white">
+          🛡️ 방수 비닐 막 붙이기!
+        </button>
+      </div>
+
+      <!-- Step C: Vinyl Adhesion Result & Launch -->
+      <div id="prep-launch-section" class="hidden">
+        <div id="prep-vinyl-result-box" class="rounded-2xl p-3 mb-4 border text-center">
+          <div id="prep-vinyl-result-title" class="font-title text-lg mb-0.5">✅ 비닐 막이 짱짱하게 잘 붙었습니다!</div>
+          <div id="prep-vinyl-result-desc" class="text-xs leading-snug">물보라를 꽤 잘 막아줄 것 같아요!</div>
+        </div>
+        <button id="btn-launch-ride" class="btn-jungle w-full py-3.5 rounded-2xl font-title text-xl text-white">
+          🌊 출발하기! (급류 진입)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- STAGE 5: 3-MINUTE 3D RIDE HUD + 6-BOAT 2D MINI-MAP                    -->
+  <!-- ===================================================================== -->
+  <div id="ride-hud" class="hidden fixed top-0 left-0 right-0 z-30 p-2 sm:p-3 pointer-events-none">
+    <div class="max-w-5xl mx-auto flex items-start justify-between gap-2">
+      <!-- Top-Left: Zone Info, Active Boat Badge & Live 6-Boat 2D Mini-Map -->
+      <div class="flex flex-col gap-2 pointer-events-auto">
+        <div class="glass-panel rounded-2xl px-3 py-2 flex items-center gap-2.5">
+          <span id="hud-zone-icon" class="text-xl">🎡</span>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span id="hud-boat-badge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-400 text-slate-950">
+                1호기
+              </span>
+              <span id="hud-vinyl-badge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/30 text-emerald-200 border border-emerald-400/40">
+                🛡️ 비닐 밀착
+              </span>
+            </div>
+            <div id="hud-zone-name" class="font-title text-sm sm:text-base text-amber-300 leading-tight truncate mt-0.5">
+              회전 승하차장 출발
+            </div>
+            <div class="flex items-center gap-2 mt-0.5">
+              <span id="hud-time" class="text-[11px] sm:text-xs text-emerald-200 font-bold">00:00 / 03:00</span>
+              <div class="w-20 sm:w-28 h-1.5 bg-black/55 rounded-full overflow-hidden border border-emerald-400/30">
+                <div id="hud-progress" class="h-full bg-gradient-to-r from-emerald-400 via-sky-400 to-amber-400" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live 2D Mini-Map showing ALL 6 circulating boats -->
+        <div class="glass-panel rounded-2xl p-2 w-[132px] sm:w-[152px] flex flex-col items-center">
+          <div class="text-[10px] font-bold text-emerald-300 mb-1 tracking-wide">🗺️ 6대 실시간 미니맵</div>
+          <canvas id="minimap-canvas" width="130" height="130" class="w-[114px] h-[114px] sm:w-[130px] sm:h-[130px] rounded-xl bg-black/45 border border-emerald-500/25"></canvas>
+        </div>
+      </div>
+
+      <!-- Top-Right: Speed, Mute, Wetness (Player + Bag), Score & Telemetry -->
+      <div class="flex flex-col items-end gap-2 pointer-events-auto">
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <button id="btn-ride-speed" class="glass-panel hover:bg-emerald-900/80 rounded-xl px-2.5 py-2 text-xs sm:text-sm font-bold text-amber-300 active:scale-95 transition">
+            1x
+          </button>
+          <button id="btn-ride-mute" class="glass-panel hover:bg-emerald-900/80 rounded-xl px-2.5 py-2 text-xs sm:text-sm font-bold text-emerald-200 active:scale-95 transition" title="사운드/음성 토글">
+            🔊
+          </button>
+        </div>
+
+        <div class="glass-panel rounded-2xl px-3 py-2 flex items-center gap-2.5 sm:gap-3">
+          <div class="text-center">
+            <div class="text-[10px] text-sky-300 font-bold">내 젖음</div>
+            <div id="hud-wetness" class="font-title text-base sm:text-xl text-sky-200 leading-tight">0%</div>
+          </div>
+          <div class="w-px h-7 bg-emerald-500/30"></div>
+          <div class="text-center">
+            <div class="text-[10px] text-amber-300 font-bold">🎒 가방</div>
+            <div id="hud-bag-wetness" class="font-title text-base sm:text-xl text-amber-200 leading-tight">0%</div>
+          </div>
+          <div class="w-px h-7 bg-emerald-500/30"></div>
+          <div class="text-center">
+            <div class="text-[10px] text-emerald-300 font-bold">재미 점수</div>
+            <div id="hud-score" class="font-title text-base sm:text-xl text-emerald-200 leading-tight">0</div>
+          </div>
+        </div>
+
+        <!-- Speed & Water/Stuck Status Telemetry -->
+        <div class="glass-panel rounded-2xl px-3 py-1.5 flex flex-col gap-1 border-sky-400/40">
+          <div class="flex items-center gap-2.5">
+            <div class="text-center">
+              <div class="text-[9px] text-orange-300 font-bold">급류 속도</div>
+              <div id="hud-speed-kmh" class="font-title text-sm sm:text-base text-orange-200 leading-tight">0 km/h</div>
+            </div>
+            <div class="w-px h-6 bg-sky-500/30"></div>
+            <div class="text-center min-w-[96px]">
+              <div class="text-[9px] text-sky-300 font-bold">물살 상태</div>
+              <div id="hud-shake-level" class="font-title text-xs sm:text-sm text-emerald-300 leading-tight">잔잔함</div>
+            </div>
+          </div>
+          <!-- Jam Escape / Alignment Progress Bar -->
+          <div id="hud-jam-progress-wrap" class="hidden w-full">
+            <div class="w-full h-1.5 bg-black/55 rounded-full overflow-hidden border border-orange-400/40">
+              <div id="hud-jam-progress-bar" class="h-full bg-gradient-to-r from-orange-400 via-amber-300 to-emerald-400 transition-all duration-100" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="ride-drag-hint" class="fixed bottom-20 left-1/2 -translate-x-1/2 bg-black/55 text-emerald-100 text-[11px] sm:text-xs px-3 py-1 rounded-full border border-white/15 transition-opacity duration-700 pointer-events-none">
+      👆 드래그하여 360° 고개를 돌려 가방·비닐 막·NPC 리액션을 구경하세요!
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- STAGE 6: DISEMBARK & FULL-BODY WARM AIR DRYER BOOTH                   -->
+  <!-- ===================================================================== -->
+  <div id="stage-disembark" class="hidden fixed inset-x-0 bottom-6 z-40 flex justify-center px-4">
+    <div class="glass-panel max-w-md w-full rounded-3xl p-5 text-center shadow-2xl border-emerald-400/50">
+      <div class="text-xs font-bold text-emerald-300 mb-1">580m 순환 완주 · 고지대 회전 승하차장</div>
+      <h2 class="font-title text-2xl text-amber-300 mb-1.5">회전 승하차장 도착!</h2>
+      <p id="disembark-desc" class="text-xs sm:text-sm text-emerald-100 mb-4 leading-relaxed">
+        1호기가 오르막 컨베이어를 타고 승하차장으로 돌아왔습니다. 하차 후 출구 광장의 전신 열풍 건조기로 이동해 볼까요?
+      </p>
+      <button id="btn-go-dryer" class="btn-emerald w-full py-3.5 rounded-2xl font-title text-xl text-white">
+        🔥 하차 후 전신 열풍 건조기 이동
+      </button>
+    </div>
+  </div>
+
+  <!-- Dryer Top HUD -->
+  <div id="dryer-top-hud" class="hidden fixed top-0 left-0 right-0 z-30 p-2 sm:p-3 pointer-events-none">
+    <div class="max-w-2xl mx-auto flex items-center justify-between gap-2">
+      <div class="glass-panel rounded-2xl px-3.5 py-2 flex items-center gap-2.5 pointer-events-auto border-orange-400/50">
+        <span class="text-xl">🔥</span>
+        <div>
+          <div class="font-title text-sm sm:text-base text-orange-300 leading-tight">출구 광장 · 전신 열풍 건조기</div>
+          <div class="text-[11px] text-amber-100/90">따뜻한 열풍으로 젖은 옷과 가방을 말려보세요!</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 pointer-events-auto">
+        <button id="btn-dryer-speed" class="glass-panel hover:bg-emerald-900/80 rounded-xl px-2.5 py-2 text-xs sm:text-sm font-bold text-amber-300 active:scale-95 transition">
+          1x
+        </button>
+        <button id="btn-dryer-mute" class="glass-panel hover:bg-emerald-900/80 rounded-xl px-2.5 py-2 text-xs sm:text-sm font-bold text-emerald-200 active:scale-95 transition">
+          🔊
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dryer Controls Panel -->
+  <div id="stage-dryer" class="hidden fixed inset-x-0 bottom-5 z-40 flex justify-center px-4 pointer-events-none">
+    <div class="glass-panel max-w-md w-full rounded-3xl p-5 text-center shadow-2xl pointer-events-auto border-orange-400/50">
+      <div class="flex items-center justify-between mb-1 px-1">
+        <span class="text-xs font-bold text-sky-200">내 젖음 정도</span>
+        <span id="dryer-wet-text" class="font-title text-2xl text-sky-300">0%</span>
+      </div>
+      <div class="w-full h-3.5 bg-black/55 rounded-full overflow-hidden border border-white/20 mb-2">
+        <div id="dryer-wet-bar" class="h-full bg-gradient-to-r from-blue-500 to-sky-400 transition-all duration-150" style="width: 0%"></div>
+      </div>
+
+      <div class="flex items-center justify-between mb-1 px-1">
+        <span class="text-[11px] font-bold text-amber-200">🎒 가방 젖음 정도</span>
+        <span id="dryer-bag-wet-text" class="font-title text-base text-amber-300">0%</span>
+      </div>
+      <div class="w-full h-2 bg-black/55 rounded-full overflow-hidden border border-white/15 mb-3">
+        <div id="dryer-bag-wet-bar" class="h-full bg-gradient-to-r from-amber-400 to-yellow-300 transition-all duration-150" style="width: 0%"></div>
+      </div>
+
+      <div id="dryer-status-msg" class="text-xs sm:text-sm font-bold text-amber-200 mb-4 min-h-[20px]">
+        버튼을 눌러 따뜻한 열풍 건조기를 켜보세요!
+      </div>
+
+      <div class="flex flex-col gap-2.5">
+        <button id="btn-toggle-dryer" class="btn-jungle w-full py-3.5 rounded-2xl font-title text-lg sm:text-xl text-white">
+          🔥 열풍 건조기 켜기 (따뜻한 바람 쐬기)
+        </button>
+        <button id="btn-dryer-to-result" class="w-full py-2.5 rounded-2xl font-title text-base sm:text-lg text-emerald-100 bg-emerald-900/70 hover:bg-emerald-800/80 border border-emerald-400/40 transition">
+          건조 마치고 결과 보기 ➔
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- STAGE 7: FINAL RESULT REPORT                                          -->
+  <!-- ===================================================================== -->
+  <div id="stage-result" class="hidden fixed inset-0 z-40 flex items-center justify-center p-3 sm:p-4 bg-gradient-to-b from-slate-950/90 via-emerald-950/90 to-black/95">
+    <div class="glass-panel max-w-lg w-full max-h-[94vh] rounded-3xl p-5 sm:p-6 shadow-2xl flex flex-col border-amber-400/40">
+      <div class="text-center mb-3">
+        <div class="inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-sky-500/20 border border-sky-400/40 text-sky-300 text-xs font-bold mb-1">
+          <span id="res-boat-badge" class="text-amber-300">1호기 · 1번 좌석</span>
+        </div>
+        <h2 class="font-title text-3xl text-amber-300">탑승 결과 리포트</h2>
+      </div>
+
+      <!-- Vinyl, Bag & Jam Escape Summary Row -->
+      <div class="grid grid-cols-3 gap-2 mb-2.5 text-xs">
+        <div class="bg-black/40 rounded-2xl p-2 text-center border border-white/10">
+          <div class="text-[10px] text-emerald-300 font-bold mb-0.5">방수 비닐 막</div>
+          <div id="res-vinyl-badge" class="font-bold text-emerald-200 text-[11px]">🛡️ 완벽 밀착</div>
+        </div>
+        <div class="bg-black/40 rounded-2xl p-2 text-center border border-white/10">
+          <div class="text-[10px] text-amber-300 font-bold mb-0.5">🎒 가방 젖음</div>
+          <div id="res-bag-info" class="font-bold text-amber-200 text-[11px]">발 밑 · 0%</div>
+        </div>
+        <div class="bg-black/40 rounded-2xl p-2 text-center border border-orange-400/25">
+          <div class="text-[10px] text-orange-300 font-bold mb-0.5">🚧 막힘 탈출</div>
+          <div id="res-jam-escapes" class="font-bold text-orange-200 text-[11px]">0회</div>
+        </div>
+      </div>
+
+      <!-- Wetness Before -> After Dryer + Score -->
+      <div class="grid grid-cols-2 gap-2 mb-2.5">
+        <div class="bg-black/40 rounded-2xl p-2.5 text-center border border-sky-400/30">
+          <div class="text-[10px] text-sky-300 font-semibold">탑승 직후 → 건조 후</div>
+          <div class="font-title text-xl sm:text-2xl text-sky-200 mt-0.5 flex items-center justify-center gap-1.5">
+            <span id="res-wet-before">0%</span>
+            <span class="text-amber-300 text-base">➔</span>
+            <span id="res-wet-after" class="text-emerald-300">0%</span>
+          </div>
+          <div id="res-dry-badge" class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/25 text-emerald-200 border border-emerald-400/40">
+            ☀️ 완벽 건조 뽀송왕!
+          </div>
+        </div>
+        <div class="bg-black/40 rounded-2xl p-2.5 text-center border border-amber-400/30 flex flex-col justify-center">
+          <div class="text-xs text-amber-300 font-semibold">재미 · 스릴 점수</div>
+          <div id="res-score" class="font-title text-3xl text-amber-200 mt-0.5">0</div>
+        </div>
+      </div>
+
+      <div id="res-comment" class="bg-emerald-900/50 border border-emerald-400/30 rounded-2xl px-3.5 py-2 text-center text-xs sm:text-sm font-bold text-emerald-100 mb-2.5">
+        "완벽한 아마존 탐험이었어요!"
+      </div>
+
+      <div class="text-xs font-bold text-amber-200 mb-1.5 flex items-center justify-between px-1">
+        <span>🏆 보트 내 물벼락 당첨 순위 (1~8위)</span>
+        <span class="text-sky-300">탑승 젖음 %</span>
+      </div>
+      <div id="res-ranking" class="flex-1 overflow-y-auto custom-scroll space-y-1.5 pr-1 mb-3.5 max-h-40"></div>
+
+      <button id="btn-replay" class="btn-jungle w-full py-3.5 rounded-2xl font-title text-xl text-white shrink-0">
+        🔄 다음 보트(2호기)로 다시 타기
+      </button>
+    </div>
+  </div>
+
+  <!-- Three.js r128 Primary CDN + Fallback Loader -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      function $(id) {
+        return document.getElementById(id);
+      }
+
+      function showWebGLError() {
+        const el = $('webgl-error');
+        if (el) el.classList.remove('hidden');
+      }
+
+      function ensureThreeLoaded(callback) {
+        if (typeof window.THREE !== 'undefined') {
+          callback();
+          return;
+        }
+        const fallback = document.createElement('script');
+        fallback.src = 'https://unpkg.com/three@0.128.0/build/three.min.js';
+        fallback.onload = function () {
+          if (typeof window.THREE !== 'undefined') callback();
+          else showWebGLError();
+        };
+        fallback.onerror = showWebGLError;
+        document.head.appendChild(fallback);
+      }
+
+      function initGame() {
+        const THREE = window.THREE;
+        if (!THREE) {
+          showWebGLError();
+          return;
+        }
+
+        // =====================================================================
+        // 1. CONSTANTS, 6-BOAT FLEET & EVERLAND AMAZON EXPRESS DATA
+        // =====================================================================
+        const RIDE_DURATION = 180; // 3 minutes
+        const FLEET_SIZE = 6;
+        const QUEUE_TOTAL_SPOTS = 12;
+
+        const BOAT_FLEET_CONFIG = [
+          { id: 1, label: '1호기', tubeColor: 0xf59e0b, trimColor: 0x0284c7, hex: '#f59e0b' },
+          { id: 2, label: '2호기', tubeColor: 0x0ea5e9, trimColor: 0xfacc15, hex: '#0ea5e9' },
+          { id: 3, label: '3호기', tubeColor: 0x10b981, trimColor: 0xf97316, hex: '#10b981' },
+          { id: 4, label: '4호기', tubeColor: 0xf43f5e, trimColor: 0x38bdf8, hex: '#f43f5e' },
+          { id: 5, label: '5호기', tubeColor: 0x8b5cf6, trimColor: 0xfde047, hex: '#8b5cf6' },
+          { id: 6, label: '6호기', tubeColor: 0xeab308, trimColor: 0xec4899, hex: '#eab308' }
+        ];
+
+        const AMAZON_SONG_LYRICS = [
+          { display: '♪ 여기는 아마존~ 아마존 조로조로존~ ♪', tts: '여기는 아마존~ 아마존 조로조로존~' },
+          { display: '♪ 머리가 젖고 옷이 젖고 신발이 젖고~ ♪', tts: '머리가 젖고 옷이 젖고 신발이 젖고~' },
+          { display: '♪ 젖을 사람은 젖고 안 젖을 사람은 안 젖고~ ♪', tts: '젖을 사람은 젖고 안 젖을 사람은 안 젖고~' },
+          { display: '♪ 가방은 발 밑이나 품에 꼭꼭 안아주세요~ ♪', tts: '가방은 발 밑이나 품에 꼭꼭 안아주세요~' },
+          { display: '♪ 방수 비닐 막 찍찍이 꾹꾹 잘 붙여주세요~ ♪', tts: '방수 비닐 막 찍찍이 꾹꾹 잘 붙여주세요~' },
+          { display: '♪ 빙글빙글 돌아가는 회전 승하차장 발밑 조심~ ♪', tts: '빙글빙글 돌아가는 회전 승하차장 발밑 조심~' },
+          { display: '♪ 580미터 급류 탐험! 좁은 바위 협곡 조심조심~ ♪', tts: '580미터 급류 탐험! 좁은 바위 협곡 조심조심~' },
+          { display: '♪ 1호기부터 6호기까지~ 아마존 탐험 준비되셨나요~ 예에! ♪', tts: '1호기부터 6호기까지~ 아마존 탐험 준비되셨나요~ 예에!' }
+        ];
+
+        const ZONES = [
+          {
+            id: 0,
+            name: '회전 승하차장 출발 & 완만 급류',
+            icon: '🎡',
+            start: 0,
+            end: 30,
+            castLine: '출발합니다~ 조로조로존~! 잔잔하고 부드러운 물살을 따라 탐험을 시작합니다!',
+            splashChance: 0.42,
+            splashIntensity: 1.0,
+            speedFactor: 1.1,
+            baseKmh: 18,
+            isOverhead: false
+          },
+          {
+            id: 1,
+            name: '중간 파도 지역 & 토템 물대포',
+            icon: '🌊',
+            start: 30,
+            end: 78,
+            castLine: '중간 파도 지역에 진입합니다! 부드러운 파도에 맞춰 보트가 살짝씩 출렁거려요~',
+            splashChance: 0.72,
+            splashIntensity: 1.4,
+            speedFactor: 1.25,
+            baseKmh: 26,
+            isOverhead: true
+          },
+          {
+            id: 2,
+            name: '어두운 아마존 동굴 터널',
+            icon: '🕯️',
+            start: 78,
+            end: 108,
+            castLine: '어두운 아마존 동굴로 부드럽게 들어갑니다! 반짝이는 정글 눈빛 사이로 깜짝 물벼락 조심하세요!',
+            splashChance: 0.62,
+            splashIntensity: 1.3,
+            speedFactor: 1.05,
+            baseKmh: 20,
+            isOverhead: false
+          },
+          {
+            id: 3,
+            name: '대형 폭포 & 정글 호수',
+            icon: '🌋',
+            start: 108,
+            end: 144,
+            castLine: '하이라이트 대형 폭포 구간! 잔잔하게 미끄러지며 시원한 물벼락을 즐겨보세요!',
+            splashChance: 0.9,
+            splashIntensity: 1.85,
+            speedFactor: 1.15,
+            baseKmh: 24,
+            isOverhead: true
+          },
+          {
+            id: 4,
+            name: '오르막 컨베이어 벨트 리프트',
+            icon: '🎢',
+            start: 144,
+            end: 180,
+            castLine: '오르막 컨베이어 벨트를 타고 고지대 회전 승하차장으로 편안하게 올라갑니다!',
+            splashChance: 0.12,
+            splashIntensity: 0.5,
+            speedFactor: 0.55,
+            baseKmh: 8,
+            isOverhead: false
+          }
+        ];
+
+        const NPC_PROFILES = [
+          { name: '민수', color: 0xef4444, hair: 0x1e293b, hat: 0xfacc15 },
+          { name: '지연', color: 0xf472b6, hair: 0x451a03, hat: null },
+          { name: '현우', color: 0x3b82f6, hair: 0x0f172a, hat: 0x22c55e },
+          { name: '서연', color: 0xa855f7, hair: 0x78350f, hat: null },
+          { name: '태호', color: 0x10b981, hair: 0x1f2937, hat: 0xf97316 },
+          { name: '하은', color: 0xf59e0b, hair: 0x3f2e26, hat: null },
+          { name: '준서', color: 0x06b6d4, hair: 0x111827, hat: 0xec4899 },
+          { name: '유진', color: 0xec4899, hair: 0x27272a, hat: 0x38bdf8 }
+        ];
+
+        const NPC_REACTIONS = [
+          '으악 내 신발!!',
+          '비닐 막 떨어졌어!!',
+          '폭포다!! 피해!!',
+          '으악 차가워!!',
+          '나만 젖었어ㅋㅋ',
+          '찍찍이가 안 붙어!',
+          '완전 짜릿해!!',
+          '머리 다 젖음ㅠㅠ',
+          '아마존 조로조로존!!',
+          '물벼락 당첨ㅋㅋㅋ'
+        ];
+
+        const LOOSE_VINYL_ALERTS = [
+          '💦 비닐 틈으로 물이 콸콸 들어와요!!',
+          '😱 찍찍이가 떨어져서 바지가 다 젖었어요!',
+          '🌊 헐!! 열린 비닐 사이로 물폭탄 직격!!',
+          '😭 비닐 막이 펄럭여서 전혀 못 막아줘요!'
+        ];
+
+        const JAM_ROCK_REACTIONS = [
+          '어어? 바위에 끼었어요!',
+          '잠깐 멈췄나 봐요 ㅋㅋ',
+          '뒤에서 밀어주세요~!',
+          '옆에서 물 튀어요!'
+        ];
+
+        const JAM_CONVEYOR_REACTIONS = [
+          '오르막 앞에서 줄 섰네~',
+          '앞 보트 올라가는 중인가 봐요',
+          '잠깐 정체 중이네요!'
+        ];
+
+        // =====================================================================
+        // 2. SAFE WEB AUDIO & KOREAN TTS MANAGER
+        // =====================================================================
+        class SoundManager {
+          constructor() {
+            this.ctx = null;
+            this.muted = false;
+            this.bgmTimer = null;
+            this.conveyorTimer = null;
+            this.dryerNode = null;
+            this.dryerGain = null;
+            this.subtitleTimer = null;
+            this.bgmStep = 0;
+          }
+
+          initFromGesture() {
+            try {
+              if (!this.ctx) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (AudioCtx) this.ctx = new AudioCtx();
+              }
+              if (this.ctx && this.ctx.state === 'suspended') {
+                this.ctx.resume().catch(function () {});
+              }
+            } catch (e) {
+              this.ctx = null;
+            }
+          }
+
+          setMuted(m) {
+            this.muted = m;
+            if (m) {
+              try {
+                if (window.speechSynthesis) window.speechSynthesis.cancel();
+              } catch (e) {}
+              this.stopDryerSound();
+            }
+            const icon = m ? '🔇' : '🔊';
+            ['btn-queue-mute', 'btn-board-mute', 'btn-ride-mute', 'btn-dryer-mute'].forEach(function (id) {
+              const el = $(id);
+              if (el) el.textContent = icon;
+            });
+            const titleMute = $('btn-title-mute');
+            if (titleMute) {
+              titleMute.innerHTML = m ? '<span>🔇</span><span>사운드 OFF</span>' : '<span>🔊</span><span>사운드 ON</span>';
+            }
+          }
+
+          toggleMute() {
+            this.setMuted(!this.muted);
+          }
+
+          startJungleBGM() {
+            this.stopJungleBGM();
+            const marimbaNotes = [261.63, 329.63, 392.0, 440.0, 392.0, 329.63, 293.66, 392.0];
+            this.bgmTimer = setInterval(() => {
+              if (!this.ctx || this.muted) return;
+              try {
+                const now = this.ctx.currentTime;
+                const kick = this.ctx.createOscillator();
+                const kGain = this.ctx.createGain();
+                kick.type = 'sine';
+                const freq = this.bgmStep % 2 === 0 ? 118 : 165;
+                kick.frequency.setValueAtTime(freq, now);
+                kick.frequency.exponentialRampToValueAtTime(48, now + 0.14);
+                kGain.gain.setValueAtTime(0.14, now);
+                kGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+                kick.connect(kGain);
+                kGain.connect(this.ctx.destination);
+                kick.start(now);
+                kick.stop(now + 0.17);
+
+                const mOsc = this.ctx.createOscillator();
+                const mGain = this.ctx.createGain();
+                mOsc.type = 'triangle';
+                mOsc.frequency.setValueAtTime(marimbaNotes[this.bgmStep % marimbaNotes.length], now);
+                mGain.gain.setValueAtTime(0.08, now);
+                mGain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+                mOsc.connect(mGain);
+                mGain.connect(this.ctx.destination);
+                mOsc.start(now);
+                mOsc.stop(now + 0.25);
+
+                this.bgmStep++;
+              } catch (e) {}
+            }, 340);
+          }
+
+          stopJungleBGM() {
+            if (this.bgmTimer) {
+              clearInterval(this.bgmTimer);
+              this.bgmTimer = null;
+            }
+          }
+
+          setConveyorClack(active) {
+            if (active && !this.conveyorTimer) {
+              this.conveyorTimer = setInterval(() => {
+                if (!this.ctx || this.muted) return;
+                try {
+                  const now = this.ctx.currentTime;
+                  const osc = this.ctx.createOscillator();
+                  const g = this.ctx.createGain();
+                  osc.type = 'square';
+                  osc.frequency.setValueAtTime(95, now);
+                  osc.frequency.exponentialRampToValueAtTime(45, now + 0.06);
+                  g.gain.setValueAtTime(0.06, now);
+                  g.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+                  osc.connect(g);
+                  g.connect(this.ctx.destination);
+                  osc.start(now);
+                  osc.stop(now + 0.08);
+                } catch (e) {}
+              }, 420);
+            } else if (!active && this.conveyorTimer) {
+              clearInterval(this.conveyorTimer);
+              this.conveyorTimer = null;
+            }
+          }
+
+          playSplash(intensity) {
+            const amp = intensity || 1.0;
+            if (!this.ctx || this.muted) return;
+            try {
+              const now = this.ctx.currentTime;
+              const duration = Math.min(0.95, 0.35 + amp * 0.22);
+              const bufferSize = Math.floor(this.ctx.sampleRate * duration);
+              const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+              const data = buffer.getChannelData(0);
+              for (let i = 0; i < bufferSize; i++) {
+                data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 1.4);
+              }
+              const src = this.ctx.createBufferSource();
+              src.buffer = buffer;
+
+              const filter = this.ctx.createBiquadFilter();
+              filter.type = 'bandpass';
+              filter.frequency.setValueAtTime(750 + amp * 350, now);
+              filter.Q.value = 0.7;
+
+              const gain = this.ctx.createGain();
+              gain.gain.setValueAtTime(Math.min(0.32, 0.14 * amp), now);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+              src.connect(filter);
+              filter.connect(gain);
+              gain.connect(this.ctx.destination);
+              src.start(now);
+            } catch (e) {}
+          }
+
+          playBump() {
+            if (!this.ctx || this.muted) return;
+            try {
+              const now = this.ctx.currentTime;
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(112, now);
+              osc.frequency.exponentialRampToValueAtTime(36, now + 0.18);
+              gain.gain.setValueAtTime(0.24, now);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+              osc.connect(gain);
+              gain.connect(this.ctx.destination);
+              osc.start(now);
+              osc.stop(now + 0.2);
+            } catch (e) {}
+          }
+
+          playWaterSurge() {
+            if (!this.ctx || this.muted) return;
+            try {
+              const now = this.ctx.currentTime;
+              const duration = 0.85;
+              const bufferSize = Math.floor(this.ctx.sampleRate * duration);
+              const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+              const data = buffer.getChannelData(0);
+              for (let i = 0; i < bufferSize; i++) {
+                const p = i / bufferSize;
+                data[i] = (Math.random() * 2 - 1) * Math.sin(p * Math.PI);
+              }
+              const src = this.ctx.createBufferSource();
+              src.buffer = buffer;
+
+              const filter = this.ctx.createBiquadFilter();
+              filter.type = 'bandpass';
+              filter.frequency.setValueAtTime(380, now);
+              filter.frequency.exponentialRampToValueAtTime(1600, now + duration * 0.6);
+              filter.frequency.exponentialRampToValueAtTime(500, now + duration);
+              filter.Q.value = 0.8;
+
+              const gain = this.ctx.createGain();
+              gain.gain.setValueAtTime(0.32, now);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+              src.connect(filter);
+              filter.connect(gain);
+              gain.connect(this.ctx.destination);
+              src.start(now);
+            } catch (e) {}
+          }
+
+          playArrivalChime() {
+            if (!this.ctx || this.muted) return;
+            try {
+              const now = this.ctx.currentTime;
+              [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+                const osc = this.ctx.createOscillator();
+                const g = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, now + i * 0.11);
+                g.gain.setValueAtTime(0.16, now + i * 0.11);
+                g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 0.35);
+                osc.connect(g);
+                g.connect(this.ctx.destination);
+                osc.start(now + i * 0.11);
+                osc.stop(now + i * 0.11 + 0.36);
+              });
+            } catch (e) {}
+          }
+
+          playVelcro(success) {
+            if (!this.ctx || this.muted) return;
+            try {
+              const now = this.ctx.currentTime;
+              const dur = success ? 0.25 : 0.45;
+              const bufSize = Math.floor(this.ctx.sampleRate * dur);
+              const buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+              const d = buf.getChannelData(0);
+              for (let i = 0; i < bufSize; i++) {
+                d[i] = (Math.random() * 2 - 1) * (success ? 0.5 : 0.85);
+              }
+              const src = this.ctx.createBufferSource();
+              src.buffer = buf;
+              const filter = this.ctx.createBiquadFilter();
+              filter.type = 'highpass';
+              filter.frequency.value = success ? 1400 : 900;
+              const g = this.ctx.createGain();
+              g.gain.setValueAtTime(0.16, now);
+              g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+              src.connect(filter);
+              filter.connect(g);
+              g.connect(this.ctx.destination);
+              src.start(now);
+            } catch (e) {}
+          }
+
+          playClick() {
+            if (!this.ctx || this.muted) return;
+            try {
+              const now = this.ctx.currentTime;
+              const osc = this.ctx.createOscillator();
+              const g = this.ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(520, now);
+              osc.frequency.exponentialRampToValueAtTime(760, now + 0.06);
+              g.gain.setValueAtTime(0.1, now);
+              g.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+              osc.connect(g);
+              g.connect(this.ctx.destination);
+              osc.start(now);
+              osc.stop(now + 0.08);
+            } catch (e) {}
+          }
+
+          startDryerSound() {
+            if (!this.ctx || this.muted || this.dryerNode) return;
+            try {
+              const bufSize = this.ctx.sampleRate * 2;
+              const buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+              const d = buf.getChannelData(0);
+              for (let i = 0; i < bufSize; i++) {
+                d[i] = Math.random() * 2 - 1;
+              }
+              const src = this.ctx.createBufferSource();
+              src.buffer = buf;
+              src.loop = true;
+
+              const filter = this.ctx.createBiquadFilter();
+              filter.type = 'lowpass';
+              filter.frequency.value = 520;
+
+              const gain = this.ctx.createGain();
+              gain.gain.setValueAtTime(0.15, this.ctx.currentTime);
+
+              src.connect(filter);
+              filter.connect(gain);
+              gain.connect(this.ctx.destination);
+              src.start();
+              this.dryerNode = src;
+              this.dryerGain = gain;
+            } catch (e) {}
+          }
+
+          stopDryerSound() {
+            if (this.dryerNode) {
+              try {
+                this.dryerNode.stop();
+                this.dryerNode.disconnect();
+              } catch (e) {}
+              this.dryerNode = null;
+              this.dryerGain = null;
+            }
+          }
+
+          speakCast(text, showSubtitle) {
+            const shouldShow = showSubtitle !== false;
+            if (shouldShow) {
+              const box = $('subtitle-box');
+              const txt = $('subtitle-text');
+              if (box && txt) {
+                txt.textContent = text;
+                box.classList.remove('hidden');
+                if (this.subtitleTimer) clearTimeout(this.subtitleTimer);
+                this.subtitleTimer = setTimeout(function () {
+                  box.classList.add('hidden');
+                }, 4800);
+              }
+            }
+            if (this.muted) return;
+            try {
+              if (!window.speechSynthesis) return;
+              window.speechSynthesis.cancel();
+              const utter = new SpeechSynthesisUtterance(text);
+              utter.lang = 'ko-KR';
+              utter.rate = 1.06;
+              utter.pitch = 1.08;
+              const voices = window.speechSynthesis.getVoices() || [];
+              const koVoice = voices.find(function (v) { return v.lang && v.lang.startsWith('ko'); });
+              if (koVoice) utter.voice = koVoice;
+              window.speechSynthesis.speak(utter);
+            } catch (e) {}
+          }
+        }
+
+        const sound = new SoundManager();
+
+        // =====================================================================
+        // 3. GAME STATE
+        // =====================================================================
+        const gameState = {
+          stage: 'title', // title | waiting | boarding | prep | riding | disembark | dryer | result
+          speedMultiplier: 1,
+          assignedBoatIdx: 0,
+          selectedSeat: 0,
+          bagPlacement: 'feet',
+          vinylState: 'none',
+
+          queueSpot: QUEUE_TOTAL_SPOTS,
+          queuePhase: 'pause',
+          queuePhaseTimer: 0,
+          queuePauseDuration: 5.2,
+          queueMoveDuration: 1.5,
+          queueVisualProgress: 0,
+          queueFromProgress: 0,
+          queueToProgress: 0,
+          queueVerseIdx: 0,
+          queueVerseTimer: 0,
+
+          boardingArrived: false,
+          boardingWaitTimer: 0,
+          boardingWaitTotal: 6.2,
+
+          fleetMasterT: 0,
+          rideTime: 0,
+          currentZoneIdx: -1,
+          currentSpeedKmh: 0,
+          raftSpinAngle: 0,
+          raftSpinVel: 0.25,
+          score: 0,
+          playerWetness: 0,
+          bagWetness: 0,
+          postRideWetness: 0,
+          riders: [],
+
+          lookYaw: 0,
+          lookPitch: -0.05,
+          splashTimer: 1.8,
+          bumpTimer: 2.2,
+
+          jamType: null,
+          jamTimer: 0,
+          jamDuration: 0,
+          rockJamDone: false,
+          conveyorJamDone: false,
+          jamEscapeCount: 0,
+          jamBumpTimer: 0,
+          jamNpcTimer: 0,
+          jamSplashTimer: 0,
+
+          dryerOn: false
+        };
+
+        // =====================================================================
+        // 4. THREE.JS SCENE, STRICTLY LEVEL CAMERA, RENDERER & LIGHTING
+        // =====================================================================
+        const canvas = $('three-canvas');
+        let renderer;
+        try {
+          renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: 'high-performance' });
+        } catch (e) {
+          showWebGLError();
+          return;
+        }
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight, false);
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0c4a3e);
+        scene.fog = new THREE.FogExp2(0x0c4a3e, 0.0085);
+
+        // Camera is strictly a direct child of scene (NEVER attached to a boat)
+        const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.1, 420);
+        camera.up.set(0, 1, 0);
+        camera.rotation.order = 'YXZ';
+        scene.add(camera);
+
+        const tempEyePos = new THREE.Vector3();
+        const tempCenterPos = new THREE.Vector3();
+
+        function clampPitch(p) {
+          if (!Number.isFinite(p)) return 0;
+          return Math.max(-1.2, Math.min(1.2, p));
+        }
+
+        function safeYaw(y) {
+          return Number.isFinite(y) ? y : 0;
+        }
+
+        function applyLevelCameraRotation(pitch, yaw) {
+          camera.rotation.order = 'YXZ';
+          camera.rotation.set(clampPitch(pitch), safeYaw(yaw), 0, 'YXZ');
+        }
+
+        function setCameraLookAtLevel(tx, ty, tz) {
+          const dx = tx - camera.position.x;
+          const dy = ty - camera.position.y;
+          const dz = tz - camera.position.z;
+          const horizDist = Math.max(0.0001, Math.hypot(dx, dz));
+          const yaw = Math.atan2(-dx, -dz);
+          const pitch = clampPitch(Math.atan2(dy, horizDist));
+          applyLevelCameraRotation(pitch, yaw);
+        }
+
+        const hemiLight = new THREE.HemisphereLight(0xd1fae5, 0x1e3a2f, 0.95);
+        scene.add(hemiLight);
+
+        const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.05);
+        sunLight.position.set(45, 75, 35);
+        scene.add(sunLight);
+
+        const raftLight = new THREE.PointLight(0xfef08a, 0.85, 18);
+        scene.add(raftLight);
+
+        // =====================================================================
+        // 5. CLOSED-LOOP 3D TRACK (580m SCALE) & ELEVATED ROTATING STATION
+        // =====================================================================
+        const TRACK_POINTS = [
+          new THREE.Vector3(0, 8.0, 0),
+          new THREE.Vector3(24, 6.2, -18),
+          new THREE.Vector3(56, 3.6, -26),
+          new THREE.Vector3(82, 2.0, -4),
+          new THREE.Vector3(74, 1.4, 34),
+          new THREE.Vector3(44, 0.8, 56),
+          new THREE.Vector3(8, 0.4, 66),
+          new THREE.Vector3(-34, 0.2, 54),
+          new THREE.Vector3(-64, 0.3, 24),
+          new THREE.Vector3(-68, 0.4, -14),
+          new THREE.Vector3(-44, 0.8, -32),
+          new THREE.Vector3(-22, 4.4, -18)
+        ];
+
+        const riverCurve = new THREE.CatmullRomCurve3(TRACK_POINTS, true, 'catmullrom', 0.45);
+
+        const ground = new THREE.Mesh(
+          new THREE.PlaneGeometry(420, 420),
+          new THREE.MeshLambertMaterial({ color: 0x0f3b2c })
+        );
+        ground.rotation.x = -Math.PI / 2;
+        ground.position.y = -0.5;
+        scene.add(ground);
+
+        function buildRiverMesh() {
+          const segments = 260;
+          const halfWidth = 4.6;
+          const positions = [];
+          const indices = [];
+          for (let i = 0; i <= segments; i++) {
+            const t = i / segments;
+            const pt = riverCurve.getPointAt(t % 1);
+            const tan = riverCurve.getTangentAt(t % 1).normalize();
+            const right = new THREE.Vector3().crossVectors(tan, new THREE.Vector3(0, 1, 0)).normalize();
+            const leftPt = pt.clone().addScaledVector(right, -halfWidth);
+            const rightPt = pt.clone().addScaledVector(right, halfWidth);
+            positions.push(leftPt.x, leftPt.y - 0.15, leftPt.z);
+            positions.push(rightPt.x, rightPt.y - 0.15, rightPt.z);
+            if (i < segments) {
+              const a = i * 2;
+              const b = a + 1;
+              const c = a + 2;
+              const d = a + 3;
+              indices.push(a, b, c, b, d, c);
+            }
+          }
+          const geo = new THREE.BufferGeometry();
+          geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+          geo.setIndex(indices);
+          geo.computeVertexNormals();
+          const mat = new THREE.MeshLambertMaterial({
+            color: 0x0284c7,
+            emissive: 0x0369a1,
+            emissiveIntensity: 0.25,
+            side: THREE.DoubleSide
+          });
+          scene.add(new THREE.Mesh(geo, mat));
+        }
+        buildRiverMesh();
+
+        // Elevated Rotating Wooden Turntable Station
+        const stationGroup = new THREE.Group();
+        stationGroup.position.set(0, 8.0, 0);
+        scene.add(stationGroup);
+
+        const turntable = new THREE.Mesh(
+          new THREE.CylinderGeometry(8.2, 8.6, 0.8, 32),
+          new THREE.MeshLambertMaterial({ color: 0x78350f })
+        );
+        turntable.position.y = -0.45;
+        stationGroup.add(turntable);
+
+        const stationRoof = new THREE.Mesh(
+          new THREE.ConeGeometry(10.5, 4.2, 12),
+          new THREE.MeshLambertMaterial({ color: 0x92400e })
+        );
+        stationRoof.position.y = 6.2;
+        stationGroup.add(stationRoof);
+
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2;
+          const pillar = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.28, 0.32, 5.2, 8),
+            new THREE.MeshLambertMaterial({ color: 0x5c3a21 })
+          );
+          pillar.position.set(Math.cos(a) * 7.5, 2.2, Math.sin(a) * 7.5);
+          stationGroup.add(pillar);
+        }
+
+        function createWoodenSign(text) {
+          const group = new THREE.Group();
+          const post = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.14, 0.18, 3.6, 8),
+            new THREE.MeshLambertMaterial({ color: 0x5c3a21 })
+          );
+          post.position.y = 1.8;
+          group.add(post);
+
+          const c = document.createElement('canvas');
+          c.width = 256;
+          c.height = 96;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#78350f';
+          ctx.fillRect(0, 0, 256, 96);
+          ctx.strokeStyle = '#fbbf24';
+          ctx.lineWidth = 8;
+          ctx.strokeRect(4, 4, 248, 88);
+          ctx.fillStyle = '#fef08a';
+          ctx.font = 'bold 28px "Jua", "Noto Sans KR", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(text, 128, 48);
+
+          const board = new THREE.Mesh(
+            new THREE.BoxGeometry(3.2, 1.2, 0.16),
+            new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) })
+          );
+          board.position.y = 3.2;
+          group.add(board);
+          return group;
+        }
+
+        // Scenery (strictly using r128 allowed primitives)
+        const waterfallParticles = [];
+        function buildAuthenticScenery() {
+          const canyonMat = new THREE.MeshLambertMaterial({ color: 0x7c2d12 });
+          const treeTrunkMat = new THREE.MeshLambertMaterial({ color: 0x5c3a21 });
+          const leafMat = new THREE.MeshLambertMaterial({ color: 0x15803d });
+          const caveMat = new THREE.MeshLambertMaterial({ color: 0x1c1917, side: THREE.DoubleSide });
+          const eyeMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+          const railMat = new THREE.MeshLambertMaterial({ color: 0x94a3b8 });
+
+          for (let i = 0; i < 120; i++) {
+            const t = i / 120;
+            if (t < 0.04 || t > 0.96) continue;
+            const pt = riverCurve.getPointAt(t);
+            const tan = riverCurve.getTangentAt(t).normalize();
+            const right = new THREE.Vector3().crossVectors(tan, new THREE.Vector3(0, 1, 0)).normalize();
+
+            // Dark Cave Tunnel (t: 0.48 ~ 0.65)
+            if (t >= 0.48 && t <= 0.65) {
+              const arch = new THREE.Mesh(new THREE.TorusGeometry(6.2, 1.6, 8, 14, Math.PI), caveMat);
+              arch.position.copy(pt);
+              arch.lookAt(pt.clone().add(tan));
+              scene.add(arch);
+
+              if (i % 3 === 0) {
+                const side = i % 2 === 0 ? 1 : -1;
+                const ePos = pt.clone().addScaledVector(right, side * 4.7);
+                [-0.18, 0.18].forEach(function (dx) {
+                  const eye = new THREE.Mesh(new THREE.SphereGeometry(0.11, 6, 6), eyeMat);
+                  eye.position.set(ePos.x + dx, ePos.y + 2.2, ePos.z);
+                  scene.add(eye);
+                });
+              }
+              continue;
+            }
+
+            // Conveyor Belt Lift Rails (t: 0.85 ~ 0.96)
+            if (t >= 0.85 && t <= 0.96) {
+              if (i % 2 === 0) {
+                [-1, 1].forEach(function (side) {
+                  const rPos = pt.clone().addScaledVector(right, side * 3.8);
+                  const railPost = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 1.8, 6), railMat);
+                  railPost.position.set(rPos.x, rPos.y + 0.8, rPos.z);
+                  scene.add(railPost);
+                });
+              }
+              continue;
+            }
+
+            // Canyon Rocks (low-poly SphereGeometry) & Jungle Trees
+            [-1, 1].forEach(function (side) {
+              if (Math.random() < 0.72) {
+                const rPos = pt.clone().addScaledVector(right, side * (6.8 + Math.random() * 4.5));
+                const rock = new THREE.Mesh(
+                  new THREE.SphereGeometry(1.8 + Math.random() * 2.0, 7, 5),
+                  canyonMat
+                );
+                rock.scale.set(1.1, 0.85, 1.0);
+                rock.position.set(rPos.x, rPos.y + 0.6, rPos.z);
+                rock.rotation.set(Math.random(), Math.random(), Math.random());
+                scene.add(rock);
+              }
+              if (Math.random() < 0.55) {
+                const tPos = pt.clone().addScaledVector(right, side * (9.5 + Math.random() * 8));
+                const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.4, 4.5, 6), treeTrunkMat);
+                trunk.position.set(tPos.x, tPos.y + 2.0, tPos.z);
+                scene.add(trunk);
+                const foliage = new THREE.Mesh(new THREE.ConeGeometry(2.4, 4.2, 7), leafMat);
+                foliage.position.set(tPos.x, tPos.y + 5.2, tPos.z);
+                scene.add(foliage);
+              }
+            });
+          }
+
+          // Large Waterfall (t = 0.70)
+          const wfPt = riverCurve.getPointAt(0.70);
+          const wfMat = new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.75 });
+          for (let i = 0; i < 45; i++) {
+            const drop = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.85, 0.22), wfMat);
+            drop.position.set(
+              wfPt.x + (Math.random() - 0.5) * 6.5,
+              wfPt.y + Math.random() * 11,
+              wfPt.z + (Math.random() - 0.5) * 3.5
+            );
+            drop.userData = { baseY: wfPt.y, speed: 6 + Math.random() * 5 };
+            scene.add(drop);
+            waterfallParticles.push(drop);
+          }
+
+          // 1) Narrow Twin-Rock Bottleneck Jam (t = 0.355)
+          const rockT = 0.355;
+          const rockPt = riverCurve.getPointAt(rockT);
+          const rockTan = riverCurve.getTangentAt(rockT).normalize();
+          const rockRight = new THREE.Vector3().crossVectors(rockTan, new THREE.Vector3(0, 1, 0)).normalize();
+          [-1, 1].forEach(function (side) {
+            const bPos = rockPt.clone().addScaledVector(rockRight, side * 3.4);
+            const boulder = new THREE.Mesh(new THREE.SphereGeometry(2.15, 7, 5), canyonMat);
+            boulder.scale.set(1.15, 1.35, 1.15);
+            boulder.position.set(bPos.x, bPos.y + 1.0, bPos.z);
+            boulder.rotation.set(side * 0.4, side * 0.9, 0.2);
+            scene.add(boulder);
+          });
+          const rockSign = createWoodenSign('좁은 바위 협곡');
+          const rockSignPos = riverCurve.getPointAt(0.335).addScaledVector(rockRight, -5.8);
+          rockSign.position.set(rockSignPos.x, rockSignPos.y + 0.2, rockSignPos.z);
+          rockSign.lookAt(riverCurve.getPointAt(0.32));
+          scene.add(rockSign);
+
+          // 2) Conveyor Entrance Bottleneck Queue (t = 0.82)
+          const convT = 0.82;
+          const convPt = riverCurve.getPointAt(convT);
+          const convTan = riverCurve.getTangentAt(convT).normalize();
+          const convRight = new THREE.Vector3().crossVectors(convTan, new THREE.Vector3(0, 1, 0)).normalize();
+          const guideMat = new THREE.MeshLambertMaterial({ color: 0xf59e0b });
+          [-1, 1].forEach(function (side) {
+            const gPos = convPt.clone().addScaledVector(convRight, side * 3.3);
+            const guideRail = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.2, 6.5), guideMat);
+            guideRail.position.set(gPos.x, gPos.y + 0.55, gPos.z);
+            guideRail.lookAt(riverCurve.getPointAt(0.835).addScaledVector(convRight, side * 3.3));
+            scene.add(guideRail);
+          });
+          const convSign = createWoodenSign('컨베이어 진입 대기');
+          const convSignPos = riverCurve.getPointAt(0.805).addScaledVector(convRight, 5.6);
+          convSign.position.set(convSignPos.x, convSignPos.y + 0.2, convSignPos.z);
+          convSign.lookAt(riverCurve.getPointAt(0.79));
+          scene.add(convSign);
+        }
+        buildAuthenticScenery();
+
+        // =====================================================================
+        // 6. HUMANOID HELPER, 3D WAITING QUEUE & SINGING CAST STAGE
+        // =====================================================================
+        function createHumanoid(shirtColor, hairColor, hatColor) {
+          const g = new THREE.Group();
+          const torso = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.22, 0.26, 0.72, 10),
+            new THREE.MeshLambertMaterial({ color: shirtColor })
+          );
+          torso.position.y = 0.78;
+          g.add(torso);
+
+          const head = new THREE.Mesh(
+            new THREE.SphereGeometry(0.22, 12, 12),
+            new THREE.MeshLambertMaterial({ color: 0xfde68a })
+          );
+          head.position.y = 1.35;
+          g.add(head);
+
+          const hair = new THREE.Mesh(
+            new THREE.SphereGeometry(0.23, 10, 10, 0, Math.PI * 2, 0, Math.PI * 0.55),
+            new THREE.MeshLambertMaterial({ color: hairColor })
+          );
+          hair.position.y = 1.38;
+          g.add(hair);
+
+          if (hatColor) {
+            const hat = new THREE.Mesh(
+              new THREE.CylinderGeometry(0.22, 0.28, 0.16, 10),
+              new THREE.MeshLambertMaterial({ color: hatColor })
+            );
+            hat.position.y = 1.56;
+            g.add(hat);
+          }
+
+          const armGeo = new THREE.CylinderGeometry(0.06, 0.06, 0.55, 8);
+          const armMat = new THREE.MeshLambertMaterial({ color: shirtColor });
+          const leftArm = new THREE.Mesh(armGeo, armMat);
+          leftArm.position.set(-0.3, 0.85, 0);
+          leftArm.rotation.z = 0.25;
+          g.add(leftArm);
+
+          const rightArm = new THREE.Mesh(armGeo, armMat);
+          rightArm.position.set(0.3, 0.85, 0);
+          rightArm.rotation.z = -0.25;
+          g.add(rightArm);
+
+          g.userData = { leftArm: leftArm, rightArm: rightArm, head: head };
+          return g;
+        }
+
+        const queueGroup = new THREE.Group();
+        scene.add(queueGroup);
+
+        const fenceMat = new THREE.MeshLambertMaterial({ color: 0x78350f });
+        for (let z = 12; z <= 38; z += 3.2) {
+          [-2.2, 2.2].forEach(function (x) {
+            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 1.4, 6), fenceMat);
+            post.position.set(x, 0.7, z);
+            queueGroup.add(post);
+          });
+        }
+        [-2.2, 2.2].forEach(function (x) {
+          const rail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 27), fenceMat);
+          rail.position.set(x, 1.1, 25);
+          queueGroup.add(rail);
+        });
+
+        const stagePlatform = new THREE.Mesh(
+          new THREE.BoxGeometry(4.2, 1.1, 4.2),
+          new THREE.MeshLambertMaterial({ color: 0x92400e })
+        );
+        stagePlatform.position.set(5.2, 0.55, 22);
+        queueGroup.add(stagePlatform);
+
+        const castMember = createHumanoid(0xf97316, 0x1e293b, 0xfacc15);
+        castMember.position.set(5.2, 1.1, 22);
+        castMember.rotation.y = -Math.PI / 2;
+        queueGroup.add(castMember);
+
+        const mic = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.04, 0.03, 0.35, 8),
+          new THREE.MeshLambertMaterial({ color: 0x111827 })
+        );
+        mic.position.set(0, -0.24, 0.12);
+        mic.rotation.x = Math.PI / 3;
+        castMember.userData.rightArm.add(mic);
+
+        const queueFrontNpcs = [];
+        const queueBackNpcs = [];
+        for (let i = 0; i < 4; i++) {
+          const p = NPC_PROFILES[i % NPC_PROFILES.length];
+          const fNpc = createHumanoid(p.color, p.hair, p.hat);
+          fNpc.rotation.y = Math.PI;
+          queueGroup.add(fNpc);
+          queueFrontNpcs.push(fNpc);
+
+          const p2 = NPC_PROFILES[(i + 4) % NPC_PROFILES.length];
+          const bNpc = createHumanoid(p2.color, p2.hair, p2.hat);
+          bNpc.rotation.y = Math.PI;
+          queueGroup.add(bNpc);
+          queueBackNpcs.push(bNpc);
+        }
+
+        // =====================================================================
+        // 7. 3D FULL-BODY HOT AIR DRYER BOOTH (EXIT PLAZA)
+        // =====================================================================
+        const dryerBoothGroup = new THREE.Group();
+        dryerBoothGroup.position.set(-22, 0, 26);
+        scene.add(dryerBoothGroup);
+
+        const dryerFloor = new THREE.Mesh(
+          new THREE.CylinderGeometry(3.2, 3.4, 0.3, 24),
+          new THREE.MeshLambertMaterial({ color: 0x334155 })
+        );
+        dryerFloor.position.y = 0.15;
+        dryerBoothGroup.add(dryerFloor);
+
+        const dryerWall = new THREE.Mesh(
+          new THREE.CylinderGeometry(3.1, 3.1, 4.2, 24, 1, true, 0, Math.PI * 1.45),
+          new THREE.MeshLambertMaterial({ color: 0x0f766e, side: THREE.DoubleSide })
+        );
+        dryerWall.position.y = 2.2;
+        dryerWall.rotation.y = Math.PI * 0.25;
+        dryerBoothGroup.add(dryerWall);
+
+        const dryerLampMat = new THREE.MeshBasicMaterial({ color: 0x64748b });
+        [-1.3, 0, 1.3].forEach(function (x) {
+          const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.45, 2.2, 0.18), dryerLampMat);
+          lamp.position.set(x, 2.1, -2.6);
+          dryerBoothGroup.add(lamp);
+        });
+
+        const dryerWarmLight = new THREE.PointLight(0xf97316, 0, 14);
+        dryerWarmLight.position.set(0, 2.5, -1.0);
+        dryerBoothGroup.add(dryerWarmLight);
+
+        const dryerParticles = [];
+        const dPartMat = new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.75 });
+        for (let i = 0; i < 40; i++) {
+          const p = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 6), dPartMat);
+          p.visible = false;
+          p.userData = { angle: Math.random() * Math.PI * 2, radius: 0.6 + Math.random() * 1.8, y: Math.random() * 3.5 };
+          dryerBoothGroup.add(p);
+          dryerParticles.push(p);
+        }
+
+        // =====================================================================
+        // 8. 6 CYCLING 8-SEATER CIRCULAR BOATS + SEAT ANCHORS + BAG & VINYL
+        // =====================================================================
+        const fleetBoats = [];
+        const splash3dParticles = [];
+
+        function createNumberPlateTexture(label, hex) {
+          const c = document.createElement('canvas');
+          c.width = 128;
+          c.height = 64;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = hex;
+          ctx.fillRect(0, 0, 128, 64);
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 6;
+          ctx.strokeRect(3, 3, 122, 58);
+          ctx.fillStyle = '#0f172a';
+          ctx.font = 'bold 34px "Jua", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(label, 64, 34);
+          return new THREE.CanvasTexture(c);
+        }
+
+        function buildBoat(cfg) {
+          const group = new THREE.Group();
+
+          const tube = new THREE.Mesh(
+            new THREE.TorusGeometry(2.15, 0.56, 14, 32),
+            new THREE.MeshLambertMaterial({ color: cfg.tubeColor })
+          );
+          tube.rotation.x = Math.PI / 2;
+          tube.position.y = 0.45;
+          group.add(tube);
+
+          const floor = new THREE.Mesh(
+            new THREE.CylinderGeometry(1.9, 1.9, 0.18, 24),
+            new THREE.MeshLambertMaterial({ color: 0x1e293b })
+          );
+          floor.position.y = 0.08;
+          group.add(floor);
+
+          const centerRing = new THREE.Mesh(
+            new THREE.TorusGeometry(0.62, 0.08, 8, 20),
+            new THREE.MeshLambertMaterial({ color: cfg.trimColor })
+          );
+          centerRing.rotation.x = Math.PI / 2;
+          centerRing.position.y = 0.72;
+          group.add(centerRing);
+
+          const plate = new THREE.Mesh(
+            new THREE.BoxGeometry(0.9, 0.45, 0.08),
+            new THREE.MeshBasicMaterial({ map: createNumberPlateTexture(cfg.label, cfg.hex) })
+          );
+          plate.position.set(0, 0.95, 2.55);
+          group.add(plate);
+
+          const npcMeshes = [];
+          const seatAnchors = [];
+          for (let s = 0; s < 8; s++) {
+            const ang = (s / 8) * Math.PI * 2;
+            const prof = NPC_PROFILES[s];
+            const npc = createHumanoid(prof.color, prof.hair, prof.hat);
+            npc.position.set(Math.cos(ang) * 1.45, 0.15, Math.sin(ang) * 1.45);
+            npc.lookAt(0, 0.85, 0);
+            group.add(npc);
+            npcMeshes.push(npc);
+
+            // Dedicated eye-position anchor for world-space camera tracking
+            const anchor = new THREE.Object3D();
+            anchor.position.set(Math.cos(ang) * 1.45, 1.42, Math.sin(ang) * 1.45);
+            group.add(anchor);
+            seatAnchors.push(anchor);
+          }
+
+          const backpack = new THREE.Group();
+          const bagBody = new THREE.Mesh(
+            new THREE.BoxGeometry(0.36, 0.44, 0.22),
+            new THREE.MeshLambertMaterial({ color: 0xea580c })
+          );
+          backpack.add(bagBody);
+          const bagPocket = new THREE.Mesh(
+            new THREE.BoxGeometry(0.28, 0.18, 0.06),
+            new THREE.MeshLambertMaterial({ color: 0xfacc15 })
+          );
+          bagPocket.position.set(0, -0.06, 0.12);
+          backpack.add(bagPocket);
+          backpack.visible = false;
+          group.add(backpack);
+
+          const vinylMat = new THREE.MeshLambertMaterial({
+            color: 0xe0f2fe,
+            transparent: true,
+            opacity: 0.48,
+            side: THREE.DoubleSide
+          });
+          const vinylMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 0.9), vinylMat);
+          vinylMesh.rotation.x = -Math.PI / 2.2;
+          vinylMesh.visible = false;
+          group.add(vinylMesh);
+
+          scene.add(group);
+          return { cfg: cfg, group: group, npcMeshes: npcMeshes, seatAnchors: seatAnchors, backpack: backpack, vinylMesh: vinylMesh };
+        }
+
+        for (let i = 0; i < FLEET_SIZE; i++) {
+          fleetBoats.push(buildBoat(BOAT_FLEET_CONFIG[i]));
+        }
+
+        function getActiveBoat() {
+          return fleetBoats[gameState.assignedBoatIdx];
+        }
+
+        function updateSeatedCamera(boat) {
+          const seatAnchor = boat.seatAnchors[gameState.selectedSeat];
+          if (!seatAnchor) return;
+          boat.group.updateMatrixWorld(true);
+          seatAnchor.getWorldPosition(tempEyePos);
+          boat.group.getWorldPosition(tempCenterPos);
+          camera.position.copy(tempEyePos);
+
+          const dx = tempCenterPos.x - tempEyePos.x;
+          const dz = tempCenterPos.z - tempEyePos.z;
+          const baseYaw = Math.atan2(-dx, -dz);
+          applyLevelCameraRotation(gameState.lookPitch, baseYaw + gameState.lookYaw);
+        }
+
+        function spawn3dSplashBurst(parentGroup, localPos) {
+          const mat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.85 });
+          for (let i = 0; i < 14; i++) {
+            const m = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 6), mat);
+            m.position.copy(localPos);
+            const vel = new THREE.Vector3(
+              (Math.random() - 0.5) * 3.5,
+              2.2 + Math.random() * 2.8,
+              (Math.random() - 0.5) * 3.5
+            );
+            parentGroup.add(m);
+            splash3dParticles.push({ mesh: m, parent: parentGroup, vel: vel, life: 0.9 });
+          }
+        }
+
+        // =====================================================================
+        // 9. 2D SCREEN WATER DROPLETS & 2D MINIMAP
+        // =====================================================================
+        const dropletCanvas = $('droplet-canvas');
+        const dCtx = dropletCanvas ? dropletCanvas.getContext('2d') : null;
+        let screenDroplets = [];
+
+        function resizeCanvases() {
+          const w = Math.max(1, window.innerWidth);
+          const h = Math.max(1, window.innerHeight);
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          renderer.setSize(w, h, false);
+          if (dropletCanvas) {
+            dropletCanvas.width = w;
+            dropletCanvas.height = h;
+          }
+        }
+        window.addEventListener('resize', resizeCanvases);
+        resizeCanvases();
+
+        function spawnScreenDroplets(count) {
+          if (!dropletCanvas) return;
+          for (let i = 0; i < count; i++) {
+            screenDroplets.push({
+              x: Math.random() * dropletCanvas.width,
+              y: Math.random() * dropletCanvas.height * 0.85,
+              r: 3 + Math.random() * 7,
+              vy: 18 + Math.random() * 42,
+              alpha: 0.55 + Math.random() * 0.35
+            });
+          }
+          if (screenDroplets.length > 90) {
+            screenDroplets = screenDroplets.slice(-90);
+          }
+        }
+
+        function updateDroplets(dt) {
+          if (!dCtx || !dropletCanvas) return;
+          dCtx.clearRect(0, 0, dropletCanvas.width, dropletCanvas.height);
+          for (let i = screenDroplets.length - 1; i >= 0; i--) {
+            const d = screenDroplets[i];
+            d.y += d.vy * dt;
+            if (gameState.stage === 'dryer' && gameState.dryerOn) {
+              d.alpha -= dt * 0.85;
+              d.r = Math.max(0.5, d.r - dt * 2.5);
+            } else {
+              d.alpha -= dt * 0.14;
+            }
+            if (d.alpha <= 0.02 || d.y > dropletCanvas.height + 20) {
+              screenDroplets.splice(i, 1);
+              continue;
+            }
+            dCtx.beginPath();
+            dCtx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+            dCtx.fillStyle = 'rgba(186, 230, 253, ' + d.alpha.toFixed(2) + ')';
+            dCtx.fill();
+            dCtx.beginPath();
+            dCtx.arc(d.x - d.r * 0.3, d.y - d.r * 0.3, d.r * 0.3, 0, Math.PI * 2);
+            dCtx.fillStyle = 'rgba(255, 255, 255, ' + (d.alpha * 0.9).toFixed(2) + ')';
+            dCtx.fill();
+          }
+        }
+
+        const minimapCanvas = $('minimap-canvas');
+        const mCtx = minimapCanvas ? minimapCanvas.getContext('2d') : null;
+        const minimapPoints = (function () {
+          const pts = [];
+          let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+          for (let i = 0; i < 120; i++) {
+            const p = riverCurve.getPointAt(i / 120);
+            if (p.x < minX) minX = p.x;
+            if (p.x > maxX) maxX = p.x;
+            if (p.z < minZ) minZ = p.z;
+            if (p.z > maxZ) maxZ = p.z;
+            pts.push(p);
+          }
+          const pad = 14;
+          const spanX = Math.max(0.001, maxX - minX);
+          const spanZ = Math.max(0.001, maxZ - minZ);
+          const scale = Math.min((130 - pad * 2) / spanX, (130 - pad * 2) / spanZ);
+          const project = function (v) {
+            return { x: pad + (v.x - minX) * scale, y: pad + (v.z - minZ) * scale };
+          };
+          const mapped = pts.map(project);
+          mapped.project = project;
+          return mapped;
+        })();
+
+        function drawMinimap() {
+          if (!mCtx) return;
+          mCtx.clearRect(0, 0, 130, 130);
+          mCtx.beginPath();
+          minimapPoints.forEach(function (p, idx) {
+            if (idx === 0) mCtx.moveTo(p.x, p.y);
+            else mCtx.lineTo(p.x, p.y);
+          });
+          mCtx.closePath();
+          mCtx.strokeStyle = 'rgba(56, 189, 248, 0.75)';
+          mCtx.lineWidth = 4;
+          mCtx.stroke();
+
+          const st = minimapPoints[0];
+          mCtx.beginPath();
+          mCtx.arc(st.x, st.y, 7.5, 0, Math.PI * 2);
+          mCtx.strokeStyle = 'rgba(250, 204, 21, 0.9)';
+          mCtx.lineWidth = 2;
+          mCtx.stroke();
+
+          [0.355, 0.82].forEach(function (jamT) {
+            const jmp = minimapPoints.project(riverCurve.getPointAt(jamT));
+            mCtx.beginPath();
+            mCtx.arc(jmp.x, jmp.y, 4.8, 0, Math.PI * 2);
+            mCtx.fillStyle = '#fb923c';
+            mCtx.fill();
+            mCtx.strokeStyle = '#ffffff';
+            mCtx.lineWidth = 1.4;
+            mCtx.stroke();
+          });
+
+          fleetBoats.forEach(function (boat, idx) {
+            const mp = minimapPoints.project(boat.group.position);
+            const isPlayer = idx === gameState.assignedBoatIdx;
+            mCtx.beginPath();
+            mCtx.arc(mp.x, mp.y, isPlayer ? 5.8 : 4.0, 0, Math.PI * 2);
+            mCtx.fillStyle = boat.cfg.hex;
+            mCtx.fill();
+            mCtx.strokeStyle = isPlayer ? '#ffffff' : '#0f172a';
+            mCtx.lineWidth = isPlayer ? 2.2 : 1;
+            mCtx.stroke();
+          });
+        }
+
+        // =====================================================================
+        // 10. UI HELPERS: TOAST, NPC BUBBLES, SPEED TOGGLE, STAGE VISIBILITY
+        // =====================================================================
+        let toastTimeout = null;
+        function showToast(msg, isWarning) {
+          const box = $('toast-box');
+          const inner = $('toast-inner');
+          const txt = $('toast-text');
+          if (!box || !inner || !txt) return;
+          txt.textContent = msg;
+          if (isWarning !== false) {
+            inner.className = 'glass-panel rounded-2xl px-4 py-2.5 border-rose-400/70 bg-rose-950/85 text-center shadow-2xl';
+            txt.className = 'font-title text-sm sm:text-base text-rose-200';
+          } else {
+            inner.className = 'glass-panel rounded-2xl px-4 py-2.5 border-emerald-400/70 bg-emerald-950/85 text-center shadow-2xl';
+            txt.className = 'font-title text-sm sm:text-base text-emerald-200';
+          }
+          box.classList.remove('hidden');
+          if (toastTimeout) clearTimeout(toastTimeout);
+          toastTimeout = setTimeout(function () { box.classList.add('hidden'); }, 2600);
+        }
+
+        const speechLayer = $('speech-layer');
+        const activeBubbles = [];
+        function showNpcBubble(rider, text) {
+          if (!speechLayer || !rider || rider.isPlayer || !rider.mesh) return;
+          const el = document.createElement('div');
+          el.className = 'npc-bubble';
+          el.textContent = rider.name + ': ' + text;
+          speechLayer.appendChild(el);
+          activeBubbles.push({ el: el, mesh: rider.mesh, life: 2.3 });
+        }
+
+        const tempBubbleVec = new THREE.Vector3();
+        function updateNpcBubbles(dt) {
+          for (let i = activeBubbles.length - 1; i >= 0; i--) {
+            const b = activeBubbles[i];
+            b.life -= dt;
+            if (b.life <= 0) {
+              b.el.remove();
+              activeBubbles.splice(i, 1);
+              continue;
+            }
+            b.mesh.getWorldPosition(tempBubbleVec);
+            tempBubbleVec.y += 1.85;
+            tempBubbleVec.project(camera);
+            if (tempBubbleVec.z > 1) {
+              b.el.style.display = 'none';
+            } else {
+              b.el.style.display = 'block';
+              b.el.style.left = ((tempBubbleVec.x * 0.5 + 0.5) * window.innerWidth) + 'px';
+              b.el.style.top = ((-tempBubbleVec.y * 0.5 + 0.5) * window.innerHeight) + 'px';
+            }
+          }
+        }
+
+        function hideAllStages() {
+          [
+            'stage-title', 'queue-hud', 'karaoke-box',
+            'boarding-top-hud', 'stage-boarding', 'stage-prep',
+            'ride-hud', 'stage-disembark', 'dryer-top-hud',
+            'stage-dryer', 'stage-result'
+          ].forEach(function (id) {
+            const el = $(id);
+            if (el) el.classList.add('hidden');
+          });
+        }
+
+        function toggleSpeed() {
+          sound.initFromGesture();
+          gameState.speedMultiplier = gameState.speedMultiplier === 1 ? 2 : 1;
+          const label = gameState.speedMultiplier + 'x';
+          ['btn-queue-speed', 'btn-board-speed', 'btn-ride-speed', 'btn-dryer-speed'].forEach(function (id) {
+            const el = $(id);
+            if (el) el.textContent = label;
+          });
+          sound.playClick();
+        }
+
+        // =====================================================================
+        // 11. 360° MOUSE & TOUCH DRAG LOOK-AROUND
+        // =====================================================================
+        let isDragging = false;
+        let lastPtrX = 0;
+        let lastPtrY = 0;
+
+        function onPointerDown(e) {
+          isDragging = true;
+          const pt = e.touches ? e.touches[0] : e;
+          lastPtrX = pt.clientX;
+          lastPtrY = pt.clientY;
+        }
+        function onPointerMove(e) {
+          if (!isDragging) return;
+          const pt = e.touches ? e.touches[0] : e;
+          const dx = pt.clientX - lastPtrX;
+          const dy = pt.clientY - lastPtrY;
+          lastPtrX = pt.clientX;
+          lastPtrY = pt.clientY;
+          gameState.lookYaw -= dx * 0.0055;
+          gameState.lookPitch = clampPitch(gameState.lookPitch - dy * 0.0045);
+        }
+        function onPointerUp() {
+          isDragging = false;
+        }
+        canvas.addEventListener('mousedown', onPointerDown);
+        window.addEventListener('mousemove', onPointerMove);
+        window.addEventListener('mouseup', onPointerUp);
+        canvas.addEventListener('touchstart', onPointerDown, { passive: true });
+        window.addEventListener('touchmove', onPointerMove, { passive: true });
+        window.addEventListener('touchend', onPointerUp);
+
+        // =====================================================================
+        // 12. STAGE FLOW FUNCTIONS
+        // =====================================================================
+        function triggerKaraokeVerse(idx) {
+          const verse = AMAZON_SONG_LYRICS[idx % AMAZON_SONG_LYRICS.length];
+          const stepEl = $('karaoke-step');
+          const lyricEl = $('karaoke-lyric');
+          if (stepEl) stepEl.textContent = ((idx % AMAZON_SONG_LYRICS.length) + 1) + ' / ' + AMAZON_SONG_LYRICS.length;
+          if (lyricEl) {
+            lyricEl.classList.remove('karaoke-text');
+            void lyricEl.offsetWidth;
+            lyricEl.textContent = verse.display;
+            lyricEl.classList.add('karaoke-text');
+          }
+          sound.speakCast(verse.tts, false);
+        }
+
+        function startWaitingQueue() {
+          sound.initFromGesture();
+          sound.playClick();
+          hideAllStages();
+          gameState.stage = 'waiting';
+          gameState.queueSpot = QUEUE_TOTAL_SPOTS;
+          gameState.queuePhase = 'pause';
+          gameState.queuePhaseTimer = 0;
+          gameState.queuePauseDuration = 4.6 + Math.random() * 1.4;
+          gameState.queueMoveDuration = 1.5;
+          gameState.queueVisualProgress = 0;
+          gameState.queueFromProgress = 0;
+          gameState.queueToProgress = 0;
+          gameState.queueVerseIdx = 0;
+          gameState.queueVerseTimer = 5.4;
+          gameState.lookYaw = -0.25;
+          gameState.lookPitch = 0.02;
+
+          const qHud = $('queue-hud');
+          const kBox = $('karaoke-box');
+          if (qHud) qHud.classList.remove('hidden');
+          if (kBox) kBox.classList.remove('hidden');
+          sound.startJungleBGM();
+          triggerKaraokeVerse(0);
+
+          setTimeout(function () {
+            const h = $('queue-drag-hint');
+            if (h) h.style.opacity = '0';
+          }, 5500);
+        }
+
+        function renderSeatButtons() {
+          const container = $('seat-buttons-container');
+          if (!container) return;
+          container.innerHTML = '';
+          const r = 68;
+          for (let i = 0; i < 8; i++) {
+            const ang = (i / 8) * Math.PI * 2 - Math.PI / 2;
+            const btn = document.createElement('button');
+            btn.className = 'seat-btn';
+            btn.style.left = (88 + Math.cos(ang) * r) + 'px';
+            btn.style.top = (88 + Math.sin(ang) * r) + 'px';
+            const selected = i === gameState.selectedSeat;
+            btn.style.backgroundColor = selected ? '#f59e0b' : 'rgba(15, 23, 42, 0.9)';
+            btn.style.color = selected ? '#0f172a' : '#e2e8f0';
+            btn.style.border = selected ? '2px solid #fef08a' : '2px solid rgba(56, 189, 248, 0.5)';
+            btn.innerHTML = '<span>' + (i + 1) + '번</span><span class="text-[9px]">' + (selected ? '선택' : '좌석') + '</span>';
+            btn.onclick = (function (seatIdx) {
+              return function () {
+                sound.initFromGesture();
+                gameState.selectedSeat = seatIdx;
+                sound.playClick();
+                renderSeatButtons();
+              };
+            })(i);
+            container.appendChild(btn);
+          }
+        }
+
+        function enterBoardingStage() {
+          sound.stopJungleBGM();
+          hideAllStages();
+          gameState.stage = 'boarding';
+          gameState.boardingArrived = false;
+          gameState.boardingWaitTotal = 6.2;
+          gameState.boardingWaitTimer = 0;
+          gameState.lookYaw = 0;
+          gameState.lookPitch = -0.15;
+
+          const cfg = BOAT_FLEET_CONFIG[gameState.assignedBoatIdx];
+          if ($('boarding-boat-badge')) {
+            $('boarding-boat-badge').textContent = '🚤 ' + cfg.label + ' 배정';
+            $('boarding-boat-badge').style.backgroundColor = cfg.hex;
+          }
+          if ($('boarding-boat-title')) $('boarding-boat-title').textContent = cfg.label;
+          if ($('boarding-center-label')) $('boarding-center-label').textContent = cfg.label;
+          if ($('boarding-raft-ring')) $('boarding-raft-ring').style.borderColor = cfg.hex;
+          if ($('boarding-arrived-banner')) {
+            $('boarding-arrived-banner').classList.add('hidden');
+            $('boarding-arrived-banner').textContent = '✅ ' + cfg.label + ' 보트 도착! 지금 탑승해 주세요!';
+          }
+
+          const btnBoard = $('btn-board-boat');
+          if (btnBoard) {
+            btnBoard.disabled = true;
+            btnBoard.className = 'w-full py-3 rounded-2xl font-title text-lg sm:text-xl text-slate-300 bg-slate-700/75 border border-slate-500/50 cursor-not-allowed transition';
+            btnBoard.textContent = '⏳ ' + cfg.label + ' 보트 도착 대기 중...';
+          }
+
+          renderSeatButtons();
+          if ($('boarding-top-hud')) $('boarding-top-hud').classList.remove('hidden');
+          if ($('stage-boarding')) $('stage-boarding').classList.remove('hidden');
+          sound.speakCast('회전 승하차장입니다! ' + cfg.label + ' 보트가 올라오고 있으니 원하시는 좌석을 미리 선택해 주세요!');
+        }
+
+        function enterSeatedPrep() {
+          sound.initFromGesture();
+          sound.playClick();
+          hideAllStages();
+          gameState.stage = 'prep';
+          gameState.bagPlacement = 'feet';
+          gameState.vinylState = 'none';
+          gameState.lookYaw = 0;
+          gameState.lookPitch = -0.22;
+
+          const boat = getActiveBoat();
+          gameState.riders = [];
+          for (let i = 0; i < 8; i++) {
+            const isPlayer = i === gameState.selectedSeat;
+            boat.npcMeshes[i].visible = !isPlayer;
+            gameState.riders.push({
+              seat: i,
+              name: isPlayer ? '나 (플레이어)' : NPC_PROFILES[i].name,
+              isPlayer: isPlayer,
+              wetness: 0,
+              mesh: boat.npcMeshes[i],
+              armRaiseTimer: 0
+            });
+          }
+          boat.backpack.visible = false;
+          boat.vinylMesh.visible = false;
+
+          if ($('prep-step-badge')) $('prep-step-badge').textContent = 'STEP 1 / 2 · 가방 위치 선택';
+          if ($('prep-bag-section')) $('prep-bag-section').classList.remove('hidden');
+          if ($('prep-vinyl-section')) $('prep-vinyl-section').classList.add('hidden');
+          if ($('prep-launch-section')) $('prep-launch-section').classList.add('hidden');
+          if ($('stage-prep')) $('stage-prep').classList.remove('hidden');
+          sound.speakCast('자리에 앉으셨나요? 먼저 가방을 발 밑에 둘지, 품에 안고 있을지 선택해 주세요!');
+        }
+
+        function positionPlayerItemsInBoat() {
+          const boat = getActiveBoat();
+          const ang = (gameState.selectedSeat / 8) * Math.PI * 2;
+          const dirX = -Math.cos(ang);
+          const dirZ = -Math.sin(ang);
+
+          boat.backpack.visible = true;
+          if (gameState.bagPlacement === 'feet') {
+            boat.backpack.position.set(Math.cos(ang) * 0.95, 0.32, Math.sin(ang) * 0.95);
+          } else {
+            boat.backpack.position.set(Math.cos(ang) * 1.15, 0.88, Math.sin(ang) * 1.15);
+          }
+          boat.backpack.lookAt(0, boat.backpack.position.y, 0);
+
+          if (gameState.vinylState !== 'none') {
+            boat.vinylMesh.visible = true;
+            boat.vinylMesh.position.set(Math.cos(ang) * 1.05 + dirX * 0.1, 0.95, Math.sin(ang) * 1.05 + dirZ * 0.1);
+            boat.vinylMesh.lookAt(0, 1.4, 0);
+          }
+        }
+
+        function startRide() {
+          sound.initFromGesture();
+          sound.playClick();
+          hideAllStages();
+          gameState.stage = 'riding';
+          gameState.rideTime = 0;
+          gameState.fleetMasterT = 0.01;
+          gameState.currentZoneIdx = -1;
+          gameState.score = 100;
+          gameState.playerWetness = 0;
+          gameState.bagWetness = 0;
+          gameState.lookYaw = 0;
+          gameState.lookPitch = -0.12;
+          gameState.splashTimer = 1.8;
+          gameState.bumpTimer = 2.4;
+          gameState.jamType = null;
+          gameState.jamTimer = 0;
+          gameState.jamDuration = 0;
+          gameState.rockJamDone = false;
+          gameState.conveyorJamDone = false;
+          gameState.jamEscapeCount = 0;
+          gameState.jamBumpTimer = 0;
+          gameState.jamNpcTimer = 0;
+          gameState.jamSplashTimer = 0;
+
+          const cfg = BOAT_FLEET_CONFIG[gameState.assignedBoatIdx];
+          if ($('hud-boat-badge')) {
+            $('hud-boat-badge').textContent = cfg.label;
+            $('hud-boat-badge').style.backgroundColor = cfg.hex;
+          }
+
+          const vBadge = $('hud-vinyl-badge');
+          if (vBadge) {
+            if (gameState.vinylState === 'loose') {
+              vBadge.textContent = '⚠️ 비닐 들뜸 (물 2배!)';
+              vBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-500/35 text-rose-200 border border-rose-400/50';
+            } else {
+              vBadge.textContent = '🛡️ 비닐 밀착';
+              vBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/30 text-emerald-200 border border-emerald-400/40';
+            }
+          }
+
+          if ($('ride-hud')) $('ride-hud').classList.remove('hidden');
+          const rHint = $('ride-drag-hint');
+          if (rHint) {
+            rHint.style.opacity = '1';
+            setTimeout(function () { rHint.style.opacity = '0'; }, 5000);
+          }
+        }
+
+        function triggerRandomSplash(zone) {
+          const intensity = zone.splashIntensity || 1.0;
+          const boat = getActiveBoat();
+          const hitSeat = Math.floor(Math.random() * 8);
+          const isPlayerHit = hitSeat === gameState.selectedSeat || Math.random() < 0.42;
+
+          sound.playSplash(intensity);
+          spawn3dSplashBurst(boat.group, new THREE.Vector3((Math.random() - 0.5) * 2.2, 0.5, (Math.random() - 0.5) * 2.2));
+
+          gameState.riders.forEach(function (r) {
+            if (!r.isPlayer && (r.seat === hitSeat || Math.random() < 0.35)) {
+              r.wetness = Math.min(100, r.wetness + Math.round((6 + Math.random() * 10) * intensity));
+              r.armRaiseTimer = 1.4;
+              if (r.seat === hitSeat) {
+                showNpcBubble(r, NPC_REACTIONS[Math.floor(Math.random() * NPC_REACTIONS.length)]);
+              }
+            }
+          });
+
+          if (isPlayerHit) {
+            const vinylMult = gameState.vinylState === 'loose' ? 2.0 : 0.72;
+            const addWet = Math.round((5 + Math.random() * 8) * intensity * vinylMult);
+            gameState.playerWetness = Math.min(100, gameState.playerWetness + addWet);
+            if (gameState.riders[gameState.selectedSeat]) {
+              gameState.riders[gameState.selectedSeat].wetness = gameState.playerWetness;
+            }
+            gameState.score += Math.round(45 * intensity);
+
+            const bagHitMult = (zone.isOverhead && gameState.bagPlacement === 'hug') || (!zone.isOverhead && gameState.bagPlacement === 'feet') ? 1.55 : 0.65;
+            gameState.bagWetness = Math.min(100, gameState.bagWetness + Math.round((3 + Math.random() * 6) * intensity * bagHitMult * (gameState.vinylState === 'loose' ? 1.4 : 0.8)));
+
+            const flash = $('splash-flash');
+            if (flash) {
+              flash.style.opacity = '1';
+              setTimeout(function () { flash.style.opacity = '0'; }, 240);
+            }
+            spawnScreenDroplets(gameState.vinylState === 'loose' ? 14 : 7);
+
+            if (gameState.vinylState === 'loose' && Math.random() < 0.65) {
+              const surge = $('water-surge');
+              if (surge) {
+                surge.classList.add('active');
+                setTimeout(function () { surge.classList.remove('active'); }, 550);
+              }
+              showToast(LOOSE_VINYL_ALERTS[Math.floor(Math.random() * LOOSE_VINYL_ALERTS.length)], true);
+            }
+          }
+        }
+
+        function enterDisembarkStage() {
+          sound.setConveyorClack(false);
+          hideAllStages();
+          gameState.stage = 'disembark';
+          gameState.postRideWetness = Math.round(gameState.playerWetness);
+
+          const cfg = BOAT_FLEET_CONFIG[gameState.assignedBoatIdx];
+          if ($('disembark-desc')) {
+            $('disembark-desc').textContent =
+              cfg.label + '가 오르막 컨베이어를 타고 승하차장으로 돌아왔습니다. 하차 후 출구 광장의 전신 열풍 건조기로 이동해 볼까요?';
+          }
+          if ($('stage-disembark')) $('stage-disembark').classList.remove('hidden');
+          sound.speakCast('수고하셨습니다! ' + cfg.label + ' 보트에서 안전하게 하차해 주세요! 출구 광장에 따뜻한 전신 열풍 건조기가 준비되어 있습니다!');
+        }
+
+        function enterDryerStage() {
+          sound.initFromGesture();
+          sound.playClick();
+          hideAllStages();
+          gameState.stage = 'dryer';
+          gameState.dryerOn = false;
+          gameState.lookYaw = 0;
+          gameState.lookPitch = 0.05;
+
+          updateDryerUI();
+          if ($('dryer-top-hud')) $('dryer-top-hud').classList.remove('hidden');
+          if ($('stage-dryer')) $('stage-dryer').classList.remove('hidden');
+          sound.speakCast('전신 열풍 건조기 부스입니다! 버튼을 눌러 따뜻한 바람으로 옷과 가방을 말려보세요!');
+        }
+
+        function updateDryerUI() {
+          const wet = Math.round(gameState.playerWetness);
+          const bagWet = Math.round(gameState.bagWetness);
+          if ($('dryer-wet-text')) $('dryer-wet-text').textContent = wet + '%';
+          if ($('dryer-wet-bar')) $('dryer-wet-bar').style.width = wet + '%';
+          if ($('dryer-bag-wet-text')) $('dryer-bag-wet-text').textContent = bagWet + '%';
+          if ($('dryer-bag-wet-bar')) $('dryer-bag-wet-bar').style.width = bagWet + '%';
+
+          const btn = $('btn-toggle-dryer');
+          const msg = $('dryer-status-msg');
+          if (!btn || !msg) return;
+          if (wet <= 0 && bagWet <= 0) {
+            msg.textContent = '☀️ 완벽하게 뽀송뽀송해졌습니다! 결과 리포트를 확인하세요!';
+            btn.textContent = '☀️ 건조 완료!';
+            btn.className = 'btn-emerald w-full py-3.5 rounded-2xl font-title text-lg sm:text-xl text-white';
+            if (gameState.dryerOn) {
+              gameState.dryerOn = false;
+              sound.stopDryerSound();
+              if ($('warm-glow')) $('warm-glow').style.opacity = '0';
+              dryerLampMat.color.setHex(0x64748b);
+              dryerWarmLight.intensity = 0;
+            }
+          } else if (gameState.dryerOn) {
+            msg.textContent = '🔥 쏴아아~ 따뜻한 열풍으로 옷과 가방의 물기가 증발하고 있어요!';
+            btn.textContent = '⏹️ 열풍 건조기 끄기';
+            btn.className = 'btn-dryer-on w-full py-3.5 rounded-2xl font-title text-lg sm:text-xl text-white';
+          } else {
+            msg.textContent = '버튼을 눌러 따뜻한 열풍 건조기를 켜보세요!';
+            btn.textContent = '🔥 열풍 건조기 켜기 (따뜻한 바람 쐬기)';
+            btn.className = 'btn-jungle w-full py-3.5 rounded-2xl font-title text-lg sm:text-xl text-white';
+          }
+        }
+
+        function showResultStage() {
+          sound.stopDryerSound();
+          if ($('warm-glow')) $('warm-glow').style.opacity = '0';
+          hideAllStages();
+          gameState.stage = 'result';
+
+          const cfg = BOAT_FLEET_CONFIG[gameState.assignedBoatIdx];
+          const nextCfg = BOAT_FLEET_CONFIG[(gameState.assignedBoatIdx + 1) % FLEET_SIZE];
+          if ($('res-boat-badge')) $('res-boat-badge').textContent = cfg.label + ' · ' + (gameState.selectedSeat + 1) + '번 좌석';
+
+          const vEl = $('res-vinyl-badge');
+          if (vEl) {
+            if (gameState.vinylState === 'loose') {
+              vEl.textContent = '⚠️ 찍찍이 불량';
+              vEl.className = 'font-bold text-rose-300 text-[11px]';
+            } else {
+              vEl.textContent = '🛡️ 완벽 밀착';
+              vEl.className = 'font-bold text-emerald-200 text-[11px]';
+            }
+          }
+
+          const bagLabel = gameState.bagPlacement === 'hug' ? '품에 안기' : '발 밑';
+          if ($('res-bag-info')) $('res-bag-info').textContent = bagLabel + ' · ' + Math.round(gameState.bagWetness) + '%';
+          if ($('res-jam-escapes')) $('res-jam-escapes').textContent = gameState.jamEscapeCount + '회';
+
+          const beforeW = gameState.postRideWetness;
+          const afterW = Math.round(gameState.playerWetness);
+          if ($('res-wet-before')) $('res-wet-before').textContent = beforeW + '%';
+          if ($('res-wet-after')) $('res-wet-after').textContent = afterW + '%';
+          if ($('res-score')) $('res-score').textContent = gameState.score.toLocaleString();
+
+          const dryBadge = $('res-dry-badge');
+          if (dryBadge) {
+            if (afterW <= 5) dryBadge.textContent = '☀️ 완벽 건조 뽀송왕!';
+            else if (afterW < beforeW) dryBadge.textContent = '🌬️ 적당히 말림';
+            else dryBadge.textContent = '💧 자연 건조파';
+          }
+
+          const commentEl = $('res-comment');
+          if (commentEl) {
+            if (beforeW >= 75) commentEl.textContent = '"오늘 아마존 물벼락의 진정한 주인공! 완벽한 스릴이었어요!"';
+            else if (beforeW >= 40) commentEl.textContent = '"적당히 시원하고 짜릿한 최고의 아마존 급류 탐험이었어요!"';
+            else commentEl.textContent = '"놀라운 행운! 물벼락을 요리조리 피해간 생존 전문가시네요!"';
+          }
+
+          const sorted = gameState.riders.slice().sort(function (a, b) { return b.wetness - a.wetness; });
+          const rankEl = $('res-ranking');
+          if (rankEl) {
+            rankEl.innerHTML = '';
+            sorted.forEach(function (r, idx) {
+              const row = document.createElement('div');
+              row.className = r.isPlayer
+                ? 'flex items-center justify-between px-3 py-1.5 rounded-xl bg-amber-500/25 border border-amber-400/60 text-xs font-bold'
+                : 'flex items-center justify-between px-3 py-1.5 rounded-xl bg-black/35 border border-white/10 text-xs';
+              row.innerHTML =
+                '<div class="flex items-center gap-2">' +
+                '<span class="font-title text-amber-300 w-6">' + (idx + 1) + '위</span>' +
+                '<span class="' + (r.isPlayer ? 'text-amber-200' : 'text-emerald-100') + '">' + r.name + ' (' + (r.seat + 1) + '번)</span>' +
+                '</div>' +
+                '<span class="font-title text-sky-300">' + Math.round(r.wetness) + '%</span>';
+              rankEl.appendChild(row);
+            });
+          }
+
+          if ($('btn-replay')) $('btn-replay').textContent = '🔄 다음 보트(' + nextCfg.label + ')로 다시 타기';
+          if ($('stage-result')) $('stage-result').classList.remove('hidden');
+        }
+
+        // =====================================================================
+        // 13. BUTTON EVENT LISTENERS
+        // =====================================================================
+        if ($('btn-title-mute')) $('btn-title-mute').onclick = function () { sound.initFromGesture(); sound.toggleMute(); };
+        if ($('btn-start-queue')) $('btn-start-queue').onclick = startWaitingQueue;
+        if ($('btn-skip-queue')) $('btn-skip-queue').onclick = function () { sound.initFromGesture(); sound.playClick(); enterBoardingStage(); };
+        if ($('btn-queue-speed')) $('btn-queue-speed').onclick = toggleSpeed;
+        if ($('btn-board-speed')) $('btn-board-speed').onclick = toggleSpeed;
+        if ($('btn-ride-speed')) $('btn-ride-speed').onclick = toggleSpeed;
+        if ($('btn-dryer-speed')) $('btn-dryer-speed').onclick = toggleSpeed;
+
+        ['btn-queue-mute', 'btn-board-mute', 'btn-ride-mute', 'btn-dryer-mute'].forEach(function (id) {
+          const el = $(id);
+          if (el) el.onclick = function () { sound.initFromGesture(); sound.toggleMute(); };
+        });
+
+        if ($('btn-board-boat')) {
+          $('btn-board-boat').onclick = function () {
+            if (gameState.boardingArrived) enterSeatedPrep();
+          };
+        }
+
+        function chooseBag(pos) {
+          sound.initFromGesture();
+          sound.playClick();
+          gameState.bagPlacement = pos;
+          positionPlayerItemsInBoat();
+          if ($('prep-step-badge')) $('prep-step-badge').textContent = 'STEP 2 / 2 · 방수 비닐 막 붙이기';
+          if ($('prep-bag-section')) $('prep-bag-section').classList.add('hidden');
+          if ($('prep-vinyl-section')) $('prep-vinyl-section').classList.remove('hidden');
+        }
+        if ($('btn-bag-feet')) $('btn-bag-feet').onclick = function () { chooseBag('feet'); };
+        if ($('btn-bag-hug')) $('btn-bag-hug').onclick = function () { chooseBag('hug'); };
+
+        if ($('btn-attach-vinyl')) {
+          $('btn-attach-vinyl').onclick = function () {
+            sound.initFromGesture();
+            const isLoose = Math.random() < 0.55;
+            gameState.vinylState = isLoose ? 'loose' : 'tight';
+            sound.playVelcro(!isLoose);
+            positionPlayerItemsInBoat();
+
+            if ($('prep-vinyl-section')) $('prep-vinyl-section').classList.add('hidden');
+            if ($('prep-launch-section')) $('prep-launch-section').classList.remove('hidden');
+
+            const box = $('prep-vinyl-result-box');
+            const title = $('prep-vinyl-result-title');
+            const desc = $('prep-vinyl-result-desc');
+            if (box && title && desc) {
+              if (isLoose) {
+                box.className = 'rounded-2xl p-3 mb-4 border border-rose-400/60 bg-rose-950/65 text-center';
+                title.className = 'font-title text-lg mb-0.5 text-rose-300';
+                title.textContent = '😱 앗! 찍찍이가 잘 안 붙었어요!';
+                desc.textContent = '비닐 한쪽이 들떠서 펄럭입니다... 급류에서 물이 2배로 들어올 수 있어요!';
+                sound.speakCast('어이쿠, 비닐 막 찍찍이가 조금 헐겁네요! 물벼락 조심하시고 출발합니다!');
+              } else {
+                box.className = 'rounded-2xl p-3 mb-4 border border-emerald-400/60 bg-emerald-950/65 text-center';
+                title.className = 'font-title text-lg mb-0.5 text-emerald-300';
+                title.textContent = '✅ 비닐 막이 짱짱하게 잘 붙었습니다!';
+                desc.textContent = '물보라를 꽤 잘 막아줄 것 같아요! 즐거운 탐험 되세요!';
+                sound.speakCast('비닐 막 완벽하게 붙으셨습니다! 자, 아마존 익스프레스 출발합니다!');
+              }
+            }
+          };
+        }
+
+        if ($('btn-launch-ride')) $('btn-launch-ride').onclick = startRide;
+        if ($('btn-go-dryer')) $('btn-go-dryer').onclick = enterDryerStage;
+
+        if ($('btn-toggle-dryer')) {
+          $('btn-toggle-dryer').onclick = function () {
+            sound.initFromGesture();
+            if (gameState.playerWetness <= 0 && gameState.bagWetness <= 0) {
+              showResultStage();
+              return;
+            }
+            gameState.dryerOn = !gameState.dryerOn;
+            if (gameState.dryerOn) {
+              sound.startDryerSound();
+              if ($('warm-glow')) $('warm-glow').style.opacity = '1';
+              dryerLampMat.color.setHex(0xf97316);
+              dryerWarmLight.intensity = 2.4;
+            } else {
+              sound.stopDryerSound();
+              if ($('warm-glow')) $('warm-glow').style.opacity = '0';
+              dryerLampMat.color.setHex(0x64748b);
+              dryerWarmLight.intensity = 0;
+            }
+            updateDryerUI();
+          };
+        }
+
+        if ($('btn-dryer-to-result')) $('btn-dryer-to-result').onclick = showResultStage;
+
+        if ($('btn-replay')) {
+          $('btn-replay').onclick = function () {
+            sound.initFromGesture();
+            gameState.assignedBoatIdx = (gameState.assignedBoatIdx + 1) % FLEET_SIZE;
+            enterBoardingStage();
+          };
+        }
+
+        // =====================================================================
+        // 14. FLEET POSITIONING & SMOOTH WAVE-ONLY MOTION
+        // =====================================================================
+        function getWaveZoneEase(t) {
+          if (t < 0.22 || t > 0.48) return 0;
+          return Math.sin(((t - 0.22) / (0.48 - 0.22)) * Math.PI);
+        }
+
+        function updateFleetPositions(now, dt) {
+          fleetBoats.forEach(function (boat, idx) {
+            const offset = ((idx - gameState.assignedBoatIdx + FLEET_SIZE) % FLEET_SIZE) / FLEET_SIZE;
+            const t = (gameState.fleetMasterT + offset) % 1;
+            const pt = riverCurve.getPointAt(t);
+            const waveEase = getWaveZoneEase(t);
+
+            // Gentle, comfortable bobbing/swaying ONLY in middle wave zone (0.22~0.48)
+            const bobY = waveEase > 0 ? Math.sin(now * 0.0045 + idx) * 0.12 * waveEase : 0;
+            const roll = waveEase > 0 ? Math.sin(now * 0.0038 + idx) * 0.035 * waveEase : 0;
+            const pitch = waveEase > 0 ? Math.cos(now * 0.0032 + idx) * 0.03 * waveEase : 0;
+
+            boat.group.position.set(pt.x, pt.y + bobY, pt.z);
+            boat.group.rotation.x = pitch;
+            boat.group.rotation.z = roll;
+
+            if (idx === gameState.assignedBoatIdx && gameState.stage === 'riding') {
+              gameState.raftSpinAngle += gameState.raftSpinVel * dt;
+              boat.group.rotation.y = gameState.raftSpinAngle;
+              if (gameState.vinylState === 'loose' && boat.vinylMesh.visible) {
+                boat.vinylMesh.rotation.z = Math.sin(now * 0.014) * 0.22;
+              }
+            } else {
+              boat.group.rotation.y += 0.25 * dt;
+            }
+          });
+        }
+
+        function updateRideHUD() {
+          const zIdx = ZONES.findIndex(function (z) { return gameState.rideTime >= z.start && gameState.rideTime < z.end; });
+          const zone = ZONES[zIdx >= 0 ? zIdx : ZONES.length - 1];
+          if ($('hud-zone-icon')) $('hud-zone-icon').textContent = zone.icon;
+          if ($('hud-zone-name')) $('hud-zone-name').textContent = zone.name;
+
+          const curM = String(Math.floor(gameState.rideTime / 60)).padStart(2, '0');
+          const curS = String(Math.floor(gameState.rideTime % 60)).padStart(2, '0');
+          if ($('hud-time')) $('hud-time').textContent = curM + ':' + curS + ' / 03:00';
+          if ($('hud-progress')) $('hud-progress').style.width = Math.min(100, (gameState.rideTime / RIDE_DURATION) * 100) + '%';
+
+          if ($('hud-wetness')) $('hud-wetness').textContent = Math.round(gameState.playerWetness) + '%';
+          if ($('hud-bag-wetness')) $('hud-bag-wetness').textContent = Math.round(gameState.bagWetness) + '%';
+          if ($('hud-score')) $('hud-score').textContent = gameState.score.toLocaleString();
+          if ($('hud-speed-kmh')) $('hud-speed-kmh').textContent = Math.round(gameState.currentSpeedKmh) + ' km/h';
+
+          const shakeEl = $('hud-shake-level');
+          const jamWrap = $('hud-jam-progress-wrap');
+          const jamBar = $('hud-jam-progress-bar');
+          const inWaveZone = gameState.fleetMasterT >= 0.22 && gameState.fleetMasterT <= 0.48;
+
+          if (shakeEl && jamWrap && jamBar) {
+            if (gameState.jamType === 'rock') {
+              shakeEl.textContent = '🚧 협곡 끼임 정체';
+              shakeEl.className = 'font-title text-xs sm:text-sm text-orange-300 leading-tight';
+              jamWrap.classList.remove('hidden');
+              jamBar.style.width = Math.min(100, (gameState.jamTimer / Math.max(0.01, gameState.jamDuration)) * 100) + '%';
+            } else if (gameState.jamType === 'conveyor') {
+              shakeEl.textContent = '⏳ 컨베이어 진입 대기';
+              shakeEl.className = 'font-title text-xs sm:text-sm text-amber-300 leading-tight';
+              jamWrap.classList.remove('hidden');
+              jamBar.style.width = Math.min(100, (gameState.jamTimer / Math.max(0.01, gameState.jamDuration)) * 100) + '%';
+            } else {
+              jamWrap.classList.add('hidden');
+              if (inWaveZone) {
+                shakeEl.textContent = '🌊 파도 구간 (살짝 흔들림)';
+                shakeEl.className = 'font-title text-xs sm:text-sm text-sky-300 leading-tight';
+              } else {
+                shakeEl.textContent = '잔잔함';
+                shakeEl.className = 'font-title text-xs sm:text-sm text-emerald-300 leading-tight';
+              }
+            }
+          }
+        }
+
+        // =====================================================================
+        // 15. MAIN ANIMATION LOOP (SINGLE-START GUARDED)
+        // =====================================================================
+        let lastTime = performance.now();
+        let loopStarted = false;
+
+        function animate(now) {
+          requestAnimationFrame(animate);
+          const rawDt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+          lastTime = now;
+          const dt = rawDt * gameState.speedMultiplier;
+
+          turntable.rotation.y += 0.22 * rawDt;
+          waterfallParticles.forEach(function (p) {
+            p.position.y -= p.userData.speed * rawDt;
+            if (p.position.y < p.userData.baseY) {
+              p.position.y = p.userData.baseY + 11;
+            }
+          });
+
+          for (let i = splash3dParticles.length - 1; i >= 0; i--) {
+            const sp = splash3dParticles[i];
+            sp.life -= rawDt;
+            sp.vel.y -= 9.8 * rawDt;
+            sp.mesh.position.addScaledVector(sp.vel, rawDt);
+            if (sp.life <= 0) {
+              sp.parent.remove(sp.mesh);
+              splash3dParticles.splice(i, 1);
+            }
+          }
+
+          gameState.riders.forEach(function (r) {
+            if (!r.isPlayer && r.mesh && r.mesh.userData) {
+              if (r.armRaiseTimer > 0) {
+                r.armRaiseTimer -= rawDt;
+                r.mesh.userData.leftArm.rotation.z = 2.6;
+                r.mesh.userData.rightArm.rotation.z = -2.6;
+              } else {
+                r.mesh.userData.leftArm.rotation.z = 0.25;
+                r.mesh.userData.rightArm.rotation.z = -0.25;
+              }
+            }
+          });
+
+          // STAGE: TITLE
+          if (gameState.stage === 'title') {
+            gameState.fleetMasterT = (gameState.fleetMasterT + rawDt * 0.015) % 1;
+            updateFleetPositions(now, rawDt);
+            const ang = now * 0.00018;
+            camera.position.set(Math.cos(ang) * 42, 22, Math.sin(ang) * 42);
+            setCameraLookAtLevel(0, 6, 0);
+          }
+
+          // STAGE: WAITING QUEUE
+          else if (gameState.stage === 'waiting') {
+            gameState.fleetMasterT = (gameState.fleetMasterT + rawDt * 0.018) % 1;
+            updateFleetPositions(now, rawDt);
+
+            castMember.position.y = 1.1 + Math.abs(Math.sin(now * 0.0075)) * 0.22;
+            castMember.userData.leftArm.rotation.z = 0.8 + Math.sin(now * 0.009) * 0.7;
+            castMember.userData.rightArm.rotation.z = -1.2 + Math.cos(now * 0.009) * 0.45;
+            castMember.rotation.y = -Math.PI / 2 + Math.sin(now * 0.003) * 0.35;
+
+            gameState.queueVerseTimer -= rawDt;
+            if (gameState.queueVerseTimer <= 0) {
+              gameState.queueVerseIdx = (gameState.queueVerseIdx + 1) % AMAZON_SONG_LYRICS.length;
+              gameState.queueVerseTimer = 5.4;
+              triggerKaraokeVerse(gameState.queueVerseIdx);
+            }
+
+            gameState.queuePhaseTimer += dt;
+            const statusTag = $('queue-status-tag');
+
+            if (gameState.queuePhase === 'pause') {
+              if (statusTag) {
+                statusTag.textContent = '앞 보트 탑승 중... 잠시 대기';
+                statusTag.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/25 text-amber-200 border border-amber-400/40';
+              }
+              if (gameState.queuePhaseTimer >= gameState.queuePauseDuration) {
+                gameState.queuePhase = 'move';
+                gameState.queuePhaseTimer = 0;
+                gameState.queueFromProgress = gameState.queueVisualProgress;
+                const nextSpot = Math.max(0, gameState.queueSpot - 1);
+                gameState.queueToProgress = (QUEUE_TOTAL_SPOTS - nextSpot) / QUEUE_TOTAL_SPOTS;
+              }
+            } else {
+              if (statusTag) {
+                statusTag.textContent = '한 칸 앞으로 이동 중!';
+                statusTag.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/35 text-emerald-200 border border-emerald-400/50';
+              }
+              const stepRatio = Math.min(1, gameState.queuePhaseTimer / gameState.queueMoveDuration);
+              const eased = stepRatio < 0.5 ? 2 * stepRatio * stepRatio : 1 - Math.pow(-2 * stepRatio + 2, 2) / 2;
+              gameState.queueVisualProgress = gameState.queueFromProgress + (gameState.queueToProgress - gameState.queueFromProgress) * eased;
+
+              if (stepRatio >= 1) {
+                gameState.queueSpot--;
+                if (gameState.queueSpot <= 0) {
+                  enterBoardingStage();
+                } else {
+                  gameState.queuePhase = 'pause';
+                  gameState.queuePhaseTimer = 0;
+                  gameState.queuePauseDuration = 4.5 + Math.random() * 1.5;
+                }
+              }
+            }
+
+            const displaySpot = Math.max(1, gameState.queueSpot);
+            if ($('queue-rank-text')) $('queue-rank-text').textContent = displaySpot + '번째 / ' + QUEUE_TOTAL_SPOTS;
+            const remainingSpots = Math.max(0, gameState.queueSpot - (gameState.queuePhase === 'move' ? 0.5 : 0));
+            const estSeconds = Math.max(1, Math.round((remainingSpots * 6.5) / gameState.speedMultiplier));
+            if ($('queue-time-text')) $('queue-time-text').textContent = '예상 대기: 약 ' + estSeconds + '초 · 6대 순환 운행 중';
+            if ($('queue-progress-bar')) $('queue-progress-bar').style.width = Math.min(100, gameState.queueVisualProgress * 100) + '%';
+
+            const playerZ = 34 - gameState.queueVisualProgress * 19;
+            const walkBob = gameState.queuePhase === 'move' ? Math.abs(Math.sin(now * 0.012)) * 0.07 : 0;
+            camera.position.set(0, 1.65 + walkBob, playerZ);
+            applyLevelCameraRotation(gameState.lookPitch, gameState.lookYaw);
+
+            queueFrontNpcs.forEach(function (npc, idx) {
+              npc.position.set((idx % 2 === 0 ? -0.35 : 0.35), walkBob * 0.6, playerZ - 2.0 - idx * 1.7);
+            });
+            queueBackNpcs.forEach(function (npc, idx) {
+              npc.position.set((idx % 2 === 0 ? 0.35 : -0.35), walkBob * 0.6, playerZ + 2.0 + idx * 1.7);
+            });
+          }
+
+          // STAGE: BOARDING
+          else if (gameState.stage === 'boarding') {
+            if (!gameState.boardingArrived) {
+              gameState.boardingWaitTimer += dt;
+              const p = Math.min(1, gameState.boardingWaitTimer / gameState.boardingWaitTotal);
+              gameState.fleetMasterT = (0.88 + p * 0.12) % 1;
+              updateFleetPositions(now, dt);
+
+              const cfg = BOAT_FLEET_CONFIG[gameState.assignedBoatIdx];
+              const rem = Math.max(0, Math.ceil((gameState.boardingWaitTotal - gameState.boardingWaitTimer) / gameState.speedMultiplier));
+              if ($('boarding-status-title')) $('boarding-status-title').textContent = cfg.label + ' 보트 진입 중... (도착까지 약 ' + rem + '초)';
+              if ($('boarding-arrival-bar')) $('boarding-arrival-bar').style.width = (p * 100) + '%';
+
+              if (p >= 1) {
+                gameState.boardingArrived = true;
+                gameState.fleetMasterT = 0;
+                sound.playArrivalChime();
+                sound.speakCast(cfg.label + ' 보트 도착했습니다! 안전하게 탑승해 주세요!');
+                if ($('boarding-status-title')) $('boarding-status-title').textContent = '✅ ' + cfg.label + ' 보트 도착 완료!';
+                if ($('boarding-arrived-banner')) $('boarding-arrived-banner').classList.remove('hidden');
+                const btnBoard = $('btn-board-boat');
+                if (btnBoard) {
+                  btnBoard.disabled = false;
+                  btnBoard.className = 'btn-jungle w-full py-3 rounded-2xl font-title text-lg sm:text-xl text-white arrival-glow';
+                  btnBoard.textContent = '🚤 ' + cfg.label + ' 보트 탑승하기!';
+                }
+              }
+            } else {
+              updateFleetPositions(now, dt);
+            }
+
+            camera.position.set(0, 10.1, 6.2);
+            applyLevelCameraRotation(gameState.lookPitch, gameState.lookYaw);
+          }
+
+          // STAGE: SEATED PREP
+          else if (gameState.stage === 'prep') {
+            updateFleetPositions(now, dt);
+            updateSeatedCamera(getActiveBoat());
+          }
+
+          // STAGE: 3-MINUTE 3D RIDE
+          else if (gameState.stage === 'riding') {
+            gameState.rideTime += dt;
+            if (gameState.rideTime >= RIDE_DURATION) {
+              enterDisembarkStage();
+            } else {
+              const zIdx = Math.max(0, ZONES.findIndex(function (z) { return gameState.rideTime >= z.start && gameState.rideTime < z.end; }));
+              const zone = ZONES[zIdx];
+
+              if (zIdx !== gameState.currentZoneIdx) {
+                gameState.currentZoneIdx = zIdx;
+                sound.speakCast(zone.castLine);
+              }
+
+              const inCave = zIdx === 2;
+              hemiLight.intensity = inCave ? 0.25 : 0.95;
+              sunLight.intensity = inCave ? 0.15 : 1.05;
+              scene.fog.density = inCave ? 0.028 : 0.0085;
+
+              const surge = 1 + Math.sin(now * 0.002) * 0.08;
+
+              if (!gameState.rockJamDone && !gameState.jamType && gameState.fleetMasterT >= 0.34 && gameState.fleetMasterT <= 0.37) {
+                gameState.jamType = 'rock';
+                gameState.jamTimer = 0;
+                gameState.jamDuration = 6.5;
+                gameState.jamBumpTimer = 0.5;
+                gameState.jamNpcTimer = 0.35;
+                gameState.jamSplashTimer = 1.4;
+                sound.playBump();
+                showToast('🚧 좁은 바위 협곡에 보트가 걸렸어요!', true);
+                sound.speakCast('잠시 바위 협곡에 보트가 걸렸습니다! 뒤쪽 물살이 밀어줄 때까지 잠시만 기다려 주세요!');
+              }
+
+              if (!gameState.conveyorJamDone && !gameState.jamType && gameState.fleetMasterT >= 0.81 && gameState.fleetMasterT <= 0.83) {
+                gameState.jamType = 'conveyor';
+                gameState.jamTimer = 0;
+                gameState.jamDuration = 4.0;
+                gameState.jamNpcTimer = 0.45;
+                showToast('⏳ 컨베이어 진입 정체! 앞 보트 정렬 대기 중...', false);
+                sound.speakCast('오르막 컨베이어 진입 구간입니다. 앞 보트와 간격을 맞추기 위해 잠시 정체됩니다!');
+              }
+
+              if (gameState.jamType === 'rock') {
+                gameState.jamTimer += dt;
+                gameState.fleetMasterT = (gameState.fleetMasterT + 0.00025 * dt) % 1;
+                gameState.currentSpeedKmh = 0.4 + Math.abs(Math.sin(now * 0.003)) * 0.6;
+                gameState.raftSpinVel = 0.25;
+
+                gameState.jamBumpTimer -= dt;
+                if (gameState.jamBumpTimer <= 0) {
+                  gameState.jamBumpTimer = 1.65;
+                  sound.playBump();
+                }
+
+                gameState.jamNpcTimer -= dt;
+                if (gameState.jamNpcTimer <= 0) {
+                  gameState.jamNpcTimer = 1.45;
+                  const rNpc = gameState.riders[Math.floor(Math.random() * 8)];
+                  if (rNpc && !rNpc.isPlayer) {
+                    rNpc.armRaiseTimer = 1.2;
+                    showNpcBubble(rNpc, JAM_ROCK_REACTIONS[Math.floor(Math.random() * JAM_ROCK_REACTIONS.length)]);
+                  }
+                }
+
+                gameState.jamSplashTimer -= dt;
+                if (gameState.jamSplashTimer <= 0) {
+                  gameState.jamSplashTimer = 2.1;
+                  triggerRandomSplash({ id: 1, splashIntensity: gameState.vinylState === 'loose' ? 1.45 : 0.95, isOverhead: false });
+                }
+
+                if (gameState.jamTimer >= gameState.jamDuration) {
+                  gameState.rockJamDone = true;
+                  gameState.jamType = null;
+                  gameState.jamEscapeCount++;
+                  gameState.score += 120;
+                  sound.playWaterSurge();
+                  const b = getActiveBoat();
+                  spawn3dSplashBurst(b.group, new THREE.Vector3(0, 0.2, 2.1));
+                  showToast('🌊 뒷물살 서지! 막힘 구간 탈출!', false);
+                  sound.speakCast('뒷물살 서지가 밀어줍니다! 바위 협곡 탈출 성공!');
+                }
+              } else if (gameState.jamType === 'conveyor') {
+                gameState.jamTimer += dt;
+                gameState.fleetMasterT = (gameState.fleetMasterT + 0.00055 * dt) % 1;
+                gameState.currentSpeedKmh = 1.2 + Math.abs(Math.sin(now * 0.002)) * 0.8;
+                gameState.raftSpinVel = 0.06;
+
+                gameState.jamNpcTimer -= dt;
+                if (gameState.jamNpcTimer <= 0) {
+                  gameState.jamNpcTimer = 1.5;
+                  const rNpc = gameState.riders[Math.floor(Math.random() * 8)];
+                  if (rNpc && !rNpc.isPlayer) {
+                    showNpcBubble(rNpc, JAM_CONVEYOR_REACTIONS[Math.floor(Math.random() * JAM_CONVEYOR_REACTIONS.length)]);
+                  }
+                }
+
+                if (gameState.jamTimer >= gameState.jamDuration) {
+                  gameState.conveyorJamDone = true;
+                  gameState.jamType = null;
+                  gameState.jamEscapeCount++;
+                  gameState.score += 80;
+                  showToast('🎢 컨베이어 벨트 정렬 완료! 상승 시작!', false);
+                }
+              } else {
+                gameState.fleetMasterT = (gameState.fleetMasterT + (dt / RIDE_DURATION) * zone.speedFactor * surge) % 1;
+                gameState.currentSpeedKmh = zone.baseKmh * surge * gameState.speedMultiplier;
+              }
+
+              const onConveyorLift = (zIdx === 4 || gameState.fleetMasterT >= 0.86) && !gameState.jamType;
+              sound.setConveyorClack(onConveyorLift);
+              updateFleetPositions(now, dt);
+
+              const activeBoat = getActiveBoat();
+              raftLight.position.set(activeBoat.group.position.x, activeBoat.group.position.y + 2.2, activeBoat.group.position.z);
+              updateSeatedCamera(activeBoat);
+
+              gameState.bumpTimer -= dt;
+              if (gameState.bumpTimer <= 0 && !onConveyorLift && !gameState.jamType) {
+                gameState.bumpTimer = 3.2 + Math.random() * 3.0;
+                sound.playBump();
+                sound.playSplash(0.65 * zone.splashIntensity);
+                gameState.raftSpinVel = (Math.random() > 0.5 ? 1 : -1) * (0.45 + Math.random() * 0.35);
+                gameState.score += 35;
+                spawnScreenDroplets(5);
+                const rNpc = gameState.riders[Math.floor(Math.random() * 8)];
+                if (rNpc && !rNpc.isPlayer) {
+                  rNpc.armRaiseTimer = 1.5;
+                  showNpcBubble(rNpc, NPC_REACTIONS[Math.floor(Math.random() * 4)]);
+                }
+              }
+
+              gameState.splashTimer -= dt;
+              if (gameState.splashTimer <= 0 && !gameState.jamType) {
+                gameState.splashTimer = Math.max(1.3, 3.6 - zone.splashChance * 2.2) + Math.random() * 1.5;
+                if (Math.random() < zone.splashChance) triggerRandomSplash(zone);
+              }
+
+              updateRideHUD();
+              drawMinimap();
+            }
+          }
+
+          // STAGE: DISEMBARK
+          else if (gameState.stage === 'disembark') {
+            hemiLight.intensity = 0.95;
+            sunLight.intensity = 1.05;
+            scene.fog.density = 0.0085;
+            camera.position.set(0, 10.1, 6.2);
+            setCameraLookAtLevel(0, 8.5, 0);
+          }
+
+          // STAGE: FULL-BODY HOT AIR DRYER BOOTH
+          else if (gameState.stage === 'dryer') {
+            camera.position.set(-22, 1.75, 27.6);
+            applyLevelCameraRotation(gameState.lookPitch, gameState.lookYaw);
+
+            if (gameState.dryerOn) {
+              gameState.playerWetness = Math.max(0, gameState.playerWetness - dt * 14);
+              gameState.bagWetness = Math.max(0, gameState.bagWetness - dt * 11);
+              updateDryerUI();
+            }
+
+            dryerParticles.forEach(function (p) {
+              p.visible = gameState.dryerOn;
+              if (gameState.dryerOn) {
+                p.userData.angle += rawDt * 4.5;
+                p.userData.y += rawDt * 2.2;
+                if (p.userData.y > 3.6) p.userData.y = 0.2;
+                p.position.set(
+                  Math.cos(p.userData.angle) * p.userData.radius,
+                  p.userData.y,
+                  Math.sin(p.userData.angle) * p.userData.radius
+                );
+              }
+            });
+          }
+
+          updateDroplets(rawDt);
+          updateNpcBubbles(rawDt);
+
+          // Final safeguard: guarantee strictly level horizon every frame
+          camera.rotation.order = 'YXZ';
+          camera.rotation.z = 0;
+          renderer.render(scene, camera);
+        }
+
+        function startLoopOnce() {
+          if (loopStarted) return;
+          loopStarted = true;
+          lastTime = performance.now();
+          requestAnimationFrame(animate);
+        }
+
+        if (document.readyState === 'complete') {
+          startLoopOnce();
+        } else {
+          window.addEventListener('load', startLoopOnce);
+        }
+      }
+
+      ensureThreeLoaded(initGame);
+    })();
+  </script>
+</body>
+</html>
