@@ -2,11 +2,11 @@
 const atlas=new Image();
 atlas.src='park/tiles.webp';
 const districts={
-  european:{x:363,y:79,color:'#26689a',grass:'#a4ddba',icon:20,detail:'T익스프레스 · 퍼레이드'},
-  magic:{x:797,y:104,color:'#7750ab',grass:'#c9dca0',icon:16,detail:'회전목마 · 관람차'},
+  european:{x:363,y:79,color:'#26689a',grass:'#a4ddba',icon:20,detail:'모니모RUSH (T-express) · 퍼레이드'},
+  magic:{x:797,y:104,color:'#7750ab',grass:'#c9dca0',icon:16,detail:'로얄 쥬빌리 캐로셀 · 관람차'},
   american:{x:818,y:317,color:'#b1434c',grass:'#e8d797',icon:25,detail:'허리케인'},
   zootopia:{x:256,y:363,color:'#146851',grass:'#94d886',icon:21,detail:'판다월드 · 사파리'},
-  global:{x:670,y:499,color:'#9e5319',grass:'#f0d493',icon:17,detail:'굿즈 샵 · 캔디&쿠키'}
+  global:{x:670,y:499,color:'#9e5319',grass:'#f0d493',icon:17,detail:'그랜드 엠포리엄 · 캔디&쿠키 샵'}
 };
 const rideTiles={coaster:20,safari:22,panda:21,jeep:23,raft:24,hurricane:26,carousel:19,ferris:16,bumper:25,parade:27,shop:18,snack:17};
 const storeNames={shop:'그랜드 엠포리엄','snack-zootopia':'판다 스낵바','snack-global':'캔디&쿠키 샵','snack-magic':'간식 매점'};
@@ -75,21 +75,25 @@ function landscape(){
   }
   c.lineJoin=c.lineCap='round';
   for(const [line,width] of [
-    ['M612 687V436Q588 277 551 266L363 224Q295 214 272 158',30],
-    ['M612 432Q562 420 471 456T167 483Q109 468 142 414',26],
-    ['M167 483Q93 518 134 555M189 482Q248 509 295 536L350 556Q420 574 448 539L471 456M307 462L295 421',18],
-    ['M554 266Q679 238 711 206L697 162M688 226Q791 255 894 193M797 231L800 189',22],
-    ['M612 436Q750 403 846 430L832 364Q790 337 699 351L704 414M616 435L639 354L710 347',23],
-    ['M556 522L612 571Q691 597 734 564L712 502L612 477',19],
-    ['M265 176L178 188L222 272Q285 307 441 261L531 241L564 141L501 108',16]
+    ['M612 687Q612 632 664 597C717 562 576 521 630 455L657 422',31],
+    ['M664 597Q764 569 713 526L630 455M664 597L555 520',17],
+    ['M657 422Q582 414 525 438C448 468 479 548 383 530L288 487Q250 471 264 414L307 310Q320 269 377 251L430 225',23],
+    ['M525 438L476 375Q447 338 478 293L528 230Q569 203 601 214L667 188',21],
+    ['M264 414Q200 398 140 430L93 472Q65 511 104 550T200 560L288 487M264 414L300 420Q399 364 408 442L383 530M408 442L525 438',16],
+    ['M307 310L227 271Q198 235 240 201L300 170M377 251L342 180Q352 132 392 111L465 77L566 151Q597 177 528 230L430 225L369 172L465 101L550 155L475 209L398 159L465 101',15],
+    ['M566 151Q636 111 698 166L755 136Q822 121 895 171L856 222L800 195L749 227L667 188L698 166M667 188L703 237L748 308',20],
+    ['M657 422L708 386Q738 358 748 308L805 256L856 222M708 386Q754 431 818 401L887 365Q917 331 873 301L805 256M818 401L870 450M657 422L622 335L670 288L703 237',22]
   ]){
     const path=new Path2D(line);
     for(const [w,col] of [[width+6,'#bdac74'],[width+4,'#fff2ce'],[width,'#f7d595']]){c.strokeStyle=col;c.lineWidth=w;c.stroke(path);}
     c.setLineDash([3,13]);c.lineWidth=2;c.strokeStyle='#fff5cc';c.stroke(path);c.setLineDash([]);
   }
-  for(const [x,y,w] of [[612,434,47],[700,213,34],[285,190,36],[343,544,35],[676,568,30]]){
+  for(const [x,y,w] of [[657,422,38],[667,188,25],[307,310,27],[264,414,32],[664,597,29]]){
     oval(x,y,w,w*.66,'#ffedbd');oval(x,y,w-4,w*.66-4,'#e9b570');oval(x,y,w-6,w*.66-6,'#ffe3ac');
   }
+  // Parade route through the garden and past China Moon.
+  c.save();c.strokeStyle='#cf4654';c.lineWidth=3;c.setLineDash([7,6]);
+  c.stroke(new Path2D('M342 180Q352 132 392 111L465 77L566 151Q597 177 528 230L430 225L369 172L465 101L550 155L475 209L398 159'));c.restore();
   // Foliage, benches and garden details from the Playground models.
   const woods=[[120,134],[203,125],[355,105],[586,107],[599,177],[377,302],[236,305],[72,400],[78,488],[288,604],[389,611],[481,500],[537,392],[499,341],[886,86],[942,149],[916,253],[928,349],[879,409],[798,478],[795,582],[743,611],[547,589],[493,622],[76,580],[208,640],[689,623],[635,171],[526,296]];
   for(const [x,y] of woods){
