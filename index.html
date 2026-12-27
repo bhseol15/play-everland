@@ -153,7 +153,7 @@
   <div class="big">에버랜드</div>
   <div class="sub">🌤️ 오전 9시 개장 · 한 번 탈 때마다 1시간이 흘러요!</div>
   <button class="btn primary" id="btnStart">입장하기</button>
-  <div class="ver">v7.1 · 구역을 선택하고 놀이기구를 만나보세요</div>
+  <div class="ver">v7.4 · 구역을 선택하고 놀이기구를 만나보세요</div>
 </div>
 
 <script>
@@ -268,7 +268,7 @@ function exitZone(){
 /* ---------- 놀이기구 데이터 ---------- */
 const RIDES = [
   { id:'texpress',  name:'T익스프레스', tag:'롤러코스터', color:'#ff8fb1', x:300, y:140, w:150, h:105, icon:'coaster',
-    desc:'아시아 최초 목재 롤러코스터! 77도 경사에서 떨어지는 짜릿함을 느껴보세요.', thrill:5, wait:'60분', type:'스릴' },
+    desc:'좌석을 고르고 77도 급강하와 360도 루프를 체험하세요. 실제 기구와 다른 가상 코스예요.', thrill:5, wait:'60분', type:'스릴' },
   { id:'safari',    name:'사파리 월드', tag:'동물원', color:'#ffb347', x:140, y:430, w:150, h:110, icon:'safari',
     desc:'사자, 호랑이, 곰이 사는 초원을 버스로 누비는 야생 탐험.', thrill:2, wait:'30분', type:'탐험' },
   { id:'panda',     name:'판다월드', tag:'동물원', color:'#9ad87a', x:445, y:455, w:130, h:100, icon:'panda',
@@ -830,7 +830,7 @@ function launchGame(r){
   document.getElementById('gameTitle').textContent = `${r.name}`;
   const f = document.getElementById('gameFrame');
   lastRound = 0;
-  f.classList.toggle('ownLighting', ['amazon','carousel','bumper','panda'].includes(r.id));
+  f.classList.toggle('ownLighting', ['amazon','carousel','bumper','panda','texpress'].includes(r.id));
   f.onload = () => sendParkTime('EVERLAND_START');
   f.src = `${gamePath(r)}?v=${Date.now()}&phase=${park.phase}`;
   document.getElementById('gameWrap').classList.add('open');

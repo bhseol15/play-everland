@@ -1,97 +1,1511 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ko">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>T익스프레스 - 미니게임 템플릿</title>
-<style>
-  /* ===== 기본 스타일 (마음껏 바꿔도 됨) ===== */
-  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-  html,body{width:100%;height:100%;overflow:hidden;font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;background:#dff3ff;color:#3b3b58;user-select:none}
-  .screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px}
-  .screen.on{display:flex}
-  h1{font-size:34px}
-  p{color:#6b6b8a;line-height:1.6}
-  .btn{border:none;border-radius:18px;padding:14px 36px;font-size:18px;font-weight:800;cursor:pointer;font-family:inherit;background:#ff8fb1;color:#fff;box-shadow:0 5px 0 #e0658f}
-  .btn:active{transform:scale(.96)}
-  /* 플레이 화면 */
-  #hud{position:fixed;top:12px;left:0;right:0;display:flex;justify-content:center;gap:20px;font-weight:800;font-size:18px}
-  #hud span{background:#fff;padding:6px 14px;border-radius:20px;box-shadow:0 3px 10px rgba(0,0,0,.1)}
-  #target{position:absolute;width:80px;height:80px;border-radius:50%;background:#ffd766;border:5px solid #fff;box-shadow:0 6px 16px rgba(0,0,0,.15);display:flex;align-items:center;justify-content:center;font-size:36px;cursor:pointer}
-</style>
-</head>
-<body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>T익스프레스 · 우든 코스터</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: linear-gradient(#356785, #15322e);
+        color: #fff9e8;
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+        overflow: hidden;
+        user-select: none;
+      }
+      canvas {
+        display: block;
+        touch-action: none;
+      }
+      button {
+        font: inherit;
+        font-weight: 750;
+        cursor: pointer;
+        border: 0;
+        border-radius: 10px;
+        color: inherit;
+        background: #ffffff20;
+        padding: 10px 14px;
+        touch-action: manipulation;
+      }
+      button:focus-visible {
+        outline: 3px solid #fc6;
+      }
+      button:hover {
+        filter: brightness(1.15);
+      }
+      button:active {
+        transform: translateY(1px);
+      }
+      button:disabled {
+        opacity: 0.6;
+        pointer-events: none;
+      }
+      button.active,
+      .selected {
+        background: #ffcb62;
+        color: #302319;
+      }
+      .action-btn {
+        background: #b53120;
+        color: white;
+        padding: 13px 22px;
+        box-shadow: 0 3px #7e2015;
+      }
+      .secondary {
+        background: #215448;
+        box-shadow: 0 3px #10392f;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .full-overlay {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        overflow: auto;
+        padding: 16px;
+        background: linear-gradient(90deg, #061d29aa, transparent 87%);
+        z-index: 5;
+      }
+      .ticket {
+        margin: auto auto auto 5vw;
+        width: min(420px, 100%);
+        padding: 26px;
+        background: #fff4da;
+        color: #233d35;
+        border-radius: 18px;
+        border-top: 7px solid #bd3b25;
+        box-shadow: 0 12px 44px #001a2566;
+        text-align: center;
+      }
+      .label {
+        font-size: 11px;
+        font-weight: 900;
+        letter-spacing: 0.23em;
+        color: #a63822;
+      }
+      .ticket h1 {
+        font:
+          bold clamp(32px, 7vw, 54px)/1 Georgia,
+          serif;
+        letter-spacing: -0.055em;
+        color: #ac341e;
+        margin: 12px 0 4px;
+      }
+      .ticket h2 {
+        margin: 6px 0;
+      }
+      .metrics {
+        display: flex;
+        justify-content: space-around;
+        border-block: 2px dashed #bbab8c;
+        margin: 18px 0;
+        padding: 12px 0;
+        font-size: 12px;
+      }
+      .metrics b {
+        font-size: 21px;
+        display: block;
+      }
+      .tod-grid,
+      .control-row,
+      .ride-actions,
+      .seat-grid,
+      .row {
+        display: flex;
+        gap: 6px;
+        justify-content: center;
+        flex-wrap: wrap;
+      }
+      .tod-option {
+        flex: 1;
+        background: #ebdfc6;
+        font-size: 13px;
+        padding: 9px 3px;
+      }
+      .tod-option.selected {
+        background: #20564c;
+        color: white;
+      }
+      .feature-list {
+        margin: 16px 0;
+        font-size: 13px;
+        text-align: left;
+        line-height: 1.8;
+        word-break: keep-all;
+      }
+      .ticket small {
+        display: block;
+        margin-top: 15px;
+        font-size: 11px;
+        color: #73644b;
+      }
+      .hud-panel,
+      .control-row,
+      #walk-assist,
+      .ride-actions {
+        background: #122924eb;
+        border: 1px solid #ffffff30;
+        border-radius: 15px;
+        padding: 9px;
+        box-shadow: 0 4px 20px #001b2822;
+      }
+      .control-row {
+        padding: 5px;
+      }
+      .control-row button {
+        padding: 6px 10px;
+        font-size: 13px;
+      }
+      #top-right-controls {
+        position: fixed;
+        right: 12px;
+        top: 12px;
+      }
+      #status {
+        position: fixed;
+        left: 12px;
+        top: 12px;
+        padding: 10px 16px;
+        max-width: calc(100% - 355px);
+        pointer-events: none;
+      }
+      #status strong {
+        color: #ffcb62;
+      }
+      #task {
+        font-size: 17px;
+        font-weight: 800;
+      }
+      #bottom {
+        position: fixed;
+        bottom: max(18px, env(safe-area-inset-bottom));
+        left: 50%;
+        transform: translateX(-50%);
+        width: min(94%, 680px);
+        text-align: center;
+        pointer-events: none;
+      }
+      #bottom > * {
+        pointer-events: auto;
+      }
+      #walk-assist {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 14px;
+      }
+      #seat-selector {
+        padding: 16px;
+      }
+      .seat-grid {
+        margin-top: 10px;
+      }
+      .seat-card {
+        flex: 1;
+      }
+      h4,
+      p {
+        margin: 4px 0;
+      }
+      .seat-card p {
+        font-size: 12px;
+        font-weight: 400;
+        color: #f6eedc;
+      }
+      .seat-card:hover {
+        background: #366357;
+      }
+      .ride-actions button {
+        flex: 1 0 auto;
+        font-size: 14px;
+        padding: 8px;
+      }
+      .key-hint {
+        font: 12px monospace;
+        border: 1px solid;
+        border-radius: 4px;
+        padding: 1px 4px;
+        opacity: 0.8;
+      }
+      #stats {
+        display: inline-block;
+        margin: 0 auto 6px;
+        font-variant-numeric: tabular-nums;
+      }
+      #numbers {
+        white-space: pre;
+      }
+      #meter {
+        height: 4px;
+        margin: 6px 0 0;
+        background: #fff4;
+      }
+      #fill {
+        height: 100%;
+        background: #ffc349;
+        transform-origin: left;
+      }
+      #joystick-zone {
+        touch-action: none;
+        position: fixed;
+        left: 18px;
+        bottom: 100px;
+        border: 2px solid #fffa;
+        background: #132e2955;
+        width: 104px;
+        height: 104px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+      }
+      #joystick-knob {
+        width: 45px;
+        height: 45px;
+        border-radius: 50%;
+        background: #fff9dcbb;
+      }
+      #notice {
+        position: fixed;
+        top: 32%;
+        left: 50%;
+        transform: translateX(-50%);
+        pointer-events: none;
+        text-align: center;
+        font-weight: bold;
+      }
+      #photo {
+        max-width: 100%;
+        border: 6px solid white;
+        box-shadow: 0 3px 10px #0002;
+        max-height: 32vh;
+        object-fit: contain;
+      }
+      #report {
+        margin: 10px 0 18px;
+      }
+      #result-overlay .ticket {
+        margin: auto;
+      }
+      .map {
+        background: none;
+        color: #185041;
+        text-decoration: underline;
+        margin-top: 8px;
+      }
+      #message {
+        color: #ad301f;
+      }
+      #arms {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        display: flex;
+        justify-content: space-between;
+        align-items: end;
+        padding: 0 19%;
+        font-size: clamp(46px, 8vw, 96px);
+      }
+      #arms span {
+        height: 27%;
+        filter: drop-shadow(0 4px 3px #34231555);
+        transition: height 0.25s;
+      }
+      #arms.up span {
+        height: 72%;
+      }
+      #arms span:last-child {
+        transform: scaleX(-1);
+      }
+      @media (max-width: 720px), (max-height: 480px) {
+        .ticket {
+          margin: auto;
+          padding: 16px;
+        }
+        .key-hint,
+        .seat-card p {
+          display: none;
+        }
+        #top-right-controls {
+          right: 6px;
+          top: 6px;
+        }
+        .control-row button {
+          padding: 5px 7px;
+          font-size: 12px;
+        }
+        #status {
+          top: 56px;
+          left: 6px;
+          max-width: 95%;
+          font-size: 12px;
+          padding: 6px 10px;
+        }
+        #task {
+          font-size: 14px;
+        }
+        #bottom {
+          bottom: 9px;
+          width: 97%;
+        }
+        .seat-card,
+        .ride-actions button {
+          padding: 7px 4px;
+          font-size: 12px;
+        }
+        .ride-actions {
+          padding: 5px;
+          gap: 3px;
+        }
+        #stats,
+        #walk-assist {
+          font-size: 12px;
+          padding: 6px;
+        }
+        #seat-selector {
+          padding: 8px;
+        }
+        .action-btn {
+          padding: 10px 16px;
+        }
+        #walk-assist button {
+          padding: 8px;
+        }
+        .metrics {
+          margin: 10px 0;
+        }
+        .feature-list {
+          margin: 10px 0;
+        }
+        #joystick-zone {
+          bottom: 75px;
+        }
+      }
+      @media (max-height: 480px) and (min-width: 550px) {
+        #status {
+          top: 6px;
+          max-width: 48%;
+        }
+        .ticket {
+          width: min(570px, 100%);
+        }
+        .feature-list {
+          display: none;
+        }
+        .ticket h1 {
+          font-size: 32px;
+        }
+        .ticket small {
+          margin-top: 8px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="title-overlay" class="full-overlay">
+      <section class="ticket">
+        <div class="label">EVERLAND &nbsp; / &nbsp; WOODEN COASTER</div>
+        <h1>T-EXPRESS</h1>
+        <b>유러피언 어드벤처 · 탑승권</b>
+        <div class="metrics">
+          <div><b>56 m</b>리프트</div>
+          <div><b>77°</b>첫 낙하</div>
+          <div><b>360°</b>가상 루프</div>
+        </div>
+        <div class="tod-grid">
+          <button class="tod-option" data-title-tod="day">☀️ 맑은 낮</button>
+          <button class="tod-option" data-title-tod="sunset">🌇 노을</button>
+          <button class="tod-option" data-title-tod="night">🌙 야간</button>
+        </div>
+        <div class="feature-list">
+          황금색 링을 따라 승강장으로 가세요. 좌석을 고르고 안전 점검을 마치면 출발합니다.<br /><b>이동</b>
+          WASD · 조이스틱　<b>시점</b> 드래그 · Q/R<br /><b>행동</b> E · 화면 버튼　<b>빠른 이동</b> 목적지로
+          바로 이동
+        </div>
+        <p id="message" role="status">트랙을 준비하고 있어요…</p>
+        <button class="action-btn" id="btn-start-game" disabled style="width: 100%">
+          T-EXPRESS 입장하기 →
+        </button>
+        <small>실제 운행과 다른 가상 코스입니다. 빠른 화면 회전에 주의하세요.</small>
+      </section>
+    </div>
+    <div id="result-overlay" class="full-overlay" hidden>
+      <section class="ticket">
+        <div class="label">T-EXPRESS &nbsp; / &nbsp; PHOTO PASS</div>
+        <h2>오늘의 탑승 사진</h2>
+        <img id="photo" alt="첫 낙하 기념사진" />
+        <div id="report"></div>
+        <div class="row">
+          <button class="action-btn" id="btn-replay">다시 탑승하기</button
+          ><button class="action-btn secondary" id="btn-free-roam">광장 자유 산책</button>
+        </div>
+        <button class="map" id="quit">지도로 돌아가기</button>
+      </section>
+    </div>
+    <div id="hud" hidden>
+      <div id="top-right-controls">
+        <div class="control-row">
+          <button data-tod="day">☀️ 낮</button><button data-tod="sunset">🌇 노을</button
+          ><button data-tod="night">🌙 야간</button><button id="btn-mute">🔊 음향</button>
+        </div>
+      </div>
+      <div class="hud-panel" id="status">
+        <strong id="step"></strong>
+        <div id="task" aria-live="polite"></div>
+      </div>
+      <div id="notice" class="hud-panel" hidden></div>
+      <div id="arms" hidden><span></span><span></span></div>
+      <div id="joystick-zone" hidden><div id="joystick-knob"></div></div>
+      <div id="bottom">
+        <div id="walk-assist">
+          <div id="waypoint-dist"></div>
+          <button id="btn-warp">⚡ 목적지로 바로 이동</button>
+        </div>
+        <div id="interact-prompt">
+          <button class="action-btn" id="main-action-btn">
+            <span id="main-action-text"></span> <span class="key-hint">E</span>
+          </button>
+        </div>
+        <!-- Seat Selection Panel -->
+        <div id="seat-selector" class="hud-panel">
+          <div style="font-size: 14px; font-weight: 800; color: #fbbf24">탑승할 좌석 구역을 선택하세요</div>
+          <div class="seat-grid">
+            <button class="seat-card" data-seat="front">
+              <h4>🚂 맨 앞 (1열)</h4>
+              <p>앞을 가리는 것 없는 탁 트인 100% 정면 우든 트랙 시야</p>
+            </button>
+            <button class="seat-card" data-seat="middle">
+              <h4>🎢 중간 (3열)</h4>
+              <p>앞선 탑승객들과 함께 달리는 균형 잡힌 클래식 시야</p>
+            </button>
+            <button class="seat-card" data-seat="back">
+              <h4>⚡ 맨 뒤 (6열)</h4>
+              <p>낙하 시 열차에 강하게 끌어당겨지는 짜릿한 체감 속도 &amp; 스릴</p>
+            </button>
+          </div>
+        </div>
+        <div id="ride-ui">
+          <div id="stats" class="hud-panel">
+            <span id="numbers"></span>
+            <div id="meter"><div id="fill"></div></div>
+          </div>
+          <div class="ride-actions">
+            <button class="ride-btn" id="btn-pose-hands">🙌 만세 <span class="key-hint">1</span></button>
+            <button class="ride-btn active" id="btn-pose-bar">
+              ✊ 안전바 잡기 <span class="key-hint">2</span>
+            </button>
+            <button class="ride-btn" id="btn-scream">🗣️ 환호/비명 <span class="key-hint">3</span></button>
+            <button class="ride-btn" id="btn-speed">⏩ 1x 배속 <span class="key-hint">T</span></button>
+            <button class="ride-btn" id="btn-recenter">🎯 정면 보기</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+      'use strict';
+      try {
+        const $ = (id) => document.getElementById(id),
+          show = (id, on) => ($(id).hidden = !on);
+        const V = (...args) => new THREE.Vector3(...args),
+          TAU = Math.PI * 2,
+          Y = V(0, 1, 0);
+        const scene = new THREE.Scene(),
+          camera = new THREE.PerspectiveCamera(72, 1, 0.055, 700);
+        const canvas = document.createElement('canvas');
+        const gl =
+          canvas.getContext('webgl2', { antialias: true }) || canvas.getContext('webgl', { antialias: true });
+        const renderer = gl ? new THREE.WebGLRenderer({ canvas, context: gl }) : null;
+        // Software path: project the same world-space beams, signs and cars onto a 2D canvas.
+        const ctx = !gl && canvas.getContext('2d');
+        const scenery = [];
+        function segment(matrix, color, tree = false) {
+          const size = V().setFromMatrixScale(matrix);
+          const axis =
+            size.x > size.y && size.x > size.z ? V(0.5, 0, 0) : size.z > size.y ? V(0, 0, 0.5) : V(0, 0.5, 0);
+          const width = tree ? size.x : [size.x, size.y, size.z].sort((a, b) => a - b)[1];
+          return {
+            a: axis.clone().applyMatrix4(matrix),
+            b: axis.negate().applyMatrix4(matrix),
+            width,
+            color: color.getStyle(),
+            tree,
+          };
+        }
+        function drawCanvas() {
+          camera.updateMatrixWorld();
+          scene.updateMatrixWorld();
+          const w = canvas.width,
+            h = canvas.height,
+            f = (h / 2) * camera.projectionMatrix.elements[5],
+            view = camera.matrixWorldInverse;
+          const skyColor = sky.material.uniforms;
+          const gradient = ctx.createLinearGradient(0, 0, 0, h * 0.7);
+          gradient.addColorStop(0, skyColor.top.value.getStyle());
+          gradient.addColorStop(1, skyColor.low.value.getStyle());
+          ctx.fillStyle = gradient;
+          ctx.fillRect(0, 0, w, h);
+          // Project the horizon using world up in camera coordinates (including the upside-down loop).
+          const up = Y.clone().transformDirection(view),
+            slope = Math.hypot(up.x, up.y);
+          ctx.save();
+          ctx.translate(w / 2, h / 2);
+          ctx.rotate(Math.atan2(up.x, up.y));
+          ctx.fillStyle =
+            phase === 'night' ? '#1c3842' : seated() || mode === 'title' ? '#709c57' : '#c5a67b';
+          ctx.fillRect(-2 * w, Math.max(-2 * h, (-up.z * f) / Math.max(0.0001, slope)), 4 * w, 5 * h);
+          ctx.restore();
+          const list = [],
+            a = V(),
+            b = V();
+          function project(item) {
+            a.copy(item.a).applyMatrix4(view);
+            b.copy(item.b).applyMatrix4(view);
+            if (a.z > -0.12 && b.z > -0.12) return;
+            if (a.z > -0.12) a.lerp(b, (-0.12 - a.z) / (b.z - a.z));
+            if (b.z > -0.12) b.lerp(a, (-0.12 - b.z) / (a.z - b.z));
+            const depth = -(a.z + b.z) / 2,
+              width = (f * item.width) / depth;
+            if (width < 0.42 || depth > 310) return;
+            const x = w / 2 - (f * a.x) / a.z,
+              y = h / 2 + (f * a.y) / a.z,
+              u = w / 2 - (f * b.x) / b.z,
+              v = h / 2 + (f * b.y) / b.z;
+            if (
+              Math.min(x, u) > w + width ||
+              Math.max(x, u) < -width ||
+              Math.min(y, v) > h + width ||
+              Math.max(y, v) < -width
+            )
+              return;
+            list.push({ x, y, u, v, depth, width, item });
+          }
+          scenery.forEach(project);
+          for (const group of [...trainCars, guide])
+            group.traverseVisible((m) => {
+              if (!m.isMesh) return;
+              const mat = m.matrixWorld
+                .clone()
+                .scale(
+                  m.geometry.type === 'SphereGeometry'
+                    ? V(0.32, 0.32, 0.32)
+                    : V(
+                        m.geometry.parameters.width,
+                        m.geometry.parameters.height,
+                        m.geometry.parameters.depth,
+                      ),
+                );
+              project(segment(mat, m.material.color));
+            });
+          if (ring.visible)
+            project({ a: ring.position, b: beacon.position, width: 0.36, color: '#ffda24', marker: true });
+          list.sort((a, b) => b.depth - a.depth);
+          for (const { x, y, u, v, width, item } of list) {
+            ctx.fillStyle = ctx.strokeStyle = item.color;
+            ctx.lineWidth = width;
+            if (item.sign) {
+              ctx.drawImage(item.sign, x - width / 2, y - width / 8, width, width / 4);
+              continue;
+            }
+            ctx.beginPath();
+            if (item.marker) {
+              ctx.ellipse(x, y, width * 2, width * 0.57, 0, 0, TAU);
+              ctx.lineWidth = width * 0.24;
+              ctx.stroke();
+              ctx.beginPath();
+              ctx.arc(u, v, width / 2, 0, TAU);
+              ctx.fill();
+            } else if (item.tree) {
+              const base = item.width > 30 ? (y + v) / 2 : v;
+              ctx.moveTo(x, y);
+              ctx.lineTo(u - width, base);
+              ctx.lineTo(u + width, base);
+              ctx.fill();
+            } else {
+              ctx.moveTo(x, y);
+              ctx.lineTo(u, v);
+              ctx.stroke();
+            }
+          }
+          if (phase !== 'day') {
+            ctx.fillStyle = phase === 'night' ? '#07143c55' : '#ff711721';
+            ctx.fillRect(0, 0, w, h);
+          }
+        }
+        document.body.prepend(canvas);
+        function resize() {
+          if (renderer) {
+            renderer.setPixelRatio(Math.min(1.5, devicePixelRatio));
+            renderer.setSize(innerWidth, innerHeight);
+          } else {
+            canvas.width = innerWidth;
+            canvas.height = innerHeight;
+          }
+          camera.aspect = innerWidth / innerHeight;
+          camera.updateProjectionMatrix();
+        }
+        resize();
+        addEventListener('resize', resize);
+        const ambient = new THREE.HemisphereLight(0xfffafa, 0x96a786, 1),
+          sun = new THREE.DirectionalLight(0xfff4d4, 0.8);
+        sun.position.set(80, 120, 40);
+        scene.add(sun, ambient);
+        const sky = new THREE.Mesh(
+          new THREE.SphereGeometry(425, 24, 18),
+          new THREE.ShaderMaterial({
+            side: THREE.BackSide,
+            uniforms: { top: { value: new THREE.Color() }, low: { value: new THREE.Color() } },
+            vertexShader: `varying float h;void main(){h=normalize(position).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+            fragmentShader: `varying float h;uniform vec3 top,low;void main(){gl_FragColor=vec4(mix(low,top,smoothstep(-.1,.65,h)),1.);}`,
+          }),
+        );
+        scene.add(sky);
+        const orb = new THREE.Mesh(
+          new THREE.SphereGeometry(14, 20, 12),
+          new THREE.MeshBasicMaterial({ color: 0xfff0bd }),
+        );
+        scene.add(orb);
+        const palettes = {
+          day: [0x409fe0, 0xfff5dc, 1, 0.82, 0xfff3d6],
+          sunset: [0x855998, 0xffae64, 0.78, 0.95, 0xff8c45],
+          night: [0x07132d, 0x394774, 0.49, 0.38, 0x8ab4ff],
+        };
+        let phase;
+        function setTimeOfDay(value) {
+          phase = Object.hasOwn(palettes, value) ? value : 'day';
+          const [a, b, c, d, e] = palettes[phase];
+          sky.material.uniforms.top.value.setHex(a);
+          sky.material.uniforms.low.value.setHex(b);
+          scene.fog = new THREE.Fog(b, 60, 330);
+          ambient.intensity = c;
+          sun.intensity = d;
+          sun.color.setHex(e);
+          orb.material.color.setHex(phase === 'night' ? 0xe8fcff : 0xffeb9b);
+          document
+            .querySelectorAll('[data-tod]')
+            .forEach((btn) => btn.classList.toggle('active', btn.dataset.tod === phase));
+          document
+            .querySelectorAll('[data-title-tod]')
+            .forEach((btn) => btn.classList.toggle('selected', btn.dataset.titleTod === phase));
+        }
+        const embedded = parent !== window;
+        const send = (data) => {
+          if (embedded) parent.postMessage(data, location.origin === 'null' ? '*' : location.origin);
+        };
+        setTimeOfDay(new URLSearchParams(location.search).get('phase'));
+        addEventListener('message', (e) => {
+          const m = e.data;
+          if (
+            embedded &&
+            e.source === parent &&
+            e.origin === location.origin &&
+            m?.ride === 'texpress' &&
+            ['EVERLAND_START', 'EVERLAND_TIME'].includes(m.type)
+          )
+            setTimeOfDay(m.phase);
+        });
+        // Path distances are in metres. The first car waits 14 m beyond the seam.
+        const points = [
+          [0, 0, 14],
+          [0, 0, 0],
+          [0, 0, -12],
+          [0, 4, -25],
+          [0, 52, -98],
+          [0, 56, -110],
+          [0, 54, -116],
+          [0, 47, -119],
+          [0, 10, -127.54],
+          [0, 3, -131],
+          [0, 0, -139],
+        ];
+        const liftIndex = 5,
+          loopIndex = points.length;
+        for (let i = 0; i <= 48; i++) {
+          const a = (i * TAU) / 48;
+          points.push([(6 * (a - Math.sin(a))) / TAU, 15 * (1 - Math.cos(a)), -158 - 14 * Math.sin(a)]);
+        }
+        points.push([6, 0, -176], [15, 7, -201], [36, 12, -209], [54, 6, -201], [60, 0, -183]);
+        const hills = [];
+        for (let i = 0; i < 12; i++) {
+          const x = i < 6 ? 60 : 31,
+            z = i < 6 ? -183 + i * 33 : -183 + (i - 6) * 33;
+          hills.push(points.length);
+          points.push([x, 8 - (i % 3) * 1.6, z + 16], [x, 0, z + 33]);
+          if (i === 5)
+            points.push(
+              [60, 5, 36],
+              [45, 7, 50],
+              [18, 5, 44],
+              [11, 0, 14],
+              [13, 6, -95],
+              [16, 3, -176],
+              [23, 3, -186],
+              [31, 0, -183],
+            );
+        }
+        points.push([30, 1, 27], [16, 3, 34], [3, 1, 28]);
+        const track = new THREE.CatmullRomCurve3(
+          points.map((p) => V(...p)),
+          true,
+        );
+        track.arcLengthDivisions = points.length * 60;
+        const lengths = track.getLengths(),
+          length = track.getLength(),
+          distAt = (i) => lengths[i * 60];
+        const crest = distAt(liftIndex),
+          loopStart = distAt(loopIndex),
+          loopEnd = distAt(loopIndex + 48),
+          station = 14;
+        // Transport the up axis through the inversion, blending back to world up on the turns.
+        const count = Math.ceil(length * 2),
+          frames = track.computeFrenetFrames(count, true),
+          rotations = [];
+        let normal = Y.clone();
+        for (let i = 0; i <= count; i++) {
+          const dir = frames.tangents[i],
+            s = (i * length) / count;
+          if (i)
+            normal.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(frames.tangents[i - 1], dir));
+          if (s < loopStart || s > loopEnd) normal.lerp(Y, 0.32);
+          const side = V().crossVectors(normal, dir).normalize();
+          normal.crossVectors(dir, side).normalize();
+          rotations.push(
+            new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(side, normal, dir)),
+          );
+        }
+        function frame(s) {
+          const u = THREE.MathUtils.euclideanModulo(s, length) / length,
+            t = u * count,
+            i = Math.floor(t);
+          const q = rotations[i].clone().slerp(rotations[i + 1], t - i),
+            p = track.getPointAt(u);
+          return { p, q, at: (x, y, z = 0) => V(x, y, z).applyQuaternion(q).add(p) };
+        }
+        // Batch the wooden lattice, rails and trees by geometry rather than drawing each beam separately.
+        const boxGeo = new THREE.BoxGeometry(),
+          treeGeo = new THREE.ConeGeometry(1, 1, 7),
+          batches = new Map();
+        function block(p, size, color, q = new THREE.Quaternion(), geo = boxGeo) {
+          if (!batches.has(geo)) batches.set(geo, []);
+          batches.get(geo).push([new THREE.Matrix4().compose(p, q, size), new THREE.Color(color)]);
+        }
+        function beam(a, b, w, color, h = w) {
+          const d = b.clone().sub(a);
+          block(
+            a.clone().lerp(b, 0.5),
+            V(w, d.length() + 0.025, h),
+            color,
+            new THREE.Quaternion().setFromUnitVectors(Y, d.normalize()),
+          );
+        }
+        const wood = 0x884325,
+          oak = 0xc88243,
+          gold = 0xffbf46;
+        block(V(20, -2, -85), V(750, 2, 750), 0x649b55);
+        block(V(-8, -0.54, 4), V(32, 1, 49), 0xc6a882);
+        for (let s = 0; s < length; s += 1) {
+          const f = frame(s),
+            next = frame(s + 1);
+          block(f.at(0, -0.1), V(2.25, 0.18, 0.45), s % 2 ? oak : wood, f.q);
+          for (const x of [-0.84, 0.84]) {
+            beam(f.at(x, 0.04), next.at(x, 0.04), 0.16, 0x47302b);
+            beam(f.at(x, 0.14), next.at(x, 0.14), 0.08, 0xf0cb87);
+            if (s % 4 === 0 && !(s > loopStart && s < loopEnd)) {
+              const a = f.at(x, -0.2),
+                b = frame(s + 4).at(x, -0.2);
+              beam(a, V(a.x, -1, a.z), 0.23, wood);
+              if (a.y > 1) beam(a, V(b.x, Math.max(-1, b.y - 6), b.z), 0.18, oak);
+              for (let y = 3; y < a.y; y += 5) beam(V(a.x, y, a.z), V(b.x, y, b.z), 0.14, wood);
+              if (s % 12 === 0) block(f.at(x * 1.33, 0), V(0.18, 0.22, 0.22), gold, f.q, 'lamp');
+            }
+          }
+        }
+        let seed = 230;
+        const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+        for (let i = 0; i < 1050; i++) {
+          const x = rand() * 310 - 125,
+            z = rand() * 370 - 260,
+            h = 3 + rand() * 11;
+          if (x > -26 && x < 72 && z > -218 && z < 60) continue;
+          block(
+            V(x, h * 0.43, z),
+            V(h * 0.26, h, h * 0.26),
+            [0x22614b, 0x418054, 0x145451][i % 3],
+            undefined,
+            treeGeo,
+          );
+        }
+        for (let i = 0; i < 42; i++) {
+          const a = (i * TAU) / 42;
+          block(
+            V(30 + 245 * Math.sin(a), 0, -80 + 245 * Math.cos(a)),
+            V(68, 68 + rand() * 106, 68),
+            0x468884,
+            undefined,
+            treeGeo,
+          );
+        }
+        const stops = [
+          [-13, 18, '키 측정대', '키 확인 · 130 cm 이상'],
+          [-13, 13, '대기열 입구', '줄 서기'],
+          [-20, 13, '우든 대기열 1/3', '다음 줄로'],
+          [-20, 8, '우든 대기열 2/3', '다음 줄로'],
+          [-8, 8, '승강장 입구', '승강장 입장'],
+          [-8, 1, '보관 선반', '가방 · 휴대폰 · 안경 보관'],
+          [-2, 1, '탑승장', '좌석 선택'],
+          [-8, 1, '보관 선반', '소지품 회수'],
+          [-15, -6, '포토존', '탑승 사진 확인'],
+        ];
+        function sign(x, z, text, color = '#892f1c', w = 4, y = 3) {
+          const c = document.createElement('canvas');
+          c.width = 512;
+          c.height = 128;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = color;
+          ctx.fillRect(0, 0, 512, 128);
+          ctx.strokeStyle = '#ffd983';
+          ctx.lineWidth = 5;
+          ctx.strokeRect(7, 7, 498, 114);
+          ctx.font = '900 60px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#fff6dc';
+          ctx.fillText(text, 256, 86, 480);
+          const board = new THREE.Mesh(
+            new THREE.PlaneGeometry(w, w / 4),
+            new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), side: THREE.DoubleSide }),
+          );
+          board.position.set(x, y, z);
+          scene.add(board);
+          if (!renderer)
+            scenery.push({ a: board.position, b: board.position, width: w, sign: c, color: '#fff' });
+          for (const s of [-1, 1]) block(V(x + s * w * 0.45, y / 2, z - 0.12), V(0.16, y, 0.16), wood);
+        }
+        sign(-13, 17, 'T-EXPRESS', '#9c2719', 6, 3.6);
+        sign(-15, -7, 'PHOTO', '#176455');
+        sign(-8, 0, '보관 선반', '#21574d');
+        sign(-3.7, -4, '승강장');
+        for (let i = 0; i < 4; i++) block(V(-8, i * 0.53, -0.4), V(3, 0.12, 0.7), oak);
+        for (const x of [-9.45, -8, -6.55]) block(V(x, 0.85, -0.4), V(0.1, 1.7, 0.7), wood);
+        for (let i = 0; i < 17; i++)
+          block(
+            V(-14.4, 0.05 + i * 0.1, 17.6),
+            V(i % 5 ? 0.15 : 0.3, 0.089, 0.2),
+            i % 2 ? 0xffffff : 0xc83821,
+          );
+        for (const z of [6.8, 10.6, 14.2]) {
+          const a = z === 10.6 ? -18 : -21,
+            b = z === 14.2 ? -14 : -9;
+          for (let x = a; x <= b; x += 1.5) block(V(x, 0.54, z), V(0.13, 1.15, 0.13), wood);
+          for (const y of [0.4, 0.95]) beam(V(a, y, z), V(b, y, z), 0.1, oak);
+        }
+        for (let i = -14; i < 21; i++) block(V(-3.2, -0.1, i * 0.6), V(4, 0.16, 0.58), oak);
+        for (const [geo, items] of batches) {
+          if (!renderer) {
+            for (const [m, c] of items) {
+              if (m.elements[13] < -0.4) continue;
+              scenery.push(segment(m, c, geo === treeGeo));
+            }
+            continue;
+          }
+          const lamp = geo === 'lamp',
+            mesh = new THREE.InstancedMesh(
+              lamp ? boxGeo : geo,
+              lamp ? new THREE.MeshBasicMaterial() : new THREE.MeshLambertMaterial(),
+              items.length,
+            );
+          items.forEach(([matrix, color], i) => {
+            mesh.setMatrixAt(i, matrix);
+            mesh.setColorAt(i, color);
+          });
+          scene.add(mesh);
+        }
+        batches.clear();
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(0.85, 0.085, 8, 36),
+          new THREE.MeshBasicMaterial({ color: 0xffdd32 }),
+        );
+        ring.rotation.x = Math.PI / 2;
+        scene.add(ring);
+        const beacon = new THREE.Mesh(new THREE.OctahedronGeometry(0.22), ring.material);
+        scene.add(beacon);
+        const guide = new THREE.Group();
+        function part(group, x, y, z, w, h, d, color) {
+          const m = new THREE.Mesh(boxGeo, new THREE.MeshLambertMaterial({ color }));
+          m.position.set(x, y, z);
+          m.scale.set(w, h, d);
+          group.add(m);
+          return m;
+        }
+        part(guide, 0, 0.93, 0, 0.46, 0.66, 0.28, 0x298eb2);
+        part(guide, 0, 1.44, 0, 0.35, 0.37, 0.35, 0xffc785);
+        part(guide, 0, 1.66, 0, 0.41, 0.14, 0.4, 0x682c1e);
+        for (const x of [-0.13, 0.13]) part(guide, x, 0.32, 0, 0.19, 0.64, 0.23, 0x344457);
+        scene.add(guide);
+        /* =========================================================================
+         * 6. 6-CAR T-EXPRESS TRAIN & 1ST-PERSON COCKPIT RIG
+         * ========================================================================= */
+        const CAR_COUNT = 6;
+        const trainCars = [];
 
-<!-- ① 시작 화면 -->
-<div class="screen on" id="scrStart">
-  <div style="font-size:60px">🎢</div>
-  <h1>T익스프레스</h1>
-  <p>여기에 게임 설명을 적어요.<br>(현재는 연결 테스트용 기본 템플릿입니다)</p>
-  <button class="btn" onclick="startGame()">시작!</button>
-</div>
+        (function buildTrain() {
+          const carBodyMat = new THREE.MeshLambertMaterial({ color: 0xb91c1c });
+          const carTrimMat = new THREE.MeshLambertMaterial({ color: 0xfbbf24 });
+          const seatMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
 
-<!-- ② 플레이 화면 -->
-<div class="screen" id="scrPlay">
-  <div id="hud"><span id="hudTime">⏱ 10</span><span id="hudScore">⭐ 0</span></div>
-  <div id="target">🎈</div>
-</div>
+          for (let i = 0; i < CAR_COUNT; i++) {
+            const car = new THREE.Group();
 
-<!-- ③ 결과 화면 (허브 밖에서 단독 실행할 때만 보임) -->
-<div class="screen" id="scrEnd">
-  <div style="font-size:60px">🏁</div>
-  <h1>끝!</h1>
-  <p id="endText"></p>
-  <button class="btn" onclick="startGame()">다시 하기</button>
-</div>
+            // Chassis & sides
+            const base = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.45, 2.3), carBodyMat);
+            base.position.y = 0.45;
+            car.add(base);
 
-<script>
-/* =========================================================
-   ★ 에버랜드 연결 규칙 — 이 블록은 그대로 두세요 ★
-   ========================================================= */
-const EVERLAND = {
-  inHub: window.parent !== window,                 // 허브(iframe) 안에서 실행 중인지
-  // 게임이 끝나면 이 함수 하나만 호출하면 됩니다. score 는 숫자, rank 는 선택(예:'S','A','B')
-  end(score, rank){
-    if (this.inHub) parent.postMessage({ type:'EVERLAND_END', score:Number(score)||0, rank }, '*');
-    else { document.getElementById('endText').textContent = `점수 ${score}` + (rank?` · 랭크 ${rank}`:''); show('scrEnd'); }
-  },
-  // (선택) 중간에 그만둘 때
-  quit(){ if (this.inHub) parent.postMessage({ type:'EVERLAND_QUIT' }, '*'); else show('scrStart'); }
-};
-// (선택) 허브가 보내주는 시작 신호. 필요 없으면 지워도 됩니다.
-window.addEventListener('message', e => { if (e.data && e.data.type === 'EVERLAND_START') { /* e.data.ride, e.data.name */ } });
+            const trim = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.12, 2.34), carTrimMat);
+            trim.position.y = 0.72;
+            car.add(trim);
 
-/* =========================================================
-   ↓↓↓ 여기부터 자유롭게 게임을 만드세요 (아래는 예시: 풍선 터뜨리기) ↓↓↓
-   ========================================================= */
-function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on', s.id===id)); }
+            // Front nose bumper on lead car
+            if (i === 0) {
+              const nose = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.42, 0.55), carBodyMat);
+              nose.position.set(0, 0.48, 1.35);
+              car.add(nose);
+            }
 
-let score=0, time=10, timer=null;
-const target = document.getElementById('target');
+            // Seat backrest
+            const seatBack = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.72, 0.18), seatMat);
+            seatBack.position.set(0, 0.95, -0.75);
+            car.add(seatBack);
 
-function startGame(){
-  if (EVERLAND.inHub) parent.postMessage({type:'EVERLAND_RIDE',round:1}, '*');
-  score=0; time=10; updateHud(); moveTarget(); show('scrPlay');
-  clearInterval(timer);
-  timer = setInterval(()=>{ time--; updateHud(); if(time<=0){ clearInterval(timer); finish(); } }, 1000);
-}
-function updateHud(){
-  document.getElementById('hudTime').textContent = '⏱ '+time;
-  document.getElementById('hudScore').textContent = '⭐ '+score;
-}
-function moveTarget(){
-  const w = innerWidth-100, h = innerHeight-160;
-  target.style.left = (10+Math.random()*w)+'px';
-  target.style.top  = (70+Math.random()*h)+'px';
-}
-function hit(e){ e.preventDefault(); if(time<=0) return; score++; updateHud(); moveTarget(); }
-target.addEventListener('mousedown', hit);
-target.addEventListener('touchstart', hit, {passive:false});
+            // NPC Riders inside each car (hidden for player's chosen car)
+            const riders = new THREE.Group();
+            [-0.32, 0.32].forEach((xOff, idx) => {
+              const torso = new THREE.Mesh(
+                new THREE.BoxGeometry(0.38, 0.52, 0.24),
+                new THREE.MeshLambertMaterial({ color: (i + idx) % 2 === 0 ? 0x2563eb : 0x10b981 }),
+              );
+              torso.position.set(xOff, 0.96, -0.45);
+              const head = new THREE.Mesh(
+                new THREE.SphereGeometry(0.16, 8, 8),
+                new THREE.MeshLambertMaterial({ color: 0xfde68a }),
+              );
+              head.position.set(xOff, 1.36, -0.45);
+              riders.add(torso, head);
+            });
+            car.add(riders);
+            car.userData.riders = riders;
 
-function finish(){
-  const rank = score>=20?'S':score>=14?'A':score>=8?'B':'C';
-  EVERLAND.end(score, rank);     // ← 끝날 때 이 한 줄!
-}
-</script>
-</body>
+            scene.add(car);
+            trainCars.push(car);
+          }
+        })();
+
+        // 1st-Person Cockpit Rig (attached to player's car during SAFETY_CHECK & RIDING)
+        const cockpitRig = new THREE.Group();
+        part(cockpitRig, 0, 1.01, 0.56, 1.2, 0.12, 0.14, 0x242733);
+        for (const x of [-0.55, 0.55]) part(cockpitRig, x, 0.84, 0.56, 0.09, 0.37, 0.11, 0x41434c);
+        let audio,
+          master,
+          wind,
+          muted = false;
+        function initAudio() {
+          if (audio) {
+            audio.resume();
+            return;
+          }
+          const ctx = new AudioContext();
+          audio = ctx;
+          master = ctx.createGain();
+          master.gain.value = muted ? 0 : 0.27;
+          master.connect(ctx.destination);
+          const buffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate),
+            data = buffer.getChannelData(0);
+          for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+          const src = ctx.createBufferSource(),
+            cut = ctx.createBiquadFilter();
+          cut.frequency.value = 720;
+          src.buffer = buffer;
+          src.loop = true;
+          wind = ctx.createGain();
+          wind.gain.value = 0;
+          src.connect(cut).connect(wind).connect(master);
+          src.start();
+        }
+        function tone(hz = 620, duration = 0.16, end = hz) {
+          if (!master || muted) return;
+          const osc = audio.createOscillator(),
+            vol = audio.createGain(),
+            now = audio.currentTime;
+          osc.frequency.value = hz;
+          osc.frequency.exponentialRampToValueAtTime(end, now + duration);
+          vol.gain.value = 0.35;
+          vol.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(vol).connect(master);
+          osc.start();
+          osc.stop(now + duration);
+        }
+        function toggleMute() {
+          muted = !muted;
+          if (master) master.gain.value = muted ? 0 : 0.27;
+          $('btn-mute').textContent = muted ? '🔇 꺼짐' : '🔊 음향';
+        }
+        let noticeTimer;
+        function notify(text) {
+          $('notice').textContent = text;
+          show('notice', true);
+          clearTimeout(noticeTimer);
+          noticeTimer = setTimeout(() => show('notice', false), 1250);
+        }
+        const player = V(),
+          keys = new Set(),
+          stick = { x: 0, y: 0 };
+        let mode = 'title',
+          stop = 0,
+          yaw = 0,
+          pitch = 0,
+          seat = 0,
+          round = 0,
+          pose = 'bar',
+          rate = 1,
+          travel = 0,
+          speed = 0,
+          maxSpeed = 0,
+          drop = 0,
+          elapsed = 0,
+          snap = '',
+          checked = 0,
+          steps = 0;
+        const seated = () => ['belt', 'bar', 'check', 'ride', 'arrived'].includes(mode);
+        const seatIndex = { front: 0, middle: 2, back: 5 };
+        const stageText = {
+          seat: ['좌석 선택', '원하는 열을 선택하세요'],
+          belt: ['안전 점검 1/3', '안전벨트 매기'],
+          bar: ['안전 점검 2/3', '안전바 내리기'],
+          check: ['안전 점검 3/3', '캐스트가 안전바를 확인하고 있어요'],
+          arrived: ['승강장 도착', '안전바 올리고 하차'],
+          roam: ['광장 자유 산책', '다시 줄 서기'],
+        };
+        function actionLabel(text) {
+          $('main-action-text').textContent = text;
+        }
+        function recenterLook() {
+          yaw = pitch = 0;
+        }
+        function resetStick() {
+          stick.x = stick.y = 0;
+          $('joystick-knob').style.transform = '';
+        }
+        function enter(next) {
+          mode = next;
+          keys.clear();
+          resetStick();
+          show('notice', false);
+          const walk = mode === 'walk',
+            ride = mode === 'ride';
+          show('title-overlay', mode === 'title');
+          show('result-overlay', mode === 'result');
+          show('hud', !['title', 'result'].includes(mode));
+          show('seat-selector', mode === 'seat');
+          show('ride-ui', ride);
+          show('arms', ride);
+          show(
+            'joystick-zone',
+            (walk || mode === 'roam') &&
+              ('ontouchstart' in window ||
+                navigator.maxTouchPoints > 0 ||
+                matchMedia('(pointer:coarse)').matches),
+          );
+          show('walk-assist', false);
+          show('interact-prompt', !!stageText[mode] && !['check', 'seat'].includes(mode));
+          ring.visible = beacon.visible = walk;
+          guide.visible = walk && stop >= 1 && stop <= 4;
+          cockpitRig.visible = ['check', 'ride'].includes(mode);
+          trainCars.forEach((car, i) => (car.userData.riders.visible = !seated() || seat !== i));
+          if (walk) {
+            const [x, z, label, action] = stops[stop];
+            ring.position.set(x, 0.08, z);
+            beacon.position.set(x, 1.15, z);
+            guide.position.set(x - 0.82, 0, z - 0.6);
+            $('step').textContent = `${stop + 1} / ${stops.length} · ${label}`;
+            $('task').textContent = action;
+            actionLabel(action);
+            faceObjective();
+            updateDistance();
+          } else if (stageText[mode]) {
+            const [heading, action] = stageText[mode];
+            $('step').textContent = heading;
+            $('task').textContent = mode === 'roam' ? '드래그로 둘러보세요' : `${seat + 1}열 · ${action}`;
+            if (mode === 'seat') $('task').textContent = action;
+            actionLabel(action);
+          }
+        }
+        function faceObjective() {
+          const [x, z] = stops[stop];
+          yaw = Math.atan2(x - player.x, player.z - z);
+          pitch = -0.08;
+        }
+        function distance() {
+          return Math.hypot(player.x - ring.position.x, player.z - ring.position.z);
+        }
+        function updateDistance() {
+          const d = distance();
+          show('walk-assist', d > 1.65);
+          show('interact-prompt', d <= 1.65);
+          $('waypoint-dist').textContent = `📍 ${d.toFixed(1)} m`;
+        }
+        function warpToObjective() {
+          if (mode !== 'walk') return;
+          faceObjective();
+          player.set(ring.position.x - Math.sin(yaw) * 1.25, 1.6, ring.position.z + Math.cos(yaw) * 1.25);
+          updateDistance();
+        }
+        function startGame() {
+          try {
+            initAudio();
+          } catch {}
+          tone();
+          replayGame();
+        }
+        function replayGame() {
+          stop = 0;
+          player.set(-13, 1.6, 24);
+          travel = 0;
+          enter('walk');
+        }
+        function enterFreeRoam() {
+          player.set(-15, 1.6, -4);
+          yaw = 1.5;
+          pitch = 0;
+          enter('roam');
+        }
+        function boardSeat(value) {
+          if (mode !== 'seat') return;
+          seat = seatIndex[value];
+          trainCars[seat].add(cockpitRig);
+          recenterLook();
+          enter('belt');
+          tone();
+        }
+        function triggerPrimaryAction() {
+          switch (mode) {
+            case 'walk':
+              if (distance() > 1.65) {
+                notify('황금색 링으로 이동하세요');
+                return;
+              }
+              tone();
+              if (stop === 6) {
+                enter('seat');
+                return;
+              }
+              if (stop === 8) {
+                $('report').textContent =
+                  `${seat + 1}열 · ${snap} · 최고 ${Math.round(maxSpeed * 3.6)} km/h · ${elapsed.toFixed(1)}초 (코스 기준)`;
+                enter('result');
+                return;
+              }
+              stop++;
+              enter('walk');
+              if (stop === 1) notify('키 160 cm · 통과!');
+              if (stop === 6) notify('소지품 보관 완료');
+              if (stop === 8) notify('소지품 회수 완료');
+              break;
+            case 'belt':
+              enter('bar');
+              tone(340, 0.12, 60);
+              break;
+            case 'bar':
+              checked = 0;
+              enter('check');
+              tone(220, 0.3, 40);
+              break;
+            case 'arrived':
+              player.set(-2, 1.6, 1);
+              stop = 7;
+              enter('walk');
+              break;
+            case 'roam':
+              replayGame();
+              break;
+          }
+        }
+        function setRidePose(value) {
+          pose = value;
+          $('arms').classList.toggle('up', pose === 'hands');
+          document
+            .querySelectorAll('#arms span')
+            .forEach((el) => (el.textContent = pose === 'hands' ? '🖐️' : '✊'));
+          for (const name of ['hands', 'bar'])
+            $('btn-pose-' + name).classList.toggle('active', name === pose);
+        }
+        function toggleRideSpeed() {
+          rate = 3 - rate;
+          $('btn-speed').firstChild.textContent = `⏩ ${rate}x 배속 `;
+        }
+        function triggerScream() {
+          tone(580, 0.7, 1470);
+          notify('야호!');
+        }
+        function depart() {
+          travel = elapsed = maxSpeed = drop = 0;
+          speed = 7;
+          snap = '';
+          rate = 2;
+          toggleRideSpeed();
+          setRidePose('bar');
+          enter('ride');
+          tone(820, 0.45);
+          send({ type: 'EVERLAND_RIDE', round: ++round });
+        }
+        const seatDistance = () => station + travel - seat * 2.85;
+        function updateRide(dt) {
+          dt *= rate;
+          elapsed += dt;
+          const s = seatDistance(),
+            f = frame(s),
+            height = f.p.y,
+            remaining = length - travel;
+          // Exaggerated gravity for the fantasy course. Smooth the change to the final brakes.
+          const target =
+            s < crest
+              ? 8
+              : Math.min(46.6, Math.sqrt(64 + 34.5 * Math.max(0, 56 - height)) * (1 + seat * 0.009));
+          speed = Math.min(target, 5 + remaining * 0.52);
+          maxSpeed = Math.max(speed, maxSpeed);
+          if (s > crest) drop = Math.max(drop, 56 - height);
+          if (wind) wind.gain.value = speed / 62;
+          const prev = travel;
+          travel = Math.min(length, travel + dt * speed);
+          if (Math.floor(prev / 2) !== Math.floor(travel / 2)) tone(s < crest ? 154 : 87, 0.075, 40);
+          const loop = s >= loopStart && s < loopEnd;
+          if (s < loopStart && seatDistance() >= loopStart) tone(300, 0.65, 1100);
+          const hill = hills.findIndex((i) => Math.abs(s - distAt(i)) < 6);
+          $('step').textContent =
+            `${seat + 1}열 · ${s < crest ? '체인 리프트' : s < loopStart ? '첫 낙하' : loop ? '360° 수직 루프' : hill >= 0 ? `에어타임 ${hill + 1}/12` : remaining < 70 ? '감속 구간' : '우든 코스터'}`;
+          $('task').textContent = snap ? '포토존에서 사진을 확인하세요' : '첫 낙하에서 사진을 찍어요!';
+          $('numbers').textContent =
+            `${Math.round(speed * 3.6)} km/h   고도 ${Math.round(Math.max(0, height))} m   낙차 ${Math.round(drop)} m`;
+          $('fill').style.transform = `scaleX(${travel / length})`;
+          if (travel === length) {
+            if (wind) wind.gain.value = 0;
+            speed = 0;
+            travel = 0;
+            recenterLook();
+            enter('arrived');
+            tone();
+          }
+        }
+        function takePhoto() {
+          snap = pose === 'hands' ? '만세' : '안전바 잡기';
+          const pic = document.createElement('canvas');
+          pic.width = 640;
+          pic.height = 384;
+          const ctx = pic.getContext('2d');
+          const scale = Math.max(640 / canvas.width, 384 / canvas.height),
+            w = canvas.width * scale,
+            h = canvas.height * scale;
+          ctx.drawImage(canvas, (640 - w) / 2, (384 - h) / 2, w, h);
+          ctx.font = '84px sans-serif';
+          for (const x of [66, 492])
+            ctx.fillText(pose === 'hands' ? '🖐️' : '✊', x, pose === 'hands' ? 154 : 315);
+          ctx.fillStyle = '#10251ed9';
+          ctx.fillRect(0, 332, 640, 52);
+          ctx.fillStyle = '#fff3d5';
+          ctx.font = 'bold 23px sans-serif';
+          ctx.fillText(
+            `T-EXPRESS   /   ${seat + 1}열   ·   ${snap}   ·   ${Math.round(speed * 3.6)} km/h`,
+            18,
+            366,
+          );
+          $('photo').src = pic.toDataURL('image/jpeg', 0.87);
+          tone(1200, 0.08, 90);
+          notify('📸 촬영 완료');
+        }
+        addEventListener('keydown', (e) => {
+          if (['title', 'result'].includes(mode) || e.altKey || e.metaKey || e.ctrlKey) return;
+          const k = e.key.toLowerCase();
+          keys.add(k);
+          if (e.repeat) return;
+          if (k === 'e') triggerPrimaryAction();
+          if (mode === 'ride') {
+            if (k === '1') setRidePose('hands');
+            if (k === '2') setRidePose('bar');
+            if (k === '3') triggerScream();
+            if (k === 't') toggleRideSpeed();
+          }
+        });
+        addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
+        addEventListener('blur', () => {
+          keys.clear();
+          resetStick();
+        });
+        function drag(target, move, end) {
+          let id = null,
+            x,
+            y;
+          target.onpointerdown = (e) => {
+            if (id !== null) return;
+            id = e.pointerId;
+            target.setPointerCapture(id);
+            x = e.clientX;
+            y = e.clientY;
+            move(e, 0, 0);
+          };
+          target.onpointermove = (e) => {
+            if (e.pointerId !== id) return;
+            move(e, e.clientX - x, e.clientY - y);
+            x = e.clientX;
+            y = e.clientY;
+          };
+          target.onlostpointercapture = (e) => {
+            if (e.pointerId === id) {
+              id = null;
+              end?.();
+            }
+          };
+        }
+        drag(canvas, (e, dx, dy) => {
+          yaw -= dx * 0.005;
+          pitch = THREE.MathUtils.clamp(pitch - dy * 0.005, -1.42, 1.42);
+        });
+        drag(
+          $('joystick-zone'),
+          (e) => {
+            const r = $('joystick-zone').getBoundingClientRect(),
+              x = e.clientX - r.x - r.width / 2,
+              y = e.clientY - r.y - r.height / 2,
+              d = Math.max(34, Math.hypot(x, y));
+            stick.x = x / d;
+            stick.y = y / d;
+            $('joystick-knob').style.transform = `translate(${stick.x * 34}px,${stick.y * 34}px)`;
+          },
+          resetStick,
+        );
+        const held = (...names) => Number(names.some((k) => keys.has(k)));
+        function updateWalking(dt, now) {
+          const forward = held('w', 'arrowup') - held('s', 'arrowdown') - stick.y,
+            right = held('d', 'arrowright') - held('a', 'arrowleft') + stick.x;
+          const step = ((held('shift') ? 7 : 3.7) * dt) / Math.max(1, Math.hypot(forward, right));
+          player.x = THREE.MathUtils.clamp(
+            player.x + step * (Math.sin(yaw) * forward + Math.cos(yaw) * right),
+            -23,
+            -1.5,
+          );
+          player.z = THREE.MathUtils.clamp(
+            player.z + step * (-Math.cos(yaw) * forward + Math.sin(yaw) * right),
+            -16,
+            26,
+          );
+          const previous = steps;
+          steps += Math.hypot(forward, right) * step;
+          if (Math.floor(steps / 0.84) !== Math.floor(previous / 0.84))
+            tone(player.x > -6 ? 105 : 70, 0.1, 35);
+          if (mode === 'walk') {
+            updateDistance();
+            ring.scale.setScalar(1 + 0.08 * Math.sin(now * 0.006));
+            beacon.position.y = 1 + 0.13 * Math.sin(now * 0.004);
+            beacon.rotation.y = now * 0.002;
+          }
+          camera.position.copy(player);
+          camera.position.y += Math.sin(steps * 4) * 0.035;
+          camera.rotation.set(pitch, -yaw, 0, 'YXZ');
+        }
+        let lastTime = performance.now();
+        let staticView = '';
+        function animate(now) {
+          // The ticket and photo screens do not need a continuous GPU render loop.
+          const key = ['title', 'result'].includes(mode) ? `${mode}/${phase}/${canvas.width}/${canvas.height}` : '';
+          if (key && key === staticView) {
+            lastTime = now;
+            requestAnimationFrame(animate);
+            return;
+          }
+          staticView = key;
+          const dt = Math.min(0.1, (now - lastTime) / 1000);
+          lastTime = now;
+          yaw += (held('r') - held('q')) * dt * 1.9;
+          if (mode === 'check' && (checked += dt) > 1.4) depart();
+          if (mode === 'ride') updateRide(dt);
+          trainCars.forEach((car, i) => {
+            const f = frame(station + travel - i * 2.85);
+            car.position.copy(f.p);
+            car.quaternion.copy(f.q);
+          });
+          if (mode === 'title') {
+            camera.position.set(-32, 17, 9);
+            camera.lookAt(-9, 18, -94);
+          } else if (seated()) {
+            const car = trainCars[seat];
+            // Three r128 localToWorld reads the cached matrix from the last render.
+            car.updateMatrixWorld(true);
+            camera.position.copy(
+              car.localToWorld(V(0, 1.66 + Math.sin(travel * 4) * speed * 0.00038, -0.33)),
+            );
+            camera.quaternion
+              .copy(car.quaternion)
+              .multiply(
+                new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch - 0.13, Math.PI - yaw, 0, 'YXZ')),
+              );
+          } else if (mode === 'seat') {
+            camera.position.set(-4.2, 2.2, 3);
+            camera.lookAt(0, 1, -2);
+          } else if (mode !== 'result') updateWalking(dt, now);
+          const fov = mode === 'title' ? 57 : 72 + speed * 0.77;
+          if (camera.fov !== fov) {
+            camera.fov = fov;
+            camera.updateProjectionMatrix();
+          }
+          sky.position.copy(camera.position);
+          orb.position.copy(camera.position).add(V(160, phase === 'sunset' ? 35 : 104, -235));
+          if (renderer) renderer.render(scene, camera);
+          else drawCanvas();
+          if (mode === 'ride' && !snap && seatDistance() >= crest + 44) takePhoto();
+          requestAnimationFrame(animate);
+        }
+        function bindUIEvents() {
+          document.getElementById('btn-start-game').addEventListener('click', startGame);
+          document.getElementById('btn-mute').addEventListener('click', toggleMute);
+          document.getElementById('main-action-btn').addEventListener('click', triggerPrimaryAction);
+          document.getElementById('btn-pose-hands').addEventListener('click', () => setRidePose('hands'));
+          document.getElementById('btn-pose-bar').addEventListener('click', () => setRidePose('bar'));
+          document.getElementById('btn-scream').addEventListener('click', triggerScream);
+          document.getElementById('btn-speed').addEventListener('click', toggleRideSpeed);
+          document.getElementById('btn-recenter').addEventListener('click', recenterLook);
+          document.getElementById('btn-warp').addEventListener('click', warpToObjective);
+          document.getElementById('btn-replay').addEventListener('click', replayGame);
+          document.getElementById('btn-free-roam').addEventListener('click', enterFreeRoam);
+
+          document.querySelectorAll('[data-tod]').forEach((btn) => {
+            btn.addEventListener('click', () => setTimeOfDay(btn.dataset.tod));
+          });
+          document.querySelectorAll('[data-title-tod]').forEach((btn) => {
+            btn.addEventListener('click', () => setTimeOfDay(btn.dataset.titleTod));
+          });
+          document.querySelectorAll('.seat-card[data-seat]').forEach((card) => {
+            card.addEventListener('click', () => boardSeat(card.dataset.seat));
+          });
+        }
+        bindUIEvents();
+        $('quit').onclick = () => {
+          if (embedded) send({ type: 'EVERLAND_QUIT' });
+          else location.href = '../../index.html';
+        };
+        enter('title');
+        animate(performance.now());
+        $('btn-start-game').disabled = false;
+        if (renderer) show('message', false);
+        else $('message').textContent = 'Canvas 간편 모드 · WebGL 미지원';
+      } catch (error) {
+        console.error(error);
+        document.getElementById('message').textContent = window.THREE
+          ? '3D 화면을 열 수 없어요. WebGL을 지원하는 브라우저에서 하드웨어 가속을 켜고 새로고침하세요.'
+          : 'Three.js를 불러올 수 없어요. 인터넷 연결을 확인하고 새로고침하세요.';
+      }
+    </script>
+  </body>
 </html>
