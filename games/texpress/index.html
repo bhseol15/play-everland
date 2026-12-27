@@ -57,9 +57,11 @@
         padding: 13px 22px;
         box-shadow: 0 3px #7e2015;
       }
-      .secondary {
-        background: #215448;
-        box-shadow: 0 3px #10392f;
+      #quit { display: block; margin-top: 16px; width: 100%; }
+      #focus-dot {
+        position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+        width: 9px; height: 9px; border-radius: 50%; border: 2px solid #fffde0;
+        box-shadow: 0 0 4px #142530; pointer-events: none;
       }
       [hidden] {
         display: none !important;
@@ -116,8 +118,7 @@
       .tod-grid,
       .control-row,
       .ride-actions,
-      .seat-grid,
-      .row {
+      .seat-grid {
         display: flex;
         gap: 6px;
         justify-content: center;
@@ -287,17 +288,8 @@
         max-height: 32vh;
         object-fit: contain;
       }
-      #report {
-        margin: 10px 0 18px;
-      }
       #result-overlay .ticket {
         margin: auto;
-      }
-      .map {
-        background: none;
-        color: #185041;
-        text-decoration: underline;
-        margin-top: 8px;
       }
       #message {
         color: #ad301f;
@@ -440,12 +432,7 @@
         <div class="label">T-EXPRESS &nbsp; / &nbsp; PHOTO PASS</div>
         <h2>오늘의 탑승 사진</h2>
         <img id="photo" alt="첫 낙하 기념사진" />
-        <div id="report"></div>
-        <div class="row">
-          <button class="action-btn" id="btn-replay">다시 탑승하기</button
-          ><button class="action-btn secondary" id="btn-free-roam">광장 자유 산책</button>
-        </div>
-        <button class="map" id="quit">지도로 돌아가기</button>
+        <button class="action-btn" id="quit">나가기</button>
       </section>
     </div>
     <div id="hud" hidden>
@@ -460,6 +447,7 @@
         <div id="task" aria-live="polite"></div>
       </div>
       <div id="notice" class="hud-panel" hidden></div>
+      <div id="focus-dot" hidden></div>
       <div id="arms" hidden><span></span><span></span></div>
       <div id="joystick-zone" hidden><div id="joystick-knob"></div></div>
       <div id="bottom">
@@ -502,7 +490,7 @@
             </button>
             <button class="ride-btn" id="btn-scream">🗣️ 환호/비명 <span class="key-hint">3</span></button>
             <button class="ride-btn" id="btn-speed">⏩ 1x 배속 <span class="key-hint">T</span></button>
-            <button class="ride-btn" id="btn-recenter">🎯 정면 보기</button>
+            <button class="ride-btn" id="btn-recenter" aria-pressed="false">🎯 정면 보기</button>
           </div>
         </div>
       </div>
@@ -588,7 +576,7 @@
             list.push({ x, y, u, v, depth: item.pad ? depth * 0.4 : depth, width, item });
           }
           scenery.forEach(project);
-          for (const group of [...trainCars, guide, greeter, operator])
+          for (const group of [...trainCars, crowd, greeter, operator])
             group.traverseVisible((m) => {
               if (!m.isMesh) return;
               const mat = m.matrixWorld
@@ -606,12 +594,23 @@
               if (m.userData.pad) item.pad = true;
               project(item);
             });
-          if (ring.visible)
+          if (belongings.visible) {
+            const front = belongings.position;
+            if (camera.position.z > front.z) project({a:front, b:front, width:2.4, shelf:itemsArt, color:'#fff'});
+          }
+          if (ring.visible && !(stop===7 && distance()<2.2))
             project({ a: ring.position, b: beacon.position, width: 0.36, color: '#ffda24', marker: true });
           list.sort((a, b) => b.depth - a.depth);
           for (const { x, y, u, v, width, item } of list) {
             ctx.fillStyle = ctx.strokeStyle = item.color;
             ctx.lineWidth = width;
+            if (item.shelf) {
+              const projectedWidth = width * Math.abs(camera.matrixWorldInverse.elements[0]);
+              ctx.fillStyle = '#ffdda7';
+              for(const offset of [-0.39,0,0.39]) ctx.fillRect(x+(offset-0.162)*projectedWidth,y-width*0.096,projectedWidth*0.324,width*0.19);
+              ctx.drawImage(item.shelf,x-projectedWidth/2,y-width/10,projectedWidth,width/5);
+              continue;
+            }
             if (item.sign) {
               ctx.drawImage(item.sign, x - width / 2, y - width / 8, width, width / 4);
               continue;
@@ -917,8 +916,10 @@
         sign(-8, 0, '보관 선반', '#21574d', 3.3, 2.4, deck);
         sign(-3.7, -4, '승강장', '#892f1c', 3.8, 3, deck);
         sign(-11, upLane, '탑승장 ↑', '#176455', 3, 2.65, deck, -Math.PI / 2);
-        for (let i = 0; i < 4; i++) block(V(-8, deck + i * 0.53, -0.4), V(3, 0.12, 0.7), oak);
-        for (const x of [-9.45, -8, -6.55]) block(V(x, deck + 0.85, -0.4), V(0.1, 1.7, 0.7), wood);
+        // In the line-based Canvas renderer use the front edges rather than plank depth.
+        const shelfDepth = renderer ? 0.7 : 0.1;
+        for (let i = 0; i < 4; i++) block(V(-8, deck + i * 0.53, -0.4), V(3, 0.12, shelfDepth), oak);
+        for (const x of [-9.45, -8.5, -7.5, -6.55]) block(V(x, deck + 0.85, -0.4), V(0.1, 1.7, shelfDepth), wood);
         // Height sticks and threshold crossbar sit outside the left gatepost (x = -15.7).
         sign(-16.85, 17.1, '키 측정  130 cm', '#21574d', 1.94, 2.13);
         for (let i = 0; i < 18; i++) {
@@ -983,7 +984,7 @@
         scene.add(ring);
         const beacon = new THREE.Mesh(new THREE.OctahedronGeometry(0.22), ring.material);
         scene.add(beacon);
-        const guide = new THREE.Group();
+        const crowd = new THREE.Group();
         function part(group, x, y, z, w, h, d, color) {
           const m = new THREE.Mesh(boxGeo, new THREE.MeshLambertMaterial({ color }));
           m.position.set(x, y, z);
@@ -991,11 +992,83 @@
           group.add(m);
           return m;
         }
-        part(guide, 0, 0.93, 0, 0.46, 0.66, 0.28, 0x298eb2);
-        part(guide, 0, 1.44, 0, 0.35, 0.37, 0.35, 0xffc785);
-        part(guide, 0, 1.66, 0, 0.41, 0.14, 0.4, 0x682c1e);
-        for (const x of [-0.13, 0.13]) part(guide, x, 0.32, 0, 0.19, 0.64, 0.23, 0x344457);
-        scene.add(guide);
+        // Queue on both sides of the player's aisle, turning toward the steps at the far end.
+        const shirts = [0x297eab,0xe3a337,0x268c75,0xd75276,0x8765b1,0x538ed9];
+        function addGuest(x,z,heading) {
+          const i=crowd.children.length, guest=new THREE.Group();
+          const skin=[0xf5b486,0xffcf99,0xb97854,0xe7996d][i%4];
+          const hair=[0x37232a,0x6b392b,0x202538][i%3];
+          const shirt=shirts[i%shirts.length];
+          part(guest,0,0.94,0,0.46,0.66,0.28,shirt);
+          part(guest,0,1.44,0,0.35,0.37,0.35,skin);
+          part(guest,0,1.63,0,0.39,0.15,0.39,hair);
+          part(guest,0,i%3===0?1.37:1.5,-0.16,0.37,i%3===0?0.45:0.22,0.10,hair);
+          if(i%3===1) part(guest,0,1.71,0.06,0.43,0.10,0.52,shirt);
+          if(i%2===0) part(guest,0,0.96,-0.21,0.35,0.45,0.18,0x334257);
+          for(const side of [-1,1]) {
+            part(guest,side*0.08,1.46,0.18,0.04,0.05,0.02,0x242733);
+            part(guest,side*0.285,1.05,0,0.13,0.38,0.20,shirt);
+            part(guest,side*0.285,0.76,0,0.13,0.23,0.17,skin);
+            part(guest,side*0.12,0.32,0,0.19,0.64,0.23,i%2?0x344457:0x574945);
+          }
+          guest.position.set(x,0,z);
+          guest.scale.setScalar(0.84+((i*7)%9)*0.029);
+          guest.userData.heading=heading;
+          crowd.add(guest);
+        }
+        for(let i=0;i<7;i++) {
+          addGuest(-13.1-i*0.96,11.36+0.09*Math.sin(i),-1.45);
+          addGuest(-14.5-i*0.84,13.78+0.07*Math.cos(i),-1.85);
+        }
+        for(let i=0;i<4;i++) addGuest(-21,11.9-i*1.05,2.9-i*0.32);
+        scene.add(crowd);
+        function updateQueue(now) {
+          crowd.visible = !seated() && mode !== 'result';
+          if(!crowd.visible) return;
+          crowd.children.forEach((guest,i)=>{
+            const p=guest.position;
+            guest.visible=Math.hypot(p.x-player.x,p.z-player.z)>0.67;
+            guest.rotation.y=guest.userData.heading+0.17*Math.sin(now*0.0014+i*3);
+            guest.rotation.z=0.024*Math.sin(now*0.002+i);
+          });
+        }
+
+        // One transparent front panel gives both renderers identical pockets, screen and frames.
+        const belongings=new THREE.Group();
+        belongings.position.set(-8,deck+1.355,-0.055);
+        belongings.visible=false;
+        scene.add(belongings);
+        const itemsArt=document.createElement('canvas');
+        itemsArt.width=1200; itemsArt.height=240;
+        function drawItems(c) {
+          const box=(x,y,w,h,r,color)=>{
+            c.fillStyle=color; c.beginPath(); c.roundRect(x,y,w,h,r); c.fill();
+          };
+          // Backpack in the left cubby.
+          box(83,11,84,61,21,'#362d3b'); box(98,24,54,37,13,'#ffca68');
+          box(24,37,202,201,50,'#632f29'); box(31,37,188,191,46,'#ef6934');
+          box(45,118,160,99,22,'#b93e26'); box(55,133,140,9,4,'#ffe7a0');
+          box(166,133,10,28,4,'#f6c557'); box(100,64,50,28,6,'#ffe7a0');
+          // Phone on its stand.
+          box(540,218,120,21,7,'#26364b');box(551,44,98,184,16,'#152238');
+          box(559,53,82,161,11,'#61ddff');box(580,52,40,9,5,'#152238');
+          box(567,87,66,61,8,'#2165b4');box(569,167,26,26,6,'#fff9d9');box(604,167,26,26,6,'#29457a');
+          // Folded glasses in the right cubby.
+          c.strokeStyle='#202333';c.lineWidth=13;c.lineCap='round';
+          c.beginPath();c.moveTo(957,149);c.lineTo(980,90);c.lineTo(1050,120);
+          c.moveTo(1190,149);c.lineTo(1168,90);c.lineTo(1101,120);c.stroke();
+          box(970,140,210,14,7,'#202333');
+          for(const x of [960,1085]) {
+            box(x,126,104,108,38,'#222a40');box(x+12,138,80,83,28,'#a9e7f7');
+            box(x+22,150,40,10,5,'#ffffff');
+          }
+        }
+        drawItems(itemsArt.getContext('2d'));
+        const itemFace=new THREE.Mesh(new THREE.PlaneGeometry(2.4,0.48),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(itemsArt),transparent:true,depthWrite:false}));
+        belongings.add(itemFace);
+        part(belongings,-0.95,-0.035,-0.12,0.37,0.37,0.22,0xc44928);
+        part(belongings,0,-0.033,-0.035,0.18,0.34,0.055,0x243444);
+        for(const x of [-0.95,0,0.95]) part(belongings,x,0,-0.34,0.79,0.45,0.04,0xffdda7);
         // Red uniforms, gold name badges and a movable arm distinguish the two cast members.
         function makeCast(x, y, z) {
           const person = new THREE.Group(), arm = new THREE.Group();
@@ -1203,9 +1276,7 @@
           rate = 1,
           travel = 0,
           speed = 0,
-          maxSpeed = 0,
           drop = 0,
-          elapsed = 0,
           snap = '',
           checked = 0,
           steps = 0;
@@ -1220,13 +1291,40 @@
           check: ['안전 점검 3/3', '안전바 잠금 완료 · 직원 확인 중'],
           raising: ['하차 안내', '안전바가 올라갑니다'],
           arrived: ['승강장 도착', '안전바 올리고 하차'],
-          roam: ['광장 자유 산책', '다시 줄 서기'],
+          stored: ['보관 완료 · 내 선반', '탑승장으로 이동'],
         };
         function actionLabel(text) {
           $('main-action-text').textContent = text;
         }
         function recenterLook() {
           yaw = pitch = 0;
+        }
+        // In forward view, move the eye around the point on the rails, not the point around the eye.
+        const gaze = { active:false, mix:0, x:0, y:0, dx:0, dy:0 };
+        function setForwardView(on) {
+          const button=$('btn-recenter');
+          gaze.active=on;
+          gaze.dx=gaze.dy=0;
+          if (mode!=='ride') gaze.mix=gaze.x=gaze.y=0;
+          button.classList.toggle('active',on);
+          button.setAttribute('aria-pressed',String(on));
+          button.textContent=on ? '🎯 자유 시점' : '🎯 정면 보기';
+          show('focus-dot',on);
+        }
+        function updateForwardView(car,dt) {
+          const k=1-Math.exp(-7*dt);
+          gaze.mix+=((gaze.active?1:0)-gaze.mix)*k;
+          if (!gaze.active && gaze.mix<0.001) {gaze.mix=0;return;}
+          if (gaze.active && gaze.mix>0.999) {gaze.mix=1;recenterLook();}
+          const keyLean=held('r')-held('q');
+          gaze.x+=((keyLean||gaze.dx)-gaze.x)*k;
+          gaze.y+=(gaze.dy-gaze.y)*k;
+          const focus=frame(seatDistance()+7).at(0,0.72);
+          const eyeOffset=V(-0.27*gaze.x,0.105*gaze.y,0).applyQuaternion(car.quaternion);
+          camera.position.addScaledVector(eyeOffset,gaze.mix);
+          const up=Y.clone().applyQuaternion(car.quaternion);
+          const aim=new THREE.Matrix4().lookAt(camera.position,focus,up);
+          camera.quaternion.slerp(new THREE.Quaternion().setFromRotationMatrix(aim),gaze.mix);
         }
         function resetStick() {
           stick.x = stick.y = 0;
@@ -1250,7 +1348,7 @@
           show('arms', ride);
           show(
             'joystick-zone',
-            (walk || mode === 'roam') &&
+            walk &&
               ('ontouchstart' in window ||
                 navigator.maxTouchPoints > 0 ||
                 matchMedia('(pointer:coarse)').matches),
@@ -1258,7 +1356,7 @@
           show('walk-assist', false);
           show('interact-prompt', !!stageText[mode] && !autoSafety() && mode !== 'seat');
           ring.visible = beacon.visible = walk;
-          guide.visible = walk && stop >= 1 && stop <= 3;
+          if (mode !== 'ride') setForwardView(false);
           cockpitRig.visible = seated();
           trainCars.forEach((car, i) => (car.userData.riders.visible = !seated() || seat !== i));
           if (walk) {
@@ -1266,7 +1364,6 @@
             const base = floorAt(x,z);
             ring.position.set(x, base + 0.08, z);
             beacon.position.set(x, base + 1.15, z);
-            guide.position.set(x - 0.82, 0, z - 0.6);
             $('step').textContent = `${stop + 1} / ${stops.length} · ${label}`;
             $('task').textContent = action;
             $('btn-warp').textContent = stairRoute() ? (stop === 4 ? '계단 자동 오르기' : '계단 자동 내려가기') : '⚡ 목적지로 바로 이동';
@@ -1276,7 +1373,7 @@
           } else if (stageText[mode]) {
             const [heading, action] = stageText[mode];
             $('step').textContent = heading;
-            $('task').textContent = mode === 'roam' ? '드래그로 둘러보세요' : `${seat + 1}열 · ${action}`;
+            $('task').textContent = mode === 'stored' ? '가방 · 휴대폰 · 안경' : `${seat + 1}열 · ${action}`;
             if (mode === 'seat') $('task').textContent = action;
             actionLabel(action);
           }
@@ -1305,6 +1402,12 @@
         function warpToObjective() {
           if (mode !== 'walk') return;
           faceObjective();
+          if (stop === 5 || stop === 7) {
+            player.set(-8,deck+1.6,2.57);
+            yaw=0; pitch=-0.14;
+            updateDistance();
+            return;
+          }
           if (stairRoute()) {
             const lane = stops[stop][1];
             if (Math.abs(player.z-lane) >= 1.3) player.x = stop===4 ? foot-1 : landing+1;
@@ -1324,19 +1427,10 @@
             initAudio();
           } catch {}
           tone();
-          replayGame();
-        }
-        function replayGame() {
           stop = 0;
           player.set(-13, 1.6, 24);
           travel = 0;
           enter('walk');
-        }
-        function enterFreeRoam() {
-          player.set(-18.6, 1.6, -3);
-          yaw = 1.5;
-          pitch = 0;
-          enter('roam');
         }
         function boardSeat(value) {
           if (mode !== 'seat') return;
@@ -1360,16 +1454,20 @@
                 enter('seat');
                 return;
               }
+              if (stop === 5) {
+                belongings.visible = true;
+                enter('stored');
+                return;
+              }
+              if (stop === 7) belongings.visible = false;
               if (stop === 9) {
-                $('report').textContent =
-                  `${seat + 1}열 · ${snap} · 최고 ${Math.round(maxSpeed * 3.6)} km/h · ${elapsed.toFixed(1)}초 (코스 기준)`;
                 enter('result');
+                $('quit').focus({preventScroll:true});
                 return;
               }
               stop++;
               enter('walk');
               if (stop === 1) notify('입구 직원: 160 cm 확인! 계단으로 올라가세요.');
-              if (stop === 6) notify('소지품 보관 완료');
               if (stop === 8) notify('소지품 회수 완료');
               break;
             case 'belt':
@@ -1383,8 +1481,10 @@
               enter(mode === 'bar' ? 'lowering' : 'raising');
               tone(180, 0.46, 85);
               break;
-            case 'roam':
-              replayGame();
+            case 'stored':
+              stop = 6;
+              player.set(-8, deck + 1.6, 1.75);
+              enter('walk');
               break;
           }
         }
@@ -1406,7 +1506,7 @@
           notify('야호!');
         }
         function depart() {
-          travel = elapsed = maxSpeed = drop = 0;
+          travel = drop = 0;
           speed = 7;
           snap = '';
           rate = 2;
@@ -1419,7 +1519,6 @@
         const seatDistance = () => station + travel - seat * 2.85;
         function updateRide(dt) {
           dt *= rate;
-          elapsed += dt;
           const s = seatDistance(),
             f = frame(s),
             height = f.p.y - deck,
@@ -1430,7 +1529,6 @@
               ? 8
               : Math.min(46.6, Math.sqrt(64 + 34.5 * Math.max(0, 56 - height)) * (1 + seat * 0.009));
           speed = Math.min(target, 5 + remaining * 0.52);
-          maxSpeed = Math.max(speed, maxSpeed);
           if (s > crest) drop = Math.max(drop, 56 - height);
           if (wind) wind.gain.value = speed / 62;
           const prev = travel;
@@ -1523,11 +1621,20 @@
             }
           };
         }
+        function leanAt(e) {
+          gaze.dx=THREE.MathUtils.clamp(2*e.clientX/innerWidth-1,-1,1);
+          gaze.dy=THREE.MathUtils.clamp(1-2*e.clientY/innerHeight,-1,1);
+        }
+        canvas.addEventListener('pointermove',e=>{
+          if (gaze.active && e.pointerType==='mouse') leanAt(e);
+        });
+        canvas.addEventListener('pointerleave',()=>{gaze.dx=gaze.dy=0;});
         drag(canvas, (e, dx, dy) => {
           if (autoSafety() || climbing) return;
+          if (gaze.active) {leanAt(e);return;}
           yaw -= dx * 0.005;
           pitch = THREE.MathUtils.clamp(pitch - dy * 0.005, -1.42, 1.42);
-        });
+        },()=>{gaze.dx=gaze.dy=0;});
         drag(
           $('joystick-zone'),
           (e) => {
@@ -1582,6 +1689,7 @@
           if (mode === 'walk') {
             updateDistance();
             ring.scale.setScalar(1 + 0.08 * Math.sin(now * 0.006));
+            beacon.visible = !(stop === 7 && distance()<2.2);
             beacon.position.y = ring.position.y + 0.92 + 0.13 * Math.sin(now * 0.004);
             beacon.rotation.y = now * 0.002;
           }
@@ -1602,9 +1710,10 @@
           staticView = key;
           const dt = Math.min(0.1, (now - lastTime) / 1000);
           lastTime = now;
-          if (!autoSafety()) yaw += (held('r') - held('q')) * dt * 1.9;
+          if (!autoSafety() && !gaze.active) yaw += (held('r') - held('q')) * dt * 1.9;
           animateSafety(dt);
           updateCast(now);
+          updateQueue(now);
           if (mode === 'ride') updateRide(dt);
           trainCars.forEach((car, i) => {
             const f = frame(station + travel - i * 2.85);
@@ -1629,11 +1738,18 @@
               .multiply(
                 new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch - (mode === 'ride' ? 0.13 : 0.26), Math.PI - yaw, 0, 'YXZ')),
               );
+            if (mode==='ride') updateForwardView(car,dt);
+          } else if (mode === 'stored') {
+            // Keep the shelf in frame until the player explicitly continues, including on portrait screens.
+            camera.position.set(-8,deck+1.47,Math.max(2.32,2.12/camera.aspect));
+            camera.lookAt(belongings.position);
           } else if (mode === 'seat') {
             camera.position.set(-4.2, deck+2.2, 3);
             camera.lookAt(0, deck+1, -2);
           } else if (mode !== 'result') updateWalking(dt, now);
-          const fov = mode === 'title' ? 57 : 72 + speed * 0.77 + 35*safetyFraming;
+          const atShelf = mode === 'walk' && (stop===5 || stop===7);
+          const shelfWide = atShelf ? portrait * THREE.MathUtils.clamp((4-distance())/2,0,1) : 0;
+          const fov = mode === 'title' ? 57 : 72 + speed * 0.77 + 35*safetyFraming + 6*gaze.mix + 26*shelfWide;
           if (camera.fov !== fov) {
             camera.fov = fov;
             camera.updateProjectionMatrix();
@@ -1653,10 +1769,12 @@
           document.getElementById('btn-pose-bar').addEventListener('click', () => setRidePose('bar'));
           document.getElementById('btn-scream').addEventListener('click', triggerScream);
           document.getElementById('btn-speed').addEventListener('click', toggleRideSpeed);
-          document.getElementById('btn-recenter').addEventListener('click', recenterLook);
+          $('btn-recenter').addEventListener('click',()=>{
+            if (mode !== 'ride') return;
+            setForwardView(!gaze.active);
+            notify(gaze.active ? '정면 고정 · 마우스나 터치로 몸을 기울이세요' : '자유 시점 · 드래그로 둘러보세요');
+          });
           document.getElementById('btn-warp').addEventListener('click', warpToObjective);
-          document.getElementById('btn-replay').addEventListener('click', replayGame);
-          document.getElementById('btn-free-roam').addEventListener('click', enterFreeRoam);
 
           document.querySelectorAll('[data-tod]').forEach((btn) => {
             btn.addEventListener('click', () => setTimeOfDay(btn.dataset.tod));
@@ -1671,7 +1789,7 @@
         bindUIEvents();
         $('quit').onclick = () => {
           if (embedded) send({ type: 'EVERLAND_QUIT' });
-          else location.href = '../../index.html';
+          else location.replace('../../index.html');
         };
         enter('title');
         animate(performance.now());
