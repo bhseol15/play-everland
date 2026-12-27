@@ -151,9 +151,9 @@
 <div id="splash">
   <div class="deco">🎢</div>
   <div class="big">에버랜드</div>
-  <div class="sub">🌤️ 오전 9시 개장 · 한 번 탈 때마다 1시간이 흘러요!</div>
+  <div class="sub">🌤️ 오전 9시 개장 · 탑승이나 간식 결제마다 1시간이 흘러요!</div>
   <button class="btn primary" id="btnStart">입장하기</button>
-  <div class="ver">v7.5 · 구역을 선택하고 놀이기구를 만나보세요</div>
+  <div class="ver">v7.6 · 구역을 선택하고 놀이기구와 간식 코너를 만나보세요</div>
 </div>
 
 <script>
@@ -285,12 +285,12 @@ const RIDES = [
     desc:'우주관람차를 타고 포시즌스 가든과 야간 퍼레이드를 감상하세요. 촬영한 사진은 하차 후 사진첩에서 저장할 수 있어요.', thrill:1, wait:'15분', type:'힐링' },
   { id:'bumper',    name:'범퍼카', tag:'아케이드', color:'#ff7a7a', x:710, y:405, w:100, h:70, icon:'bumper',
     desc:'쿵쿵! 친구들과 부딪히며 달리는 신나는 범퍼카.', thrill:2, wait:'15분', type:'아케이드' },
-  { id:'snack-global', name:'글로벌페어 간식 코너', mapLabel:'간식 코너', tag:'🥨 먹거리', color:'#c45724', x:725, y:545, w:80, h:65, icon:'snack',
-    desc:'굿즈 샵 옆에서 따끈한 프레첼을 만나 보세요. 10초 동안 프레첼을 눌러 모아요!', thrill:0, wait:'5분', type:'휴식' },
-  { id:'snack-magic', name:'매직랜드 간식 코너', mapLabel:'간식 코너', tag:'🍭 먹거리', color:'#8350ba', x:800, y:195, w:80, h:65, icon:'snack',
-    desc:'회전목마와 관람차 사이의 알록달록한 사탕 가게예요. 10초 동안 막대사탕을 눌러 모아요!', thrill:0, wait:'5분', type:'휴식' },
+  { id:'snack-global', name:'글로벌페어 간식 코너', mapLabel:'간식 코너', tag:'🍬 먹거리', color:'#c45724', x:725, y:545, w:80, h:65, icon:'snack',
+    desc:'쿠키앤캔디에서 젤리 9종을 골라 담고, 저울로 무게를 잰 뒤 야외 벤치에서 맛보세요!', thrill:0, wait:'5분', type:'휴식' },
+  { id:'snack-magic', name:'매직랜드 간식 코너', mapLabel:'간식 코너', tag:'🍿 먹거리', color:'#8350ba', x:800, y:195, w:80, h:65, icon:'snack',
+    desc:'츄러스부터 슬러시까지 간식 6종을 주문해 보세요. 진동벨이 울리면 받아서 회전목마 앞에서 인증샷을 찍어요!', thrill:0, wait:'5분', type:'휴식' },
   { id:'snack-zootopia', name:'주토피아 간식 코너', mapLabel:'간식 코너', tag:'🍦 먹거리', color:'#237858', x:342, y:540, w:90, h:70, icon:'snack',
-    desc:'로스트밸리 아래에서 시원한 간식을 즐겨요. 10초 동안 아이스크림을 눌러 모아요!', thrill:0, wait:'5분', type:'휴식' },
+    desc:'판다 스낵바에서 아이스크림과 그림 소시지를 맛보세요. 동물 팝콘통은 기념품으로 간직할 수 있어요!', thrill:0, wait:'5분', type:'휴식' },
   { id:'shop',      name:'굿즈 샵', tag:'기념품', color:'#c9a0ff', x:630, y:545, w:90, h:75, icon:'shop',
     desc:'레니, 라라 인형과 귀여운 헤드밴드가 가득한 기념품 가게.', thrill:0, wait:'-', type:'휴식' },
   { id:'parade',    name:'퍼레이드', tag:'공연', color:'#ff6fb5', x:705, y:322, w:120, h:55, icon:'parade',
@@ -817,9 +817,9 @@ async function checkGame(r){
   return gameOK[r.id];
 }
 function getBest(id){
-  // 기존 간식 코너 최고 점수는 글로벌페어에서만 이어받는다.
-  const v = localStorage.getItem('everland.best.'+id) ??
-    (id==='snack-global' ? localStorage.getItem('everland.best.snack') : null);
+  // 체험형으로 교체한 간식 코너는 예전 점수를 삭제하지 않고 숨긴다.
+  if (id.startsWith('snack-')) return null;
+  const v = localStorage.getItem('everland.best.'+id);
   return v==null ? null : Number(v);
 }
 function setBest(id, s){ const b = getBest(id); if (b==null || s>b){ localStorage.setItem('everland.best.'+id, s); return true; } return false; }
@@ -830,7 +830,7 @@ function launchGame(r){
   document.getElementById('gameTitle').textContent = `${r.name}`;
   const f = document.getElementById('gameFrame');
   lastRound = 0;
-  f.classList.toggle('ownLighting', ['amazon','carousel','bumper','panda','texpress','ferris'].includes(r.id));
+  f.classList.toggle('ownLighting', r.id.startsWith('snack-') || ['amazon','carousel','bumper','panda','texpress','ferris'].includes(r.id));
   f.onload = () => sendParkTime('EVERLAND_START');
   f.src = `${gamePath(r)}?v=${Date.now()}&phase=${park.phase}`;
   document.getElementById('gameWrap').classList.add('open');

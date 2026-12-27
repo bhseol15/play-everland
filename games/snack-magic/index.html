@@ -1,99 +1,1691 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>매직랜드 간식 코너 · 막대사탕 모으기</title>
-<style>
-  /* ===== 기본 스타일 (마음껏 바꿔도 됨) ===== */
-  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-  html,body{width:100%;height:100%;overflow:hidden;font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;background:#dff3ff;color:#3b3b58;user-select:none}
-  .screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px}
-  .screen.on{display:flex}
-  h1{font-size:clamp(22px,6vw,34px);word-break:keep-all}
-  body{background:linear-gradient(#ebe1ff,#ffe6f2)}
-  .screen .btn{background:#8350ba;box-shadow:0 5px 0 #60358c}
-  p{color:#6b6b8a;line-height:1.6}
-  .btn{border:none;border-radius:18px;padding:14px 36px;font-size:18px;font-weight:800;cursor:pointer;font-family:inherit;background:#ff8fb1;color:#fff;box-shadow:0 5px 0 #e0658f}
-  .btn:active{transform:scale(.96)}
-  /* 플레이 화면 */
-  #hud{position:fixed;top:12px;left:0;right:0;display:flex;justify-content:center;gap:20px;font-weight:800;font-size:18px}
-  #hud span{background:#fff;padding:6px 14px;border-radius:20px;box-shadow:0 3px 10px rgba(0,0,0,.1)}
-  #target{position:absolute;width:80px;height:80px;border-radius:50%;background:#ffd766;border:5px solid #fff;box-shadow:0 6px 16px rgba(0,0,0,.15);display:flex;align-items:center;justify-content:center;font-size:36px;cursor:pointer}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>에버랜드 간식 매점 3D 체험</title>
+  <style>
+    /* ===== Reset & Base ===== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #0f172a; color: #f8fafc;
+      user-select: none; -webkit-user-select: none; touch-action: none;
+    }
+    button {
+      font-family: inherit; cursor: pointer; border: none; outline: none;
+      transition: transform 0.12s ease, background 0.15s ease, opacity 0.15s ease;
+    }
+    button:active { transform: scale(0.95); }
+
+    /* ===== Strict Z-Index Layers ===== */
+    #game-canvas {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      display: block; z-index: 1; cursor: grab;
+    }
+    #game-canvas:active { cursor: grabbing; }
+
+    #hud {
+      position: fixed; inset: 0; z-index: 10; pointer-events: none;
+    }
+    #fx-layer {
+      position: fixed; inset: 0; z-index: 20; pointer-events: none; overflow: hidden;
+    }
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 30;
+      display: none; align-items: center; justify-content: center;
+      padding: 14px; background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    }
+    .modal-overlay.bottom-sheet {
+      align-items: flex-end; background: transparent;
+      backdrop-filter: none; -webkit-backdrop-filter: none;
+      pointer-events: none;
+    }
+    .modal-overlay.bottom-sheet .modal-card { pointer-events: auto; }
+    #screen-start {
+      position: fixed; inset: 0; z-index: 50;
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px; background: radial-gradient(circle at center, rgba(15,23,42,0.35), rgba(15,23,42,0.78));
+      backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+    }
+
+    /* ===== Glass & Cards ===== */
+    .glass-dark {
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+    }
+    .modal-card {
+      width: 100%; max-width: 480px; max-height: 88vh; overflow-y: auto;
+      background: rgba(255, 255, 255, 0.96); color: #0f172a;
+      border-radius: 24px; padding: 20px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.4);
+      border: 2px solid rgba(255,255,255,0.9);
+    }
+    .start-card {
+      width: 100%; max-width: 440px; text-align: center;
+      border-radius: 28px; padding: 28px 24px; color: #fff;
+    }
+    .badge {
+      display: inline-block; padding: 5px 12px; border-radius: 999px;
+      font-size: 12px; font-weight: 800; letter-spacing: 0.3px;
+    }
+
+    /* ===== Start Screen ===== */
+    .start-title { font-size: 28px; font-weight: 900; margin: 12px 0 8px; line-height: 1.25; }
+    .start-sub { font-size: 14px; color: #cbd5e1; line-height: 1.55; margin-bottom: 18px; }
+    .feature-pills {
+      display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 22px;
+    }
+    .feature-pills span {
+      font-size: 12px; font-weight: 700; padding: 6px 10px; border-radius: 12px;
+      background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.16);
+    }
+    .btn-primary {
+      width: 100%; padding: 15px 20px; border-radius: 16px;
+      background: linear-gradient(135deg, #f59e0b, #ef4444);
+      color: #fff; font-size: 17px; font-weight: 900;
+      box-shadow: 0 8px 24px rgba(239, 68, 68, 0.45);
+    }
+    .btn-primary:hover { filter: brightness(1.06); }
+    .btn-emerald {
+      background: linear-gradient(135deg, #10b981, #0d9488); color: #fff;
+      box-shadow: 0 6px 18px rgba(16, 185, 129, 0.35);
+    }
+    .btn-secondary {
+      background: #e2e8f0; color: #1e293b; font-weight: 800;
+      padding: 10px 14px; border-radius: 12px; font-size: 13px;
+    }
+    .btn-secondary:hover { background: #cbd5e1; }
+
+    /* ===== HUD Top Bar ===== */
+    .hud-top {
+      position: absolute; top: 12px; left: 12px; right: 12px;
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+    }
+    .mission-box {
+      pointer-events: auto; border-radius: 18px; padding: 11px 14px; max-width: 310px;
+    }
+    .mission-step { font-size: 11px; font-weight: 800; color: #fbbf24; margin-bottom: 2px; }
+    .mission-title { font-size: 15px; font-weight: 900; color: #fff; line-height: 1.3; }
+    .mission-meta {
+      display: flex; align-items: center; gap: 8px; margin-top: 6px;
+      font-size: 12px; color: #cbd5e1; font-weight: 700; flex-wrap: wrap;
+    }
+    .mission-actions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+    .mini-btn {
+      padding: 6px 10px; border-radius: 10px; font-size: 12px; font-weight: 800;
+      background: rgba(251, 191, 36, 0.95); color: #0f172a;
+    }
+    .mini-btn.alt { background: rgba(56, 189, 248, 0.92); color: #0f172a; }
+
+    .hud-right-tools {
+      pointer-events: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+    }
+    .time-group {
+      display: flex; gap: 4px; padding: 4px; border-radius: 14px;
+    }
+    .tool-btn {
+      padding: 6px 10px; border-radius: 10px; font-size: 12px; font-weight: 800;
+      background: transparent; color: #e2e8f0;
+    }
+    .tool-btn.active { background: #fbbf24; color: #0f172a; }
+
+    /* ===== Floating Pager HUD ===== */
+    #pager-hud {
+      display: none; pointer-events: auto;
+      position: absolute; top: 108px; right: 12px; width: 225px;
+      border-radius: 18px; padding: 12px; color: #fff;
+      border: 2px solid rgba(251, 191, 36, 0.7);
+    }
+    #pager-hud.ringing {
+      border-color: #f43f5e;
+      animation: pagerShake 0.25s infinite alternate;
+    }
+    @keyframes pagerShake {
+      0% { transform: translateX(-2px) rotate(-1deg); }
+      100% { transform: translateX(2px) rotate(1deg); }
+    }
+
+    /* ===== Context Action Button ===== */
+    #action-prompt {
+      display: none; pointer-events: auto;
+      position: absolute; bottom: 104px; left: 50%; transform: translateX(-50%);
+    }
+    #btn-action {
+      padding: 13px 24px; border-radius: 999px;
+      background: linear-gradient(135deg, #34d399, #0d9488);
+      color: #022c22; font-size: 15px; font-weight: 900;
+      border: 2px solid #fff; box-shadow: 0 10px 28px rgba(16,185,129,0.5);
+      display: flex; align-items: center; gap: 8px; white-space: nowrap;
+    }
+
+    /* ===== Bottom-Left Walking Pad ===== */
+    .walk-pad {
+      position: absolute; bottom: 16px; left: 16px;
+      width: 148px; height: 148px; pointer-events: none;
+    }
+    .dpad-btn {
+      position: absolute; pointer-events: auto;
+      background: rgba(15, 23, 42, 0.76); color: #fff;
+      border: 1px solid rgba(255,255,255,0.22);
+      font-size: 13px; font-weight: 900;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .dpad-btn:active, .dpad-btn.pressed { background: #fbbf24; color: #0f172a; }
+    #btn-up    { top: 0; left: 50%; transform: translateX(-50%); width: 42px; height: 32px; border-radius: 10px 10px 4px 4px; }
+    #btn-down  { bottom: 0; left: 50%; transform: translateX(-50%); width: 42px; height: 32px; border-radius: 4px 4px 10px 10px; }
+    #btn-left  { left: 0; top: 50%; transform: translateY(-50%); width: 32px; height: 42px; border-radius: 10px 4px 4px 10px; }
+    #btn-right { right: 0; top: 50%; transform: translateY(-50%); width: 32px; height: 42px; border-radius: 4px 10px 10px 4px; }
+
+    #joystick-zone {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: 78px; height: 78px; border-radius: 50%;
+      pointer-events: auto; cursor: grab;
+      display: flex; align-items: center; justify-content: center;
+    }
+    #joystick-knob {
+      width: 38px; height: 38px; border-radius: 50%;
+      background: rgba(255,255,255,0.95); color: #0f172a;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; pointer-events: none; box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+    }
+
+    /* ===== Bottom-Right Camera & Run Pad ===== */
+    .cam-pad {
+      position: absolute; bottom: 18px; right: 16px;
+      display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+      pointer-events: auto;
+    }
+    .cam-row { display: flex; gap: 8px; }
+    .cam-btn {
+      width: 48px; height: 48px; border-radius: 14px;
+      color: #fff; font-size: 20px; font-weight: 900;
+    }
+    .cam-btn:active { background: #fbbf24; color: #0f172a; }
+    #btn-run {
+      padding: 8px 13px; border-radius: 14px; font-size: 12px; font-weight: 900; color: #fff;
+    }
+    #btn-run.on { background: #fbbf24; color: #0f172a; border-color: #fff; }
+
+    /* ===== Modal Content Styles ===== */
+    .modal-header {
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;
+    }
+    .modal-title { font-size: 19px; font-weight: 900; color: #0f172a; }
+    .close-walk-btn {
+      padding: 7px 11px; border-radius: 10px; font-size: 12px; font-weight: 800;
+      background: #f1f5f9; color: #334155;
+    }
+    .menu-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px;
+    }
+    .menu-item {
+      border: 2px solid #e2e8f0; border-radius: 16px; padding: 10px;
+      background: #f8fafc; display: flex; flex-direction: column; gap: 4px;
+    }
+    .menu-item.selected { border-color: #f59e0b; background: #fffbeb; }
+    .menu-emoji { font-size: 26px; }
+    .menu-name { font-size: 14px; font-weight: 900; color: #0f172a; }
+    .menu-price { font-size: 12px; font-weight: 800; color: #ea580c; }
+    .qty-row {
+      display: flex; align-items: center; justify-content: space-between; margin-top: 6px;
+    }
+    .qty-btn {
+      width: 28px; height: 28px; border-radius: 8px; font-size: 16px; font-weight: 900;
+      background: #e2e8f0; color: #0f172a;
+    }
+    .qty-btn.plus { background: #f59e0b; color: #fff; }
+    .qty-val { font-size: 14px; font-weight: 900; min-width: 20px; text-align: center; }
+
+    .cart-summary {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 14px; border-radius: 14px; background: #0f172a; color: #fff;
+      margin-bottom: 12px; font-weight: 800; font-size: 14px;
+    }
+    .terminal-box {
+      background: linear-gradient(145deg, #1e293b, #0f172a); color: #fff;
+      border-radius: 20px; padding: 20px; text-align: center; margin-bottom: 14px;
+    }
+    .terminal-screen {
+      background: #0284c7; border-radius: 12px; padding: 14px; margin: 12px 0;
+      font-weight: 900; font-size: 18px; box-shadow: inset 0 2px 8px rgba(0,0,0,0.3);
+    }
+
+    /* ===== Eating Bottom Sheet ===== */
+    .eat-card {
+      max-width: 520px; background: rgba(255,255,255,0.95);
+      border-radius: 22px; padding: 16px;
+    }
+    .eat-tabs {
+      display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 10px;
+    }
+    .eat-tab {
+      padding: 7px 12px; border-radius: 12px; font-size: 12px; font-weight: 800;
+      background: #e2e8f0; color: #334155; white-space: nowrap;
+    }
+    .eat-tab.active { background: #f59e0b; color: #fff; }
+    .eat-tab.done { background: #dcfce7; color: #166534; }
+    .progress-bar {
+      width: 100%; height: 10px; border-radius: 999px; background: #e2e8f0; overflow: hidden; margin: 8px 0;
+    }
+    .progress-fill {
+      height: 100%; background: linear-gradient(90deg, #f59e0b, #ef4444); transition: width 0.2s;
+    }
+    .eat-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .eat-actions button { flex: 1; min-width: 110px; padding: 11px 10px; border-radius: 13px; font-size: 13px; font-weight: 900; }
+
+    /* ===== Recycling Bins ===== */
+    .trash-card {
+      background: #f8fafc; border: 2px dashed #94a3b8; border-radius: 18px;
+      padding: 18px; text-align: center; margin-bottom: 14px;
+    }
+    .bin-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .bin-btn {
+      padding: 14px 8px; border-radius: 16px; display: flex; flex-direction: column;
+      align-items: center; gap: 4px; font-weight: 900; font-size: 13px; border: 2px solid transparent;
+    }
+    .bin-plastic { background: #e0f2fe; color: #0369a1; border-color: #38bdf8; }
+    .bin-paper   { background: #fef3c7; color: #b45309; border-color: #fbbf24; }
+    .bin-skewer  { background: #ffe4e6; color: #be123c; border-color: #fb7185; }
+
+    /* ===== Finish Receipt & Photo ===== */
+    .receipt-box {
+      background: #fffbeb; border: 2px dashed #d97706; border-radius: 16px;
+      padding: 14px; font-size: 13px; margin-bottom: 12px;
+    }
+    .receipt-row { display: flex; justify-content: space-between; margin: 4px 0; font-weight: 700; }
+    .photo-preview {
+      width: 100%; border-radius: 14px; border: 3px solid #fff;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.2); margin-bottom: 10px; display: none;
+    }
+
+    /* ===== FX Layer (Toast, Float Text, Brain Freeze, Flash) ===== */
+    #toast {
+      position: fixed; top: 82px; left: 50%; transform: translateX(-50%);
+      z-index: 60; padding: 10px 18px; border-radius: 999px;
+      background: rgba(15, 23, 42, 0.92); color: #fff; font-size: 13px; font-weight: 800;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.35); opacity: 0; pointer-events: none;
+      transition: opacity 0.25s ease; white-space: nowrap; max-width: 90vw; overflow: hidden; text-overflow: ellipsis;
+    }
+    #toast.show { opacity: 1; }
+    #freeze-overlay {
+      position: fixed; inset: 0; pointer-events: none; opacity: 0;
+      background: radial-gradient(circle, transparent 40%, rgba(56, 189, 248, 0.72) 100%);
+      transition: opacity 0.25s ease;
+    }
+    #freeze-overlay.active { opacity: 1; animation: freezeShake 0.16s infinite; }
+    @keyframes freezeShake {
+      0% { transform: translate(0, 0); }
+      25% { transform: translate(-4px, 2px); }
+      50% { transform: translate(4px, -2px); }
+      75% { transform: translate(-2px, -3px); }
+      100% { transform: translate(0, 0); }
+    }
+    #camera-flash {
+      position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+    .float-fx {
+      position: fixed; font-weight: 900; font-size: 18px; color: #fff;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.65); pointer-events: none;
+      animation: floatUp 1.15s ease-out forwards;
+    }
+    @keyframes floatUp {
+      0% { opacity: 0; transform: translate(-50%, 10px) scale(0.8); }
+      20% { opacity: 1; transform: translate(-50%, -10px) scale(1.08); }
+      100% { opacity: 0; transform: translate(-50%, -75px) scale(0.95); }
+    }
+
+    @media (max-width: 600px) {
+      .mission-box { max-width: 225px; padding: 9px 11px; }
+      .mission-title { font-size: 13px; }
+      .menu-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+    }
+  </style>
 </head>
 <body>
+  <!-- 3D Canvas (z-index: 1) -->
+  <canvas id="game-canvas"></canvas>
 
-<!-- ① 시작 화면 -->
-<div class="screen on" id="scrStart">
-  <div style="font-size:60px">🍭</div>
-  <h1>매직랜드 간식 코너</h1>
-  <p>10초 동안 막대사탕을 눌러 모아요!<br>한 개에 1점이에요.</p>
-  <button class="btn" onclick="startGame()">시작!</button>
-</div>
+  <!-- HUD Layer (z-index: 10) -->
+  <div id="hud">
+    <div class="hud-top">
+      <div class="mission-box glass-dark">
+        <div id="hud-step" class="mission-step">STEP 1 / 7 · 줄서기</div>
+        <div id="hud-title" class="mission-title">매점 앞 대기 줄로 이동하세요</div>
+        <div class="mission-meta">
+          <span id="hud-walk">🧍 정지</span>
+          <span>·</span>
+          <span id="hud-dist">목표 0.0m</span>
+        </div>
+        <div class="mission-actions">
+          <button id="btn-teleport" type="button" class="mini-btn">🚀 바로 이동</button>
+          <button id="btn-skip-queue" type="button" class="mini-btn alt" style="display:none;">⚡ 바로 내 차례</button>
+        </div>
+      </div>
 
-<!-- ② 플레이 화면 -->
-<div class="screen" id="scrPlay">
-  <div id="hud"><span id="hudTime">⏱ 10</span><span id="hudScore">⭐ 0</span></div>
-  <div id="target">🍭</div>
-</div>
+      <div class="hud-right-tools">
+        <div class="time-group glass-dark">
+          <button type="button" class="tool-btn active" data-time="day">☀️ 낮</button>
+          <button type="button" class="tool-btn" data-time="sunset">🌇 노을</button>
+          <button type="button" class="tool-btn" data-time="night">🌙 야간</button>
+          <button type="button" id="btn-mute" class="tool-btn">🔊</button>
+        </div>
+      </div>
+    </div>
 
-<!-- ③ 결과 화면 (허브 밖에서 단독 실행할 때만 보임) -->
-<div class="screen" id="scrEnd">
-  <div style="font-size:60px">🏁</div>
-  <h1>끝!</h1>
-  <p id="endText"></p>
-  <button class="btn" onclick="startGame()">다시 하기</button>
-</div>
+    <!-- Non-blocking Floating Pager HUD -->
+    <div id="pager-hud" class="glass-dark">
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:900;color:#fbbf24;">
+        <span>🔔 진동벨 <span id="pager-no">#104</span></span>
+        <span id="pager-led" style="width:10px;height:10px;border-radius:50%;background:#fbbf24;display:inline-block;"></span>
+      </div>
+      <div id="pager-msg" style="font-size:12px;margin:6px 0 8px;line-height:1.4;color:#e2e8f0;">
+        조리 중... 5초 (광장을 자유롭게 걸어보세요!)
+      </div>
+      <button id="btn-skip-pager" type="button" class="mini-btn" style="width:100%;">⚡ 바로 완성</button>
+    </div>
 
-<script>
-/* =========================================================
-   ★ 에버랜드 연결 규칙 — 이 블록은 그대로 두세요 ★
-   ========================================================= */
-const EVERLAND = {
-  inHub: window.parent !== window,                 // 허브(iframe) 안에서 실행 중인지
-  // 게임이 끝나면 이 함수 하나만 호출하면 됩니다. score 는 숫자, rank 는 선택(예:'S','A','B')
-  end(score, rank){
-    if (this.inHub) parent.postMessage({ type:'EVERLAND_END', score:Number(score)||0, rank }, '*');
-    else { document.getElementById('endText').textContent = `점수 ${score}` + (rank?` · 랭크 ${rank}`:''); show('scrEnd'); }
-  },
-  // (선택) 중간에 그만둘 때
-  quit(){ if (this.inHub) parent.postMessage({ type:'EVERLAND_QUIT' }, '*'); else show('scrStart'); }
-};
-// (선택) 허브가 보내주는 시작 신호. 필요 없으면 지워도 됩니다.
-window.addEventListener('message', e => { if (e.data && e.data.type === 'EVERLAND_START') { /* e.data.ride, e.data.name */ } });
+    <!-- Context Action Button -->
+    <div id="action-prompt">
+      <button id="btn-action" type="button">
+        <span id="action-icon">✨</span>
+        <span id="action-label">상호작용하기</span>
+      </button>
+    </div>
 
-/* =========================================================
-   매직랜드 · 막대사탕 모으기
-   ========================================================= */
-function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on', s.id===id)); }
+    <!-- Bottom-Left Walking Pad -->
+    <div class="walk-pad">
+      <button id="btn-up" type="button" class="dpad-btn">▲</button>
+      <button id="btn-down" type="button" class="dpad-btn">▼</button>
+      <button id="btn-left" type="button" class="dpad-btn">◀</button>
+      <button id="btn-right" type="button" class="dpad-btn">▶</button>
+      <div id="joystick-zone" class="glass-dark">
+        <div id="joystick-knob">🚶</div>
+      </div>
+    </div>
 
-let score=0, time=10, timer=null;
-const target = document.getElementById('target');
+    <!-- Bottom-Right Camera Turn & Run Pad -->
+    <div class="cam-pad">
+      <button id="btn-run" type="button" class="glass-dark">🏃 달리기: OFF</button>
+      <div class="cam-row">
+        <button id="btn-turn-l" type="button" class="cam-btn glass-dark">↺</button>
+        <button id="btn-turn-r" type="button" class="cam-btn glass-dark">↻</button>
+      </div>
+    </div>
+  </div>
 
-function startGame(){
-  if (EVERLAND.inHub) parent.postMessage({type:'EVERLAND_RIDE',round:1}, '*');
-  score=0; time=10; updateHud(); moveTarget(); show('scrPlay');
-  clearInterval(timer);
-  timer = setInterval(()=>{ time--; updateHud(); if(time<=0){ clearInterval(timer); finish(); } }, 1000);
-}
-function updateHud(){
-  document.getElementById('hudTime').textContent = '⏱ '+time;
-  document.getElementById('hudScore').textContent = '⭐ '+score;
-}
-function moveTarget(){
-  const w = innerWidth-100, h = innerHeight-160;
-  target.style.left = (10+Math.random()*w)+'px';
-  target.style.top  = (70+Math.random()*h)+'px';
-}
-function hit(e){ e.preventDefault(); if(time<=0) return; score++; updateHud(); moveTarget(); }
-target.addEventListener('mousedown', hit);
-target.addEventListener('touchstart', hit, {passive:false});
+  <!-- FX Layer (z-index: 20) -->
+  <div id="fx-layer">
+    <div id="freeze-overlay"></div>
+    <div id="camera-flash"></div>
+  </div>
+  <div id="toast"></div>
 
-function finish(){
-  const rank = score>=20?'S':score>=14?'A':score>=8?'B':'C';
-  EVERLAND.end(score, rank);     // ← 끝날 때 이 한 줄!
-}
-</script>
+  <!-- Modal: Order (z-index: 30) -->
+  <div id="modal-order" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title">🍿 에버랜드 간식 주문</div>
+        <button type="button" class="close-walk-btn" data-close="modal-order">🚶 닫고 걸어다니기</button>
+      </div>
+      <div id="menu-grid" class="menu-grid"></div>
+      <div class="cart-summary">
+        <span>선택한 간식 <span id="cart-count">0</span>개</span>
+        <span id="cart-total" style="color:#fbbf24;">0원</span>
+      </div>
+      <button id="btn-go-pay" type="button" class="btn-primary">💳 결제하러 가기</button>
+    </div>
+  </div>
+
+  <!-- Modal: Payment (z-index: 30) -->
+  <div id="modal-payment" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title">💳 카운터 단말기 결제</div>
+        <button type="button" class="close-walk-btn" data-close="modal-payment">🚶 닫고 걸어다니기</button>
+      </div>
+      <div class="terminal-box">
+        <div style="font-size:12px;color:#94a3b8;font-weight:700;">EVERLAND PAY TERMINAL</div>
+        <div id="pay-amount" class="terminal-screen">0원</div>
+        <div style="font-size:13px;color:#cbd5e1;">카드나 스마트폰을 단말기에 태그해 주세요</div>
+      </div>
+      <button id="btn-tap-pay" type="button" class="btn-primary btn-emerald">📱 단말기 태그 결제</button>
+      <button id="btn-back-order" type="button" class="btn-secondary" style="width:100%;margin-top:8px;">← 메뉴 다시 고르기</button>
+    </div>
+  </div>
+
+  <!-- Modal: Eating Bottom Sheet (z-index: 30) -->
+  <div id="modal-eat" class="modal-overlay bottom-sheet">
+    <div class="modal-card eat-card">
+      <div class="modal-header" style="margin-bottom:8px;">
+        <div class="modal-title" style="font-size:16px;">🪑 벤치에서 간식 먹기</div>
+        <div style="display:flex;gap:6px;">
+          <button id="btn-photo" type="button" class="mini-btn">📸 인증샷</button>
+          <button id="btn-stand-up" type="button" class="close-walk-btn">🚶 일어나서 걷기</button>
+        </div>
+      </div>
+      <div id="eat-tabs" class="eat-tabs"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:900;">
+        <span id="eat-cur-name">🥨 츄러스</span>
+        <span id="eat-cur-status" style="font-size:12px;color:#ea580c;">🔥 뜨거움! 후~ 식혀주세요</span>
+      </div>
+      <div class="progress-bar"><div id="eat-progress" class="progress-fill" style="width:100%;"></div></div>
+      <div class="eat-actions">
+        <button id="btn-cool" type="button" style="background:#38bdf8;color:#082f49;display:none;">🌬️ 후~ 식히기</button>
+        <button id="btn-bite" type="button" style="background:linear-gradient(135deg,#f59e0b,#ef4444);color:#fff;">😋 한 입 먹기</button>
+        <button id="btn-go-recycle" type="button" style="background:#10b981;color:#fff;display:none;">♻️ 분리수거 하러 가기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Recycling (z-index: 30) -->
+  <div id="modal-recycle" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title">♻️ 간식 쓰레기 분리수거</div>
+        <button type="button" class="close-walk-btn" data-close="modal-recycle">🚶 닫고 걸어다니기</button>
+      </div>
+      <div class="trash-card">
+        <div id="trash-remain" style="font-size:12px;font-weight:800;color:#64748b;margin-bottom:6px;">남은 쓰레기 1개</div>
+        <div id="trash-emoji" style="font-size:44px;margin-bottom:4px;">🥤</div>
+        <div id="trash-name" style="font-size:16px;font-weight:900;color:#0f172a;">슬러시 플라스틱 컵</div>
+        <div style="font-size:12px;color:#64748b;margin-top:4px;">알맞은 분리수거함을 선택하세요</div>
+      </div>
+      <div class="bin-grid">
+        <button type="button" class="bin-btn bin-plastic" data-bin="plastic">
+          <span style="font-size:26px;">♻️</span><span>플라스틱</span>
+        </button>
+        <button type="button" class="bin-btn bin-paper" data-bin="paper">
+          <span style="font-size:26px;">🗑️</span><span>종이·일반</span>
+        </button>
+        <button type="button" class="bin-btn bin-skewer" data-bin="skewer">
+          <span style="font-size:26px;">🍢</span><span>꼬치 전용</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Finish Souvenir Card (z-index: 30) -->
+  <div id="modal-finish" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title">🎉 에버랜드 간식 체험 완료!</div>
+      </div>
+      <img id="finish-photo" class="photo-preview" alt="간식 인증샷" />
+      <div class="receipt-box">
+        <div style="text-align:center;font-weight:900;color:#b45309;margin-bottom:8px;">🧾 EVERLAND SNACK RECEIPT</div>
+        <div id="receipt-items"></div>
+        <hr style="border:none;border-top:1px dashed #d97706;margin:8px 0;" />
+        <div class="receipt-row" style="font-size:15px;color:#0f172a;">
+          <span>총 결제 금액</span><span id="receipt-total">0원</span>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button id="btn-save-photo" type="button" class="btn-primary btn-emerald" style="display:none;padding:12px;">💾 인증샷 PNG 저장</button>
+        <button id="btn-free-roam" type="button" class="btn-primary" style="padding:12px;">🚶 광장 자유 산책</button>
+        <button id="btn-restart" type="button" class="btn-secondary" style="padding:12px;">🔄 다시 체험하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Start Screen (z-index: 50) -->
+  <div id="screen-start">
+    <div class="start-card glass-dark">
+      <span class="badge" style="background:#fbbf24;color:#0f172a;">EVERLAND 3D MINI GAME</span>
+      <h1 class="start-title">🍿 에버랜드 간식 매점 체험</h1>
+      <p class="start-sub">
+        회전목마와 대관람차가 보이는 3D 광장을 직접 걸어 다니며<br />
+        줄서기부터 주문·결제·먹방·분리수거까지 즐겨보세요!
+      </p>
+      <div class="feature-pills">
+        <span>🚶 1인칭 3D 보행</span>
+        <span>🎡 회전목마 &amp; 대관람차</span>
+        <span>🥨 츄러스 김 &amp; 바삭 소리</span>
+        <span>📸 3D 인증샷 저장</span>
+      </div>
+      <button id="btn-start" type="button" class="btn-primary">🍿 체험 시작하기</button>
+    </div>
+  </div>
+
+  <!-- Three.js r128 with automatic CDN fallback -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"
+          onerror="var s=document.createElement('script');s.src='https://unpkg.com/three@0.128.0/build/three.min.js';document.head.appendChild(s);"></script>
+
+  <script src="../snack-lite.js"></script>
+  <script>
+  (function () {
+    'use strict';
+
+    /* ============================================================
+     * 1. MENU DATA & GAME STATE
+     * ============================================================ */
+    const MENUS = [
+      { id: 'churro',  name: '츄러스',        price: 4500, emoji: '🥨', type: 'hot',   bin: 'paper',   trash: '츄러스 종이봉투',   trashEmoji: '🛍️', color: 0xd97706 },
+      { id: 'tornado', name: '회오리감자',    price: 4000, emoji: '🥔', type: 'hot',   bin: 'skewer',  trash: '회오리감자 나무꼬치', trashEmoji: '🍢', color: 0xeab308 },
+      { id: 'chicken', name: '닭꼬치',        price: 5000, emoji: '🍗', type: 'hot',   bin: 'skewer',  trash: '닭꼬치 나무꼬치',   trashEmoji: '🍢', color: 0xb91c1c },
+      { id: 'popcorn', name: '팝콘',          price: 5500, emoji: '🍿', type: 'room',  bin: 'paper',   trash: '빈 팝콘통 (종이)',   trashEmoji: '📦', color: 0xfef08a },
+      { id: 'dippin',  name: '구슬아이스크림', price: 4500, emoji: '🍨', type: 'cold',  bin: 'plastic', trash: '구슬아이스크림 컵',  trashEmoji: '🥤', color: 0xf472b6 },
+      { id: 'slush',   name: '슬러시',        price: 4000, emoji: '🍧', type: 'slush', bin: 'plastic', trash: '슬러시 플라스틱 컵', trashEmoji: '🥤', color: 0x38bdf8 }
+    ];
+
+    const state = {
+      phase: 'START', // START, QUEUE, ORDER, PICKUP, WALK_BENCH, EAT, RECYCLE, FINISH, FREE
+      cart: { churro: 1, slush: 1 },
+      orderNo: 104,
+      queueStep: 0,
+      queueTimer: null,
+      pagerSec: 5,
+      pagerReady: false,
+      pagerTimer: null,
+      holdingTray: false,
+      eatList: [],
+      eatIdx: 0,
+      lastSlushTime: 0,
+      recycleList: [],
+      photoDataUrl: null,
+      timeMode: 'day',
+      muted: false
+    };
+
+    const player = {
+      x: 0, z: 16, yaw: 0, pitch: -0.04,
+      speed: 6.2, runMult: 1.65, bob: 0, stepAcc: 0
+    };
+
+    const input = {
+      keys: {}, joyX: 0, joyY: 0, joyActive: false,
+      up: false, down: false, left: false, right: false,
+      turnL: false, turnR: false, runToggle: false
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    /* ============================================================
+     * 2. WEB AUDIO SYNTHESIZER (Safe try/catch)
+     * ============================================================ */
+    const sfx = {
+      ctx: null,
+      init() {
+        try {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+        } catch (e) {}
+      },
+      tone(freq, dur, type = 'sine', vol = 0.12, delay = 0) {
+        if (state.muted) return;
+        try {
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime + delay;
+          const o = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          o.type = type; o.frequency.setValueAtTime(freq, now);
+          g.gain.setValueAtTime(vol, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          o.connect(g); g.connect(this.ctx.destination);
+          o.start(now); o.stop(now + dur);
+        } catch (e) {}
+      },
+      click() { this.tone(660, 0.06, 'triangle', 0.1); },
+      step() { this.tone(110 + Math.random() * 25, 0.05, 'sine', 0.06); },
+      pay() { this.tone(880, 0.09, 'sine', 0.14, 0); this.tone(1320, 0.16, 'sine', 0.14, 0.1); },
+      buzzer() {
+        for (let i = 0; i < 3; i++) this.tone(720, 0.12, 'square', 0.08, i * 0.18);
+      },
+      shutter() { this.tone(1200, 0.04, 'square', 0.1); this.tone(420, 0.06, 'triangle', 0.08, 0.04); },
+      blow() {
+        if (state.muted) return;
+        try {
+          this.init(); if (!this.ctx) return;
+          const len = this.ctx.sampleRate * 0.35;
+          const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+          const src = this.ctx.createBufferSource(); src.buffer = buf;
+          const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 900;
+          const g = this.ctx.createGain(); g.gain.value = 0.18;
+          src.connect(f); f.connect(g); g.connect(this.ctx.destination); src.start();
+        } catch (e) {}
+      },
+      /* Custom 5-tap crispy Churros crunch sound */
+      playChurrosCrunch() {
+        if (state.muted) return;
+        try {
+          this.init(); if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const taps = [0, 0.032, 0.068, 0.115, 0.155];
+          taps.forEach((t, idx) => {
+            const dur = 0.045;
+            const buf = this.ctx.createBuffer(1, Math.floor(this.ctx.sampleRate * dur), this.ctx.sampleRate);
+            const d = buf.getChannelData(0);
+            for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2);
+            const src = this.ctx.createBufferSource(); src.buffer = buf;
+            const flt = this.ctx.createBiquadFilter();
+            flt.type = idx % 2 === 0 ? 'bandpass' : 'highpass';
+            flt.frequency.value = 1800 + idx * 750;
+            const g = this.ctx.createGain(); g.gain.value = 0.28;
+            src.connect(flt); flt.connect(g); g.connect(this.ctx.destination);
+            src.start(now + t);
+          });
+          this.tone(160, 0.08, 'triangle', 0.14, 0.02);
+        } catch (e) {}
+      },
+      bite() { this.tone(240, 0.07, 'triangle', 0.12); this.tone(360, 0.05, 'sine', 0.08, 0.04); },
+      slurp() { this.tone(420, 0.12, 'sine', 0.1); this.tone(620, 0.12, 'sine', 0.09, 0.08); },
+      freeze() { this.tone(1100, 0.15, 'sawtooth', 0.08); this.tone(840, 0.22, 'sawtooth', 0.08, 0.12); },
+      recycleOk() { this.tone(523, 0.08, 'sine', 0.12); this.tone(784, 0.14, 'sine', 0.12, 0.08); },
+      recycleNo() { this.tone(190, 0.18, 'sawtooth', 0.1); },
+      fanfare() { [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.2, 'triangle', 0.13, i * 0.11)); }
+    };
+
+    /* ============================================================
+     * 3. UI HELPERS & FX
+     * ============================================================ */
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = $('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+    }
+
+    function spawnFloatFx(text, xPct = 50, yPct = 55) {
+      const el = document.createElement('div');
+      el.className = 'float-fx';
+      el.textContent = text;
+      el.style.left = xPct + '%';
+      el.style.top = yPct + '%';
+      $('fx-layer').appendChild(el);
+      setTimeout(() => el.remove(), 1200);
+    }
+
+    function keepFocus() {
+      try {
+        if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+        window.focus();
+      } catch (e) {}
+    }
+
+    function hideAllModals() {
+      ['modal-order', 'modal-payment', 'modal-eat', 'modal-recycle', 'modal-finish'].forEach(id => {
+        $(id).style.display = 'none';
+      });
+    }
+
+    function isBlockingModalOpen() {
+      if ($('screen-start').style.display !== 'none') return true;
+      return ['modal-order', 'modal-payment', 'modal-eat', 'modal-recycle', 'modal-finish']
+        .some(id => $(id).style.display === 'flex');
+    }
+
+    /* ============================================================
+     * 4. MISSION TARGETS & PHASE FLOW
+     * ============================================================ */
+    function getTarget() {
+      switch (state.phase) {
+        case 'QUEUE':      return { x: -2.2, z: 7.8, r: 3.4, icon: '🧍', label: '줄 서기', step: 'STEP 1 / 7 · 줄서기', title: '매점 앞 대기 줄로 이동하세요' };
+        case 'ORDER':      return { x: -1.5, z: 4.5, r: 3.6, icon: '🍿', label: '카운터 주문하기', step: 'STEP 2 / 7 · 주문 & 결제', title: '카운터에서 간식을 주문하세요' };
+        case 'PICKUP':     return { x: 2.2,  z: 4.5, r: 3.6, icon: '🍽️', label: '트레이 받기', step: 'STEP 3 / 7 · 진동벨 픽업', title: state.pagerReady ? '픽업대에서 간식을 받으세요!' : '조리 대기 중 (자유 산책 가능)' };
+        case 'WALK_BENCH': return { x: 6.5,  z: 9.2, r: 3.8, icon: '🪑', label: '벤치에 앉기', step: 'STEP 4 / 7 · 벤치 이동', title: '트레이를 들고 벤치로 이동하세요' };
+        case 'EAT':        return { x: 6.5,  z: 9.2, r: 3.8, icon: '😋', label: '벤치에 다시 앉기', step: 'STEP 5 / 7 · 간식 먹방', title: '벤치에서 맛있게 간식을 드세요' };
+        case 'RECYCLE':    return { x: -7.5, z: 7.5, r: 3.8, icon: '♻️', label: '분리수거하기', step: 'STEP 6 / 7 · 분리수거', title: '분리수거대로 이동해 정리하세요' };
+        case 'FINISH':     return { x: 0,    z: 10,  r: 0,   icon: '🎉', label: '', step: 'STEP 7 / 7 · 체험 완료', title: '추억 영수증을 확인하세요!' };
+        default:           return { x: 0,    z: 0,   r: 0,   icon: '🌳', label: '', step: 'FREE ROAM · 자유 산책', title: '회전목마와 대관람차를 구경해 보세요!' };
+      }
+    }
+
+    function setPhase(next) {
+      state.phase = next;
+      hideAllModals();
+      clearInterval(state.queueTimer);
+      $('btn-skip-queue').style.display = 'none';
+      $('pager-hud').style.display = (next === 'PICKUP') ? 'block' : 'none';
+
+      const t = getTarget();
+      $('hud-step').textContent = t.step;
+      $('hud-title').textContent = t.title;
+
+      if (next === 'QUEUE') {
+        state.queueStep = 0;
+        $('btn-skip-queue').style.display = 'inline-block';
+        startQueueLoop();
+      } else if (next === 'ORDER') {
+        renderMenuGrid();
+        $('modal-order').style.display = 'flex';
+      } else if (next === 'PICKUP') {
+        startPager();
+      } else if (next === 'WALK_BENCH') {
+        state.holdingTray = true;
+        rebuildTray3D();
+      } else if (next === 'EAT') {
+        state.holdingTray = true;
+        rebuildTray3D();
+        renderEatUI();
+        $('modal-eat').style.display = 'flex';
+      } else if (next === 'RECYCLE') {
+        state.holdingTray = false;
+        rebuildTray3D();
+        showToast('♻️ 분리수거대로 걸어가 쓰레기를 정리해 주세요!');
+      } else if (next === 'FINISH') {
+        renderFinishUI();
+        $('modal-finish').style.display = 'flex';
+        sfx.fanfare();
+      } else if (next === 'FREE') {
+        state.holdingTray = false;
+        rebuildTray3D();
+        showToast('🎡 광장을 자유롭게 산책해 보세요!');
+      }
+
+      updateWaypoint3D();
+      updateDistanceHUD();
+    }
+
+    function startQueueLoop() {
+      clearInterval(state.queueTimer);
+      state.queueTimer = setInterval(() => {
+        if (state.phase !== 'QUEUE') return clearInterval(state.queueTimer);
+        state.queueStep++;
+        if (state.queueStep >= 3) {
+          clearInterval(state.queueTimer);
+          showToast('🙌 내 차례가 되었어요! 카운터에서 주문해 보세요.');
+          setPhase('ORDER');
+        } else {
+          showToast(`🚶 앞 손님이 이동했어요! (${state.queueStep}/3)`);
+        }
+      }, 2800);
+    }
+
+    /* ============================================================
+     * 5. ORDER, PAYMENT & PAGER
+     * ============================================================ */
+    function renderMenuGrid() {
+      const grid = $('menu-grid');
+      grid.innerHTML = '';
+      let totalCnt = 0, totalAmt = 0;
+      MENUS.forEach(m => {
+        const q = state.cart[m.id] || 0;
+        totalCnt += q; totalAmt += q * m.price;
+        const card = document.createElement('div');
+        card.className = 'menu-item' + (q > 0 ? ' selected' : '');
+        card.innerHTML = `
+          <div class="menu-emoji">${m.emoji}</div>
+          <div class="menu-name">${m.name}</div>
+          <div class="menu-price">${m.price.toLocaleString()}원</div>
+          <div class="qty-row">
+            <button type="button" class="qty-btn" data-act="dec" data-id="${m.id}">−</button>
+            <span class="qty-val">${q}</span>
+            <button type="button" class="qty-btn plus" data-act="inc" data-id="${m.id}">+</button>
+          </div>`;
+        grid.appendChild(card);
+      });
+      $('cart-count').textContent = totalCnt;
+      $('cart-total').textContent = totalAmt.toLocaleString() + '원';
+      $('pay-amount').textContent = totalAmt.toLocaleString() + '원';
+    }
+
+    function startPager() {
+      state.pagerReady = false;
+      state.pagerSec = 5;
+      state.orderNo = 100 + Math.floor(Math.random() * 90);
+      $('pager-no').textContent = '#' + state.orderNo;
+      $('pager-hud').classList.remove('ringing');
+      $('pager-led').style.background = '#fbbf24';
+      $('btn-skip-pager').style.display = 'block';
+      $('pager-msg').textContent = `조리 중... ${state.pagerSec}초 (자유롭게 걸어보세요!)`;
+
+      clearInterval(state.pagerTimer);
+      state.pagerTimer = setInterval(() => {
+        state.pagerSec--;
+        if (state.pagerSec <= 0) finishPager();
+        else $('pager-msg').textContent = `조리 중... ${state.pagerSec}초 (자유롭게 걸어보세요!)`;
+      }, 1000);
+    }
+
+    function finishPager() {
+      clearInterval(state.pagerTimer);
+      state.pagerReady = true;
+      sfx.buzzer();
+      $('pager-hud').classList.add('ringing');
+      $('pager-led').style.background = '#f43f5e';
+      $('btn-skip-pager').style.display = 'none';
+      $('pager-msg').textContent = '🔔 간식 완성! 픽업대에서 트레이를 받으세요!';
+      $('hud-title').textContent = '픽업대에서 간식을 받으세요!';
+      showToast('🔔 진동벨이 울렸어요! 픽업대로 이동하세요.');
+    }
+
+    /* ============================================================
+     * 6. EATING & RECYCLING LOGIC
+     * ============================================================ */
+    function initEatList() {
+      state.eatList = [];
+      MENUS.forEach(m => {
+        const q = state.cart[m.id] || 0;
+        for (let i = 0; i < q; i++) {
+          state.eatList.push({
+            menu: m, bites: 4, maxBites: 4,
+            hot: m.type === 'hot'
+          });
+        }
+      });
+      state.eatIdx = 0;
+    }
+
+    function renderEatUI() {
+      const tabs = $('eat-tabs');
+      tabs.innerHTML = '';
+      state.eatList.forEach((item, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'eat-tab' + (idx === state.eatIdx ? ' active' : '') + (item.bites <= 0 ? ' done' : '');
+        btn.textContent = `${item.menu.emoji} ${item.menu.name}` + (item.bites <= 0 ? ' ✓' : '');
+        btn.onclick = () => { sfx.click(); state.eatIdx = idx; renderEatUI(); };
+        tabs.appendChild(btn);
+      });
+
+      const allDone = state.eatList.every(it => it.bites <= 0);
+      const cur = state.eatList[state.eatIdx];
+      if (!cur) return;
+
+      $('eat-cur-name').textContent = `${cur.menu.emoji} ${cur.menu.name} (${cur.bites}/${cur.maxBites})`;
+      $('eat-progress').style.width = ((cur.bites / cur.maxBites) * 100) + '%';
+
+      if (allDone) {
+        $('eat-cur-status').textContent = '✨ 모든 간식을 맛있게 다 먹었어요!';
+        $('btn-cool').style.display = 'none';
+        $('btn-bite').style.display = 'none';
+        $('btn-go-recycle').style.display = 'block';
+      } else if (cur.bites <= 0) {
+        $('eat-cur-status').textContent = '✅ 다 먹음! 다른 간식을 선택하세요';
+        $('btn-cool').style.display = 'none';
+        $('btn-bite').style.display = 'none';
+        $('btn-go-recycle').style.display = 'none';
+      } else {
+        $('btn-go-recycle').style.display = 'none';
+        $('btn-bite').style.display = 'block';
+        if (cur.hot) {
+          $('eat-cur-status').textContent = '🔥 뜨거워요! 먼저 후~ 식혀주세요';
+          $('btn-cool').style.display = 'block';
+        } else {
+          $('eat-cur-status').textContent = cur.menu.type === 'slush' ? '🧊 천천히 마시세요 (빨리 마시면 머리 띵!)' : '😋 먹기 딱 좋은 온도!';
+          $('btn-cool').style.display = 'none';
+        }
+      }
+    }
+
+    function handleBite() {
+      const cur = state.eatList[state.eatIdx];
+      if (!cur || cur.bites <= 0) return;
+
+      if (cur.hot) {
+        sfx.recycleNo();
+        spawnFloatFx('🔥 앗 뜨거워! 후~ 식혀요!', 50, 52);
+        showToast('🔥 너무 뜨거워요! [🌬️ 후~ 식히기]를 먼저 눌러주세요.');
+        return;
+      }
+
+      if (cur.menu.id === 'churro') {
+        sfx.playChurrosCrunch();
+        spawnFloatFx('✨ 바삭!', 44, 52);
+        spawnFloatFx('💨 모락모락 김이 나요!', 58, 46);
+        burstChurroSteam(12);
+      } else if (cur.menu.type === 'slush') {
+        sfx.slurp();
+        const now = Date.now();
+        if (now - state.lastSlushTime < 1400) {
+          sfx.freeze();
+          spawnFloatFx('🥶 머리 띵!! (브레인 프리즈)', 50, 44);
+          $('freeze-overlay').classList.add('active');
+          setTimeout(() => $('freeze-overlay').classList.remove('active'), 1100);
+        } else {
+          spawnFloatFx('🧊 시원해~!', 50, 50);
+        }
+        state.lastSlushTime = now;
+      } else {
+        sfx.bite();
+        spawnFloatFx('😋 냠냠!', 50, 50);
+      }
+
+      cur.bites--;
+      rebuildTray3D();
+
+      if (cur.bites <= 0) {
+        const nextIdx = state.eatList.findIndex(it => it.bites > 0);
+        if (nextIdx >= 0) state.eatIdx = nextIdx;
+      }
+      renderEatUI();
+    }
+
+    function openRecycleModal() {
+      if (state.recycleList.length === 0) {
+        state.recycleList = state.eatList.map(it => it.menu);
+      }
+      renderRecycleUI();
+      $('modal-recycle').style.display = 'flex';
+    }
+
+    function renderRecycleUI() {
+      if (state.recycleList.length === 0) {
+        setPhase('FINISH');
+        return;
+      }
+      const cur = state.recycleList[0];
+      $('trash-remain').textContent = `남은 쓰레기 ${state.recycleList.length}개`;
+      $('trash-emoji').textContent = cur.trashEmoji;
+      $('trash-name').textContent = cur.trash;
+    }
+
+    function renderFinishUI() {
+      const box = $('receipt-items');
+      box.innerHTML = '';
+      let total = 0;
+      MENUS.forEach(m => {
+        const q = state.cart[m.id] || 0;
+        if (q > 0) {
+          total += q * m.price;
+          const row = document.createElement('div');
+          row.className = 'receipt-row';
+          row.innerHTML = `<span>${m.emoji} ${m.name} × ${q}</span><span>${(q * m.price).toLocaleString()}원</span>`;
+          box.appendChild(row);
+        }
+      });
+      $('receipt-total').textContent = total.toLocaleString() + '원';
+
+      if (state.photoDataUrl) {
+        $('finish-photo').src = state.photoDataUrl;
+        $('finish-photo').style.display = 'block';
+        $('btn-save-photo').style.display = 'block';
+      } else {
+        $('finish-photo').style.display = 'none';
+        $('btn-save-photo').style.display = 'none';
+      }
+    }
+
+    /* ============================================================
+     * 7. BIND ALL UI EVENTS (Independent of 3D)
+     * ============================================================ */
+    function bindUI() {
+      document.addEventListener('click', (e) => {
+        if (e.target && e.target.closest('button')) setTimeout(keepFocus, 0);
+      });
+
+      $('btn-start').addEventListener('click', () => {
+        sfx.init(); sfx.click();
+        $('screen-start').style.display = 'none';
+        setPhase('QUEUE');
+      });
+
+      $('btn-teleport').addEventListener('click', () => {
+        sfx.click();
+        const t = getTarget();
+        player.x = t.x; player.z = t.z + 2; player.yaw = 0;
+        showToast('🚀 목표 지점으로 이동했어요!');
+      });
+
+      $('btn-skip-queue').addEventListener('click', () => {
+        sfx.click();
+        clearInterval(state.queueTimer);
+        setPhase('ORDER');
+      });
+
+      $('btn-skip-pager').addEventListener('click', () => { sfx.click(); finishPager(); });
+
+      $('btn-action').addEventListener('click', () => {
+        sfx.click();
+        if (state.phase === 'QUEUE') setPhase('ORDER');
+        else if (state.phase === 'ORDER') { renderMenuGrid(); $('modal-order').style.display = 'flex'; }
+        else if (state.phase === 'PICKUP') {
+          if (!state.pagerReady) { showToast('⏳ 아직 조리 중이에요! 잠시만 기다려주세요.'); return; }
+          initEatList();
+          showToast('🍽️ 트레이를 받았어요! 벤치로 걸어가 앉으세요.');
+          setPhase('WALK_BENCH');
+        } else if (state.phase === 'WALK_BENCH' || state.phase === 'EAT') {
+          // Face the carousel & Ferris wheel for a great bench view
+          player.x = 6.5; player.z = 9.0; player.yaw = 0.28; player.pitch = 0.04;
+          setPhase('EAT');
+        } else if (state.phase === 'RECYCLE') {
+          openRecycleModal();
+        }
+      });
+
+      document.querySelectorAll('.close-walk-btn[data-close]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          sfx.click();
+          $(btn.dataset.close).style.display = 'none';
+        });
+      });
+
+      $('menu-grid').addEventListener('click', (e) => {
+        const btn = e.target.closest('.qty-btn');
+        if (!btn) return;
+        sfx.click();
+        const id = btn.dataset.id;
+        const cur = state.cart[id] || 0;
+        state.cart[id] = btn.dataset.act === 'inc' ? Math.min(9, cur + 1) : Math.max(0, cur - 1);
+        renderMenuGrid();
+      });
+
+      $('btn-go-pay').addEventListener('click', () => {
+        const cnt = Object.values(state.cart).reduce((a, b) => a + b, 0);
+        if (cnt <= 0) { showToast('🍿 간식을 1개 이상 선택해 주세요!'); return; }
+        sfx.click();
+        $('modal-order').style.display = 'none';
+        $('modal-payment').style.display = 'flex';
+      });
+
+      $('btn-back-order').addEventListener('click', () => {
+        sfx.click();
+        $('modal-payment').style.display = 'none';
+        $('modal-order').style.display = 'flex';
+      });
+
+      $('btn-tap-pay').addEventListener('click', () => {
+        if (state.phase !== 'ORDER') return;
+        sfx.pay();
+        if (parent !== window) parent.postMessage({type:'EVERLAND_RIDE', round:++parkRound}, location.origin === 'null' ? '*' : location.origin);
+        showToast('💳 결제 완료! 진동벨을 받았습니다.');
+        setPhase('PICKUP');
+      });
+
+      $('btn-cool').addEventListener('click', () => {
+        const cur = state.eatList[state.eatIdx];
+        if (!cur) return;
+        sfx.blow();
+        cur.hot = false;
+        spawnFloatFx('🌬️ 후~ 시원해졌어요!', 50, 50);
+        if (cur.menu.id === 'churro') burstChurroSteam(10);
+        renderEatUI();
+      });
+
+      $('btn-bite').addEventListener('click', handleBite);
+
+      $('btn-stand-up').addEventListener('click', () => {
+        sfx.click();
+        $('modal-eat').style.display = 'none';
+        player.z = 11.3;
+        showToast('🚶 벤치에서 일어났어요! 자유롭게 걸어보세요.');
+      });
+
+      $('btn-photo').addEventListener('click', () => {
+        sfx.shutter();
+        $('camera-flash').style.opacity = '0.9';
+        setTimeout(() => $('camera-flash').style.opacity = '0', 220);
+        try {
+          if (threeReady && renderer) {
+            renderer.render(scene, camera);
+            state.photoDataUrl = renderer.domElement.toDataURL('image/png');
+            showToast('📸 회전목마·대관람차 배경 인증샷 저장 완료!');
+          }
+        } catch (e) { showToast('📸 인증샷을 찍었어요!'); }
+      });
+
+      $('btn-go-recycle').addEventListener('click', () => {
+        sfx.click();
+        player.z = 11.3;
+        state.recycleList = state.eatList.map(it => it.menu);
+        setPhase('RECYCLE');
+      });
+
+      document.querySelectorAll('.bin-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const cur = state.recycleList[0];
+          if (!cur) return;
+          if (btn.dataset.bin === cur.bin) {
+            sfx.recycleOk();
+            spawnFloatFx('♻️ 정확해요!', 50, 45);
+            state.recycleList.shift();
+            renderRecycleUI();
+          } else {
+            sfx.recycleNo();
+            showToast('❌ 다른 분리수거함이에요! 다시 확인해 보세요.');
+          }
+        });
+      });
+
+      $('btn-save-photo').addEventListener('click', () => {
+        if (!state.photoDataUrl) return;
+        sfx.click();
+        const a = document.createElement('a');
+        a.href = state.photoDataUrl;
+        a.download = 'everland-snack-photo.png';
+        a.click();
+      });
+
+      $('btn-free-roam').addEventListener('click', () => { sfx.click(); setPhase('FREE'); });
+      $('btn-restart').addEventListener('click', () => {
+        sfx.click();
+        state.cart = { churro: 1, slush: 1 };
+        state.photoDataUrl = null;
+        player.x = 0; player.z = 16; player.yaw = 0; player.pitch = -0.04;
+        setPhase('QUEUE');
+      });
+
+      // Time of day & Mute
+      document.querySelectorAll('.tool-btn[data-time]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          sfx.click();
+          applyLighting(btn.dataset.time);
+        });
+      });
+
+      $('btn-mute').addEventListener('click', () => {
+        state.muted = !state.muted;
+        $('btn-mute').textContent = state.muted ? '🔇' : '🔊';
+      });
+
+      // Keyboard controls
+      window.addEventListener('keydown', (e) => {
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+        input.keys[e.code] = true;
+        if ((e.code === 'KeyF' || e.code === 'Space') && $('action-prompt').style.display === 'block') {
+          $('btn-action').click();
+        }
+      });
+      window.addEventListener('keyup', (e) => { input.keys[e.code] = false; });
+
+      // Virtual Joystick (Mouse & Touch)
+      const zone = $('joystick-zone'), knob = $('joystick-knob'), maxR = 24;
+      const moveJoy = (cx, cy) => {
+        const r = zone.getBoundingClientRect();
+        let dx = cx - (r.left + r.width / 2), dy = cy - (r.top + r.height / 2);
+        const d = Math.hypot(dx, dy);
+        if (d > maxR) { dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
+        input.joyX = dx / maxR; input.joyY = dy / maxR;
+        knob.style.transform = `translate(${dx}px, ${dy}px)`;
+      };
+      const endJoy = () => { input.joyActive = false; input.joyX = 0; input.joyY = 0; knob.style.transform = ''; };
+      zone.addEventListener('pointerdown', (e) => { e.stopPropagation(); input.joyActive = true; zone.setPointerCapture(e.pointerId); moveJoy(e.clientX, e.clientY); });
+      zone.addEventListener('pointermove', (e) => { if (input.joyActive) moveJoy(e.clientX, e.clientY); });
+      zone.addEventListener('pointerup', endJoy);
+      zone.addEventListener('pointercancel', endJoy);
+
+      // Holdable D-pad & Turn Buttons
+      const bindHold = (id, key) => {
+        const el = $(id);
+        const down = (e) => { e.preventDefault(); e.stopPropagation(); input[key] = true; el.classList.add('pressed'); };
+        const up = () => { input[key] = false; el.classList.remove('pressed'); };
+        el.addEventListener('pointerdown', down);
+        el.addEventListener('pointerup', up);
+        el.addEventListener('pointerleave', up);
+        el.addEventListener('pointercancel', up);
+      };
+      bindHold('btn-up', 'up'); bindHold('btn-down', 'down');
+      bindHold('btn-left', 'left'); bindHold('btn-right', 'right');
+      bindHold('btn-turn-l', 'turnL'); bindHold('btn-turn-r', 'turnR');
+
+      $('btn-run').addEventListener('click', () => {
+        sfx.click();
+        input.runToggle = !input.runToggle;
+        $('btn-run').textContent = input.runToggle ? '🏃 달리기: ON' : '🏃 달리기: OFF';
+        $('btn-run').classList.toggle('on', input.runToggle);
+      });
+    }
+
+    /* ============================================================
+     * 8. THREE.JS 3D WORLD (Carousel, Ferris Wheel, Steam, Tray)
+     * ============================================================ */
+    let threeReady = false, scene, camera, renderer, clock;
+    let sunLight, hemiLight, nightLights = [];
+    let carouselSpinGroup, carouselHorses = [], ferrisWheelGroup, ferrisGondolas = [];
+    let queueNpcs = [], waypointMesh, trayGroup;
+    let steamTex, steamParticles = [];
+
+    const COLLIDERS = [
+      [-5.2, 5.2, -2.6, 2.8],   // Snack Stand
+      [5.0, 8.2, 8.8, 10.6],    // Bench 1
+      [-10.0, -7.0, 10.2, 12.0],// Bench 2
+      [9.4, 11.6, 1.0, 4.0],    // Bench 3
+      [-9.2, -5.8, 5.8, 7.2]    // Recycling station
+    ];
+
+    function collides(nx, nz) {
+      if (nx < -32 || nx > 32 || nz < -32 || nz > 28) return true;
+      const p = 0.45;
+      for (let i = 0; i < COLLIDERS.length; i++) {
+        const [x1, x2, z1, z2] = COLLIDERS[i];
+        if (nx > x1 - p && nx < x2 + p && nz > z1 - p && nz < z2 + p) return true;
+      }
+      return false;
+    }
+
+    function createSteamTexture() {
+      const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+      g.addColorStop(0, 'rgba(255,255,255,0.85)');
+      g.addColorStop(0.5, 'rgba(255,255,255,0.35)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64);
+      return new THREE.CanvasTexture(c);
+    }
+
+    function burstChurroSteam(count = 6) {
+      if (!threeReady || !trayGroup || !steamTex) return;
+      for (let i = 0; i < count; i++) {
+        const mat = new THREE.SpriteMaterial({ map: steamTex, transparent: true, opacity: 0.7, depthWrite: false });
+        const sp = new THREE.Sprite(mat);
+        sp.position.set((Math.random() - 0.5) * 0.12 - 0.08, 0.08, (Math.random() - 0.5) * 0.08);
+        sp.scale.set(0.08, 0.08, 0.08);
+        trayGroup.add(sp);
+        steamParticles.push({ sprite: sp, life: 0, maxLife: 0.9 + Math.random() * 0.5, vy: 0.16 + Math.random() * 0.08 });
+      }
+    }
+
+    function rebuildTray3D() {
+      if (!threeReady || !trayGroup) return;
+      while (trayGroup.children.length > 0) trayGroup.remove(trayGroup.children[0]);
+      steamParticles = [];
+      trayGroup.visible = state.holdingTray;
+      if (!state.holdingTray) return;
+
+      const tray = new THREE.Mesh(
+        new THREE.BoxGeometry(0.55, 0.03, 0.36),
+        new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.4 })
+      );
+      trayGroup.add(tray);
+
+      const items = state.eatList.length ? state.eatList : MENUS.filter(m => state.cart[m.id] > 0).map(m => ({ menu: m, bites: 4, maxBites: 4 }));
+      items.forEach((it, idx) => {
+        if (it.bites <= 0) return;
+        const scale = 0.45 + 0.55 * (it.bites / it.maxBites);
+        const x = -0.18 + (idx % 3) * 0.18;
+        const z = -0.06 + Math.floor(idx / 3) * 0.12;
+        const geo = it.menu.id === 'churro'
+          ? new THREE.CylinderGeometry(0.025, 0.025, 0.24 * scale, 8)
+          : new THREE.CylinderGeometry(0.05, 0.04, 0.14 * scale, 10);
+        const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: it.menu.color, roughness: 0.5 }));
+        mesh.position.set(x, 0.09 * scale, z);
+        if (it.menu.id === 'churro') mesh.rotation.z = 0.25;
+        trayGroup.add(mesh);
+      });
+    }
+
+    function buildCarousel() {
+      const root = new THREE.Group();
+      const cream = new THREE.MeshStandardMaterial({ color: 0xfffbeb, roughness: 0.5 });
+      const gold  = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.4, roughness: 0.3 });
+      const red   = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.4 });
+
+      const base1 = new THREE.Mesh(new THREE.CylinderGeometry(6.8, 7.2, 0.6, 24), cream); base1.position.y = 0.3;
+      const base2 = new THREE.Mesh(new THREE.CylinderGeometry(6.2, 6.4, 0.4, 24), gold);  base2.position.y = 0.8;
+      root.add(base1, base2);
+
+      carouselSpinGroup = new THREE.Group();
+      carouselSpinGroup.position.y = 1.0;
+      root.add(carouselSpinGroup);
+
+      const centerCol = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.6, 4.8, 16), cream); centerCol.position.y = 2.4;
+      carouselSpinGroup.add(centerCol);
+
+      // Conical striped roof
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(7.2, 3.2, 16), red); roof.position.y = 6.3;
+      const trim = new THREE.Mesh(new THREE.CylinderGeometry(7.1, 7.1, 0.45, 24), gold); trim.position.y = 4.65;
+      const spire = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1.8, 8), gold); spire.position.y = 8.6;
+      carouselSpinGroup.add(roof, trim, spire);
+
+      // 10 bobbing horses
+      const horseColors = [0xf43f5e, 0x38bdf8, 0xfbbf24, 0xa855f7, 0x10b981];
+      carouselHorses = [];
+      for (let i = 0; i < 10; i++) {
+        const ang = (i / 10) * Math.PI * 2;
+        const r = 4.6;
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 4.6, 6), gold);
+        pole.position.set(Math.cos(ang) * r, 2.3, Math.sin(ang) * r);
+        carouselSpinGroup.add(pole);
+
+        const h = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.7, 1.3), new THREE.MeshStandardMaterial({ color: horseColors[i % 5] }));
+        h.position.set(Math.cos(ang) * r, 1.6, Math.sin(ang) * r);
+        h.rotation.y = -ang;
+        carouselSpinGroup.add(h);
+        carouselHorses.push({ mesh: h, phase: i * 0.9 });
+      }
+      return root;
+    }
+
+    function buildFerrisWheel() {
+      const root = new THREE.Group();
+      const steel = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.5, roughness: 0.35 });
+      const legGeo = new THREE.CylinderGeometry(0.32, 0.45, 16, 8);
+      [[-4.5, 0.28], [4.5, -0.28]].forEach(([xOff, rotZ]) => {
+        const legF = new THREE.Mesh(legGeo, steel); legF.position.set(xOff, 7.6, 2.0); legF.rotation.z = rotZ;
+        const legB = new THREE.Mesh(legGeo, steel); legB.position.set(xOff, 7.6, -2.0); legB.rotation.z = rotZ;
+        root.add(legF, legB);
+      });
+
+      ferrisWheelGroup = new THREE.Group();
+      ferrisWheelGroup.position.set(0, 15.2, 0);
+      root.add(ferrisWheelGroup);
+
+      const rimMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0x38bdf8, emissiveIntensity: 0.35 });
+      [-1.1, 1.1].forEach(z => {
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(11.5, 0.24, 10, 40), rimMat);
+        rim.position.z = z;
+        ferrisWheelGroup.add(rim);
+      });
+
+      const gondolaColors = [0xf43f5e, 0xfbbf24, 0x38bdf8, 0x10b981, 0xa855f7, 0xf97316];
+      ferrisGondolas = [];
+      for (let i = 0; i < 16; i++) {
+        const ang = (i / 16) * Math.PI * 2;
+        const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 23, 6), steel);
+        spoke.rotation.z = ang;
+        ferrisWheelGroup.add(spoke);
+
+        const g = new THREE.Mesh(
+          new THREE.BoxGeometry(1.5, 1.6, 1.6),
+          new THREE.MeshStandardMaterial({ color: gondolaColors[i % 6], emissive: gondolaColors[i % 6], emissiveIntensity: 0.18 })
+        );
+        g.position.set(Math.cos(ang) * 11.5, Math.sin(ang) * 11.5, 0);
+        ferrisWheelGroup.add(g);
+        ferrisGondolas.push(g);
+      }
+      return root;
+    }
+
+    let parkRound = 0;
+    function syncPark(phase) {
+      applyLighting(['sunset', 'night'].includes(phase) ? phase : 'day');
+    }
+    window.addEventListener('message', ({source, origin, data}) => {
+      if (parent === window || source !== parent || origin !== location.origin) return;
+      if (data?.type === 'EVERLAND_START' || data?.type === 'EVERLAND_TIME') syncPark(data.phase);
+    });
+    function applyLighting(mode) {
+      document.querySelectorAll('.tool-btn[data-time]').forEach(b => b.classList.toggle('active', b.dataset.time === mode));
+      state.timeMode = mode;
+      if (!threeReady) return;
+      if (mode === 'day') {
+        scene.background = new THREE.Color(0x87ceeb);
+        scene.fog = new THREE.Fog(0x87ceeb, 38, 125);
+        sunLight.color.setHex(0xfffbeb); sunLight.intensity = 1.15;
+        hemiLight.intensity = 0.85;
+        nightLights.forEach(l => l.intensity = 0);
+      } else if (mode === 'sunset') {
+        scene.background = new THREE.Color(0xf97316);
+        scene.fog = new THREE.Fog(0xfb923c, 35, 120);
+        sunLight.color.setHex(0xfdba74); sunLight.intensity = 1.0;
+        hemiLight.intensity = 0.6;
+        nightLights.forEach(l => l.intensity = 0.9);
+      } else {
+        scene.background = new THREE.Color(0x0f172a);
+        scene.fog = new THREE.Fog(0x0f172a, 30, 115);
+        sunLight.color.setHex(0x93c5fd); sunLight.intensity = 0.35;
+        hemiLight.intensity = 0.3;
+        nightLights.forEach(l => l.intensity = 1.8);
+      }
+    }
+
+    function updateWaypoint3D() {
+      if (!threeReady || !waypointMesh) return;
+      const t = getTarget();
+      waypointMesh.visible = (t.r > 0);
+      waypointMesh.position.set(t.x, 2.4, t.z);
+    }
+
+    function updateDistanceHUD() {
+      const t = getTarget();
+      const dist = Math.hypot(player.x - t.x, player.z - t.z);
+      $('hud-dist').textContent = t.r > 0 ? `목표 ${dist.toFixed(1)}m` : '자유 산책 중';
+
+      if (t.r > 0 && !isBlockingModalOpen() && dist <= t.r) {
+        $('action-prompt').style.display = 'block';
+        $('action-icon').textContent = t.icon;
+        $('action-label').textContent = t.label;
+      } else {
+        $('action-prompt').style.display = 'none';
+      }
+    }
+
+    function initThree() {
+      try {
+        if (typeof THREE === 'undefined') return;
+        const canvas = $('game-canvas');
+        const options = {canvas, antialias:true, preserveDrawingBuffer:true};
+        renderer = window.snackRenderer ? snackRenderer(options, () => {
+          const t = getTarget();
+          const choices = t.r && !isBlockingModalOpen() ? [{label:t.label, go:() => $('btn-teleport').click()}] : [];
+          return {title:'매직랜드 · 간식 매점', mode:state.timeMode, choices};
+        }) : new THREE.WebGLRenderer(options);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+
+        scene = new THREE.Scene();
+        camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.1, 160);
+        scene.add(camera);
+
+        // First-person tray attached to camera
+        trayGroup = new THREE.Group();
+        trayGroup.position.set(0, -0.34, -0.68);
+        trayGroup.visible = false;
+        camera.add(trayGroup);
+
+        steamTex = createSteamTexture();
+
+        hemiLight = new THREE.HemisphereLight(0xffffff, 0x334155, 0.85);
+        scene.add(hemiLight);
+        sunLight = new THREE.DirectionalLight(0xfffbeb, 1.15);
+        sunLight.position.set(22, 36, 20);
+        scene.add(sunLight);
+
+        // Ground & Plaza
+        const grass = new THREE.Mesh(new THREE.PlaneGeometry(180, 180), new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.95 }));
+        grass.rotation.x = -Math.PI / 2; scene.add(grass);
+        const plaza = new THREE.Mesh(new THREE.PlaneGeometry(34, 34), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.85 }));
+        plaza.rotation.x = -Math.PI / 2; plaza.position.set(0, 0.02, 5); scene.add(plaza);
+
+        // Snack Stand Building
+        const stand = new THREE.Group();
+        const body = new THREE.Mesh(new THREE.BoxGeometry(9.6, 3.8, 4.6), new THREE.MeshStandardMaterial({ color: 0xfef3c7 }));
+        body.position.y = 1.9; stand.add(body);
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(10.6, 0.9, 5.4), new THREE.MeshStandardMaterial({ color: 0xe11d48 }));
+        roof.position.y = 4.25; stand.add(roof);
+        const counter = new THREE.Mesh(new THREE.BoxGeometry(8.8, 1.1, 0.9), new THREE.MeshStandardMaterial({ color: 0x92400e }));
+        counter.position.set(0, 0.55, 2.55); stand.add(counter);
+        const sign = new THREE.Mesh(new THREE.BoxGeometry(5.6, 1.0, 0.2), new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xf59e0b, emissiveIntensity: 0.35 }));
+        sign.position.set(0, 3.3, 2.4); stand.add(sign);
+        scene.add(stand);
+
+        // Cast NPC behind counter
+        const cast = new THREE.Group();
+        const cb = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 1.0, 12), new THREE.MeshStandardMaterial({ color: 0xf43f5e })); cb.position.y = 1.0;
+        const ch = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 12), new THREE.MeshStandardMaterial({ color: 0xfde68a })); ch.position.y = 1.72;
+        cast.add(cb, ch); cast.position.set(-1.5, 0, 1.8); scene.add(cast);
+
+        // 3 Queue NPCs
+        const npcColors = [0x3b82f6, 0x10b981, 0xa855f7];
+        queueNpcs = [];
+        for (let i = 0; i < 3; i++) {
+          const g = new THREE.Group();
+          const b = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 1.05, 10), new THREE.MeshStandardMaterial({ color: npcColors[i] })); b.position.y = 0.85;
+          const h = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 10), new THREE.MeshStandardMaterial({ color: 0xfde68a })); h.position.y = 1.62;
+          g.add(b, h); g.position.set(-2.2, 0, 4.6 + i * 1.15);
+          scene.add(g); queueNpcs.push(g);
+        }
+
+        // 3 Benches
+        const wood = new THREE.MeshStandardMaterial({ color: 0xb45309 });
+        [[6.6, 9.7, -0.35], [-8.5, 11.2, 0.35], [10.5, 2.5, -1.2]].forEach(([bx, bz, ry]) => {
+          const b = new THREE.Group();
+          const seat = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.16, 0.8), wood); seat.position.y = 0.55;
+          const back = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.65, 0.14), wood); back.position.set(0, 0.95, -0.35);
+          b.add(seat, back); b.position.set(bx, 0, bz); b.rotation.y = ry; scene.add(b);
+        });
+
+        // 3-Bin Recycling Station
+        [[0x38bdf8, -8.5], [0xfbbf24, -7.5], [0xfb7185, -6.5]].forEach(([col, x]) => {
+          const bin = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.2, 0.85), new THREE.MeshStandardMaterial({ color: col }));
+          bin.position.set(x, 0.6, 6.5); scene.add(bin);
+        });
+
+        // Lamp Posts
+        [[-10, 4], [10, 8], [-4, 14], [4, 14]].forEach(([lx, lz]) => {
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 4.2, 8), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+          pole.position.set(lx, 2.1, lz); scene.add(pole);
+          const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 10), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+          bulb.position.set(lx, 4.25, lz); scene.add(bulb);
+          const pl = new THREE.PointLight(0xfef08a, 0, 16);
+          pl.position.set(lx, 4.1, lz); scene.add(pl); nightLights.push(pl);
+        });
+
+        // Landmarks: Carousel (Left-Back) & Ferris Wheel (Right-Back)
+        const carousel = buildCarousel(); carousel.position.set(-22, 0, -20); scene.add(carousel);
+        const ferris = buildFerrisWheel(); ferris.position.set(24, 0, -32); ferris.rotation.y = -0.32; scene.add(ferris);
+
+        // Floating Waypoint Marker
+        waypointMesh = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.45, 0),
+          new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x059669, emissiveIntensity: 0.6 })
+        );
+        scene.add(waypointMesh);
+
+        // Canvas-only Camera Drag (never blocks UI buttons)
+        let dragging = false, lastX = 0, lastY = 0;
+        canvas.addEventListener('pointerdown', (e) => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+        window.addEventListener('pointermove', (e) => {
+          if (!dragging || isBlockingModalOpen()) return;
+          player.yaw -= (e.clientX - lastX) * 0.0045;
+          player.pitch = Math.max(-0.55, Math.min(0.55, player.pitch - (e.clientY - lastY) * 0.0035));
+          lastX = e.clientX; lastY = e.clientY;
+        });
+        window.addEventListener('pointerup', () => { dragging = false; });
+
+        window.addEventListener('resize', () => {
+          camera.aspect = window.innerWidth / window.innerHeight;
+          camera.updateProjectionMatrix();
+          renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        clock = new THREE.Clock();
+        threeReady = true;
+        syncPark(new URLSearchParams(location.search).get('phase'));
+        updateWaypoint3D();
+        animate();
+      } catch (e) {
+        console.warn('3D init skipped:', e);
+      }
+    }
+
+    let steamAcc = 0;
+    function animate() {
+      requestAnimationFrame(animate);
+      try {
+        if (!threeReady) return;
+        const dt = Math.min(clock.getDelta(), 0.05);
+        const t = clock.elapsedTime;
+
+        // Animate Carousel & Ferris Wheel
+        if (carouselSpinGroup) {
+          carouselSpinGroup.rotation.y += 0.45 * dt;
+          carouselHorses.forEach(h => { h.mesh.position.y = 1.6 + Math.sin(t * 2.6 + h.phase) * 0.42; });
+        }
+        if (ferrisWheelGroup) {
+          ferrisWheelGroup.rotation.z += 0.14 * dt;
+          ferrisGondolas.forEach(g => { g.rotation.z = -ferrisWheelGroup.rotation.z; });
+        }
+        if (waypointMesh && waypointMesh.visible) {
+          waypointMesh.rotation.y += 2.2 * dt;
+          waypointMesh.position.y = 2.4 + Math.sin(t * 3.5) * 0.28;
+        }
+
+        // Queue NPCs gentle idle / step out
+        queueNpcs.forEach((npc, i) => {
+          npc.visible = (state.phase === 'QUEUE' && i >= state.queueStep);
+          npc.position.y = Math.abs(Math.sin(t * 3 + i)) * 0.06;
+        });
+
+        // Continuous Churros steam while holding tray with churros
+        const hasChurro = state.holdingTray && (state.cart.churro > 0);
+        if (hasChurro) {
+          steamAcc += dt;
+          if (steamAcc > 0.22) { steamAcc = 0; burstChurroSteam(1); }
+        }
+        for (let i = steamParticles.length - 1; i >= 0; i--) {
+          const p = steamParticles[i];
+          p.life += dt;
+          p.sprite.position.y += p.vy * dt;
+          const s = 0.08 + (p.life / p.maxLife) * 0.14;
+          p.sprite.scale.set(s, s, s);
+          p.sprite.material.opacity = Math.max(0, 0.7 * (1 - p.life / p.maxLife));
+          if (p.life >= p.maxLife) {
+            trayGroup.remove(p.sprite);
+            steamParticles.splice(i, 1);
+          }
+        }
+
+        // Start screen gentle orbit
+        if (state.phase === 'START') {
+          camera.position.set(Math.sin(t * 0.18) * 14, 4.5, 16 + Math.cos(t * 0.18) * 4);
+          camera.lookAt(0, 3.2, -8);
+          renderer.render(scene, camera);
+          return;
+        }
+
+        // First-Person Walking
+        let moving = false, running = false;
+        if (!isBlockingModalOpen()) {
+          if (input.keys['KeyQ'] || input.turnL) player.yaw += 1.9 * dt;
+          if (input.keys['KeyE'] || input.turnR) player.yaw -= 1.9 * dt;
+
+          let f = 0, s = 0;
+          if (input.keys['KeyW'] || input.keys['ArrowUp'] || input.up)       f += 1;
+          if (input.keys['KeyS'] || input.keys['ArrowDown'] || input.down)   f -= 1;
+          if (input.keys['KeyA'] || input.keys['ArrowLeft'] || input.left)   s -= 1;
+          if (input.keys['KeyD'] || input.keys['ArrowRight'] || input.right) s += 1;
+          if (Math.abs(input.joyX) > 0.08 || Math.abs(input.joyY) > 0.08) { s += input.joyX; f -= input.joyY; }
+
+          const mag = Math.hypot(f, s);
+          if (mag > 0.05) {
+            moving = true;
+            running = !!(input.keys['ShiftLeft'] || input.keys['ShiftRight'] || input.runToggle);
+            const spd = player.speed * (running ? player.runMult : 1) * dt;
+            const nf = f / Math.max(1, mag), ns = s / Math.max(1, mag);
+            const sinY = Math.sin(player.yaw), cosY = Math.cos(player.yaw);
+            const dx = (-sinY * nf + cosY * ns) * spd;
+            const dz = (-cosY * nf - sinY * ns) * spd;
+            if (!collides(player.x + dx, player.z)) player.x += dx;
+            if (!collides(player.x, player.z + dz)) player.z += dz;
+
+            player.bob += dt * (running ? 14 : 9);
+            player.stepAcc += spd;
+            if (player.stepAcc > 1.5) { player.stepAcc = 0; sfx.step(); }
+          }
+        }
+
+        $('hud-walk').textContent = moving ? (running ? '🏃 달리는 중' : '🚶 걷는 중') : '🧍 정지';
+
+        const eyeY = (state.phase === 'EAT' && $('modal-eat').style.display === 'flex')
+          ? 1.25 : 1.72 + (moving ? Math.sin(player.bob) * 0.06 : 0);
+        camera.position.set(player.x, eyeY, player.z);
+        camera.rotation.order = 'YXZ';
+        camera.rotation.y = player.yaw;
+        camera.rotation.x = player.pitch;
+
+        updateDistanceHUD();
+        renderer.render(scene, camera);
+      } catch (e) {
+        threeReady = false;
+        console.error('3D rendering failed:', e);
+        showToast('3D 화면을 표시할 수 없어요. WebGL 설정을 확인해 주세요.');
+      }
+    }
+
+    /* ============================================================
+     * 9. BOOTSTRAP
+     * ============================================================ */
+    document.addEventListener('DOMContentLoaded', () => {
+      bindUI();
+      if (typeof THREE !== 'undefined') initThree();
+      else window.addEventListener('load', initThree);
+    });
+  })();
+  </script>
 </body>
 </html>

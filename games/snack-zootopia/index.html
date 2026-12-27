@@ -1,99 +1,2152 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>주토피아 간식 코너 · 아이스크림 모으기</title>
-<style>
-  /* ===== 기본 스타일 (마음껏 바꿔도 됨) ===== */
-  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-  html,body{width:100%;height:100%;overflow:hidden;font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;background:#dff3ff;color:#3b3b58;user-select:none}
-  .screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px}
-  .screen.on{display:flex}
-  h1{font-size:clamp(22px,6vw,34px);word-break:keep-all}
-  body{background:linear-gradient(#dbf6de,#fff6d1)}
-  .screen .btn{background:#237858;box-shadow:0 5px 0 #13513a}
-  p{color:#6b6b8a;line-height:1.6}
-  .btn{border:none;border-radius:18px;padding:14px 36px;font-size:18px;font-weight:800;cursor:pointer;font-family:inherit;background:#ff8fb1;color:#fff;box-shadow:0 5px 0 #e0658f}
-  .btn:active{transform:scale(.96)}
-  /* 플레이 화면 */
-  #hud{position:fixed;top:12px;left:0;right:0;display:flex;justify-content:center;gap:20px;font-weight:800;font-size:18px}
-  #hud span{background:#fff;padding:6px 14px;border-radius:20px;box-shadow:0 3px 10px rgba(0,0,0,.1)}
-  #target{position:absolute;width:80px;height:80px;border-radius:50%;background:#ffd766;border:5px solid #fff;box-shadow:0 6px 16px rgba(0,0,0,.15);display:flex;align-items:center;justify-content:center;font-size:36px;cursor:pointer}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>에버랜드 스낵바 체험 - 1인칭 3D 미니게임</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      font-family: 'Noto Sans KR', sans-serif;
+      background: #1a202c;
+      touch-action: none;
+    }
+    .font-title { font-family: 'Jua', sans-serif; }
+    #game-container {
+      position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1;
+    }
+    canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+    canvas:active { cursor: grabbing; }
+
+    /* UI Layers */
+    .ui-layer { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
+    .ui-interactive { pointer-events: auto; }
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 30;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(6px);
+      display: none; align-items: center; justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.active { display: flex; }
+
+    /* Glass Panels */
+    .glass-panel {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      border: 2px solid rgba(255, 255, 255, 0.8);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+    }
+    .glass-dark {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #fff;
+    }
+
+    /* Buttons */
+    .btn-game {
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+      box-shadow: 0 4px 0 rgba(0,0,0,0.18);
+    }
+    .btn-game:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0,0,0,0.18); }
+    .btn-game:hover { filter: brightness(1.04); }
+
+    /* Buzzer vibration animation */
+    @keyframes vibrate {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      20% { transform: translate(-2px, 1px) rotate(-2deg); }
+      40% { transform: translate(2px, -1px) rotate(2deg); }
+      60% { transform: translate(-2px, -1px) rotate(-1deg); }
+      80% { transform: translate(2px, 1px) rotate(1deg); }
+    }
+    .buzzer-ringing {
+      animation: vibrate 0.18s infinite;
+      background: linear-gradient(135deg, #ef4444, #dc2626) !important;
+      box-shadow: 0 0 24px rgba(239, 68, 68, 0.85) !important;
+    }
+
+    /* Camera flash */
+    #camera-flash {
+      position: fixed; inset: 0; background: #ffffff; opacity: 0;
+      pointer-events: none; z-index: 50; transition: opacity 0.35s ease-out;
+    }
+
+    /* Toast */
+    #toast-box {
+      position: fixed; top: 82px; left: 50%; transform: translateX(-50%);
+      z-index: 45; pointer-events: none;
+      display: flex; flex-direction: column; gap: 8px; align-items: center;
+    }
+    .toast-item {
+      background: rgba(15, 23, 42, 0.88); color: #fff;
+      padding: 10px 20px; border-radius: 9999px;
+      font-weight: 700; font-size: 0.95rem;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+      animation: fadeSlideDown 0.25s ease-out;
+      text-align: center; max-width: 90vw;
+    }
+    @keyframes fadeSlideDown {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Virtual Joystick */
+    #joystick-zone {
+      position: fixed; bottom: 24px; left: 24px;
+      width: 116px; height: 116px; border-radius: 50%;
+      background: rgba(255, 255, 255, 0.22);
+      border: 2px solid rgba(255, 255, 255, 0.45);
+      backdrop-filter: blur(4px);
+      z-index: 15; touch-action: none;
+      display: none;
+    }
+    #joystick-knob {
+      position: absolute; top: 50%; left: 50%;
+      width: 48px; height: 48px; border-radius: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(255, 255, 255, 0.88);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+
+    /* Custom Scrollbar */
+    .custom-scroll::-webkit-scrollbar { width: 6px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(100,116,139,0.4); border-radius: 99px; }
+  </style>
 </head>
 <body>
 
-<!-- ① 시작 화면 -->
-<div class="screen on" id="scrStart">
-  <div style="font-size:60px">🍦</div>
-  <h1>주토피아 간식 코너</h1>
-  <p>10초 동안 아이스크림을 눌러 모아요!<br>한 개에 1점이에요.</p>
-  <button class="btn" onclick="startGame()">시작!</button>
-</div>
+  <!-- 3D WebGL Container -->
+  <div id="game-container"></div>
 
-<!-- ② 플레이 화면 -->
-<div class="screen" id="scrPlay">
-  <div id="hud"><span id="hudTime">⏱ 10</span><span id="hudScore">⭐ 0</span></div>
-  <div id="target">🍦</div>
-</div>
+  <!-- Camera Flash Overlay -->
+  <div id="camera-flash"></div>
 
-<!-- ③ 결과 화면 (허브 밖에서 단독 실행할 때만 보임) -->
-<div class="screen" id="scrEnd">
-  <div style="font-size:60px">🏁</div>
-  <h1>끝!</h1>
-  <p id="endText"></p>
-  <button class="btn" onclick="startGame()">다시 하기</button>
-</div>
+  <!-- Toast Notifications -->
+  <div id="toast-box"></div>
 
-<script>
-/* =========================================================
-   ★ 에버랜드 연결 규칙 — 이 블록은 그대로 두세요 ★
-   ========================================================= */
-const EVERLAND = {
-  inHub: window.parent !== window,                 // 허브(iframe) 안에서 실행 중인지
-  // 게임이 끝나면 이 함수 하나만 호출하면 됩니다. score 는 숫자, rank 는 선택(예:'S','A','B')
-  end(score, rank){
-    if (this.inHub) parent.postMessage({ type:'EVERLAND_END', score:Number(score)||0, rank }, '*');
-    else { document.getElementById('endText').textContent = `점수 ${score}` + (rank?` · 랭크 ${rank}`:''); show('scrEnd'); }
-  },
-  // (선택) 중간에 그만둘 때
-  quit(){ if (this.inHub) parent.postMessage({ type:'EVERLAND_QUIT' }, '*'); else show('scrStart'); }
-};
-// (선택) 허브가 보내주는 시작 신호. 필요 없으면 지워도 됩니다.
-window.addEventListener('message', e => { if (e.data && e.data.type === 'EVERLAND_START') { /* e.data.ride, e.data.name */ } });
+  <!-- ================= TITLE SCREEN ================= -->
+  <div id="title-screen" class="fixed inset-0 z-40 flex flex-col items-center justify-center p-4 bg-gradient-to-b from-slate-900/35 via-slate-900/20 to-slate-900/55">
+    <div class="glass-panel rounded-3xl p-7 sm:p-10 max-w-md w-full text-center">
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-xs sm:text-sm mb-3">
+        <span>🐼</span><span>1인칭 3D 테마파크 먹방 시뮬레이션</span>
+      </div>
+      <h1 class="font-title text-4xl sm:text-5xl text-slate-800 tracking-tight mb-2">
+        에버랜드 스낵바 체험
+      </h1>
+      <p class="text-slate-600 text-sm sm:text-base mb-6 leading-relaxed">
+        판다 스낵바에 줄 서서 주문하고, 진동벨이 울리면 간식을 받아<br class="hidden sm:inline" />
+        벤치에서 인증샷과 리얼 먹방, 분리수거까지 즐겨보세요!
+      </p>
 
-/* =========================================================
-   주토피아 · 아이스크림 모으기
-   ========================================================= */
-function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on', s.id===id)); }
+      <div class="grid grid-cols-3 gap-2 mb-6 text-xs font-bold text-slate-700">
+        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-2.5">
+          <div class="text-2xl mb-1">🐼🍦</div>
+          판다 아이스크림
+        </div>
+        <div class="bg-rose-50 border border-rose-200 rounded-2xl p-2.5">
+          <div class="text-2xl mb-1">🌭🎨</div>
+          그림 소세지
+        </div>
+        <div class="bg-sky-50 border border-sky-200 rounded-2xl p-2.5">
+          <div class="text-2xl mb-1">🍿🐯</div>
+          동물 팝콘통
+        </div>
+      </div>
 
-let score=0, time=10, timer=null;
-const target = document.getElementById('target');
+      <button id="btn-start-game" class="btn-game w-full py-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-title text-2xl tracking-wide cursor-pointer">
+        체험 시작하기 🎉
+      </button>
 
-function startGame(){
-  if (EVERLAND.inHub) parent.postMessage({type:'EVERLAND_RIDE',round:1}, '*');
-  score=0; time=10; updateHud(); moveTarget(); show('scrPlay');
-  clearInterval(timer);
-  timer = setInterval(()=>{ time--; updateHud(); if(time<=0){ clearInterval(timer); finish(); } }, 1000);
-}
-function updateHud(){
-  document.getElementById('hudTime').textContent = '⏱ '+time;
-  document.getElementById('hudScore').textContent = '⭐ '+score;
-}
-function moveTarget(){
-  const w = innerWidth-100, h = innerHeight-160;
-  target.style.left = (10+Math.random()*w)+'px';
-  target.style.top  = (70+Math.random()*h)+'px';
-}
-function hit(e){ e.preventDefault(); if(time<=0) return; score++; updateHud(); moveTarget(); }
-target.addEventListener('mousedown', hit);
-target.addEventListener('touchstart', hit, {passive:false});
+      <p class="text-[11px] text-slate-500 mt-4">
+        PC: WASD/방향키 이동 · 화면 드래그 시점 · E/Space 상호작용<br/>
+        모바일: 조이스틱 이동 · 화면 드래그 시점 · 게임패드(조이콘) 지원
+      </p>
+    </div>
+  </div>
 
-function finish(){
-  const rank = score>=20?'S':score>=14?'A':score>=8?'B':'C';
-  EVERLAND.end(score, rank);     // ← 끝날 때 이 한 줄!
-}
-</script>
+  <!-- ================= IN-GAME HUD ================= -->
+  <div id="hud-layer" class="ui-layer hidden">
+    <!-- Top Bar -->
+    <div class="flex items-start justify-between p-3 sm:p-4 gap-2">
+      <!-- Objective Banner -->
+      <div class="ui-interactive glass-dark rounded-2xl px-4 py-2.5 max-w-[62vw] sm:max-w-md shadow-lg">
+        <div class="flex items-center gap-2 text-xs text-emerald-300 font-bold mb-0.5">
+          <span id="hud-stage-badge">STEP 1/6</span>
+          <span id="hud-stage-name">대기줄 서기</span>
+        </div>
+        <div id="hud-objective" class="text-xs sm:text-sm font-medium text-white leading-snug">
+          판다 스낵바 앞 대기줄로 이동해 줄을 서세요.
+        </div>
+      </div>
+
+      <!-- Top-Right Controls: Time of Day & Audio -->
+      <div class="ui-interactive flex flex-col sm:flex-row items-end sm:items-center gap-2">
+        <div class="glass-dark rounded-2xl p-1 flex items-center gap-1">
+          <button data-time="day" class="time-btn px-2.5 py-1.5 rounded-xl text-xs font-bold bg-amber-400 text-slate-900 cursor-pointer">☀️ 낮</button>
+          <button data-time="sunset" class="time-btn px-2.5 py-1.5 rounded-xl text-xs font-bold text-slate-200 hover:bg-white/10 cursor-pointer">🌇 노을</button>
+          <button data-time="night" class="time-btn px-2.5 py-1.5 rounded-xl text-xs font-bold text-slate-200 hover:bg-white/10 cursor-pointer">🌙 야경</button>
+        </div>
+        <button id="btn-mute" class="glass-dark rounded-2xl px-3 py-2 text-sm font-bold cursor-pointer hover:bg-slate-800/90" title="소리 켜기/끄기">
+          🔊
+        </button>
+      </div>
+    </div>
+
+    <!-- Buzzer Widget (Stage 3) -->
+    <div id="buzzer-hud" class="hidden ui-interactive fixed top-24 right-4 glass-dark rounded-2xl p-3.5 w-48 text-center shadow-2xl border-2 border-slate-500/50">
+      <div class="text-xs font-bold text-slate-300 mb-1">진동벨 #24</div>
+      <div id="buzzer-status-icon" class="text-3xl mb-1">📟</div>
+      <div id="buzzer-status-text" class="text-xs font-bold text-amber-300">간식을 준비 중이에요...</div>
+    </div>
+
+    <!-- Queue Skip Helper (Stage 1) -->
+    <div id="queue-helper" class="hidden ui-interactive fixed bottom-28 sm:bottom-8 right-4">
+      <button id="btn-queue-fast" class="btn-game px-4 py-2.5 rounded-2xl bg-amber-400 text-slate-900 font-bold text-sm cursor-pointer">
+        ⏩ 앞으로 빠르게
+      </button>
+    </div>
+
+    <!-- Center-Bottom Interaction Prompt -->
+    <div id="interact-prompt" class="hidden ui-interactive fixed bottom-24 sm:bottom-10 left-1/2 -translate-x-1/2">
+      <button id="btn-interact" class="btn-game px-6 py-3.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-bold text-base sm:text-lg shadow-xl flex items-center gap-2 cursor-pointer">
+        <span id="interact-icon">✨</span>
+        <span id="interact-text">상호작용하기</span>
+        <span class="hidden sm:inline text-xs bg-black/20 px-2 py-0.5 rounded-full">E</span>
+      </button>
+    </div>
+
+    <!-- Free Roam Return Button -->
+    <div id="freeroam-bar" class="hidden ui-interactive fixed bottom-6 right-4 flex gap-2">
+      <button id="btn-freeroam-photo" class="btn-game px-4 py-2.5 rounded-2xl bg-sky-500 text-white font-bold text-sm cursor-pointer">📸 사진 찍기</button>
+      <button id="btn-freeroam-summary" class="btn-game px-4 py-2.5 rounded-2xl bg-emerald-500 text-white font-bold text-sm cursor-pointer">📋 요약 보기</button>
+    </div>
+
+    <!-- ================= STAGE 5: EATING & PHOTO HUD ================= -->
+    <div id="eat-hud" class="hidden ui-interactive fixed bottom-3 left-1/2 -translate-x-1/2 w-[94vw] max-w-2xl glass-panel rounded-3xl p-4 shadow-2xl">
+      <!-- Top Row: Snack Tabs + Photo Button -->
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div id="eat-snack-tabs" class="flex flex-wrap gap-1.5"></div>
+        <button id="btn-take-photo" class="btn-game px-3.5 py-2 rounded-xl bg-gradient-to-r from-pink-500 to-rose-500 text-white font-bold text-xs sm:text-sm cursor-pointer flex items-center gap-1.5">
+          <span>📸</span><span>인증샷 찍기</span>
+          <span id="photo-count-badge" class="bg-white/25 px-1.5 py-0.5 rounded-full text-[11px]">0</span>
+        </button>
+      </div>
+
+      <!-- Active Snack Info & Gauges -->
+      <div id="eat-active-panel" class="bg-slate-50 rounded-2xl p-3 border border-slate-200 mb-3">
+        <div class="flex items-center justify-between mb-1.5">
+          <div id="eat-snack-title" class="font-bold text-slate-800 text-base">간식을 선택하세요</div>
+          <div id="eat-snack-progress" class="text-xs font-bold text-emerald-600">남은 양: 100%</div>
+        </div>
+
+        <!-- Special Gauge (Melting for Ice Cream / Heat for Sausage / Lid Status for Popcorn) -->
+        <div id="eat-special-gauge-wrap" class="hidden mb-2">
+          <div class="flex justify-between text-xs font-bold mb-1">
+            <span id="eat-gauge-label" class="text-slate-600">상태</span>
+            <span id="eat-gauge-val" class="text-slate-800">0%</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+            <div id="eat-gauge-bar" class="h-full rounded-full transition-all duration-150 bg-sky-500" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div id="eat-snack-hint" class="text-xs text-slate-500">맛있게 먹어보세요!</div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div id="eat-actions" class="flex flex-wrap gap-2 justify-center"></div>
+    </div>
+  </div>
+
+  <!-- Virtual Joystick (Mobile / Touch) -->
+  <div id="joystick-zone">
+    <div id="joystick-knob"></div>
+  </div>
+
+  <!-- ================= MODAL: ORDER MENU (STAGE 2) ================= -->
+  <div id="modal-order" class="modal-backdrop">
+    <div class="glass-panel rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="bg-gradient-to-r from-emerald-500 to-teal-500 text-white px-6 py-4 flex items-center justify-between">
+        <div>
+          <h2 class="font-title text-2xl">🐼 판다 스낵바 주문하기</h2>
+          <p class="text-xs text-emerald-50">원하는 간식을 자유롭게 골라 담아보세요! (예산 제한 없음)</p>
+        </div>
+        <div class="text-right text-xs font-bold bg-white/20 px-3 py-1.5 rounded-xl">
+          장바구니 <span id="cart-count" class="text-amber-200 text-base">0</span>개
+        </div>
+      </div>
+
+      <div class="p-5 overflow-y-auto custom-scroll space-y-4">
+        <!-- Item 1: Panda Ice Cream -->
+        <div class="bg-white rounded-2xl p-4 border-2 border-slate-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-3.5">
+            <div class="w-14 h-14 rounded-2xl bg-emerald-50 flex items-center justify-center text-3xl shrink-0">🐼</div>
+            <div>
+              <h3 class="font-bold text-slate-800 text-base">판다 아이스크림</h3>
+              <p class="text-xs text-slate-500">귀여운 판다 얼굴 모양의 시원한 바닐라·초코 아이스크림 (녹기 전에 드세요!)</p>
+            </div>
+          </div>
+          <button onclick="addToCart('icecream')" class="btn-game px-4 py-2.5 rounded-xl bg-emerald-500 text-white font-bold text-sm shrink-0 cursor-pointer">
+            + 담기
+          </button>
+        </div>
+
+        <!-- Item 2: Illustrated Sausage -->
+        <div class="bg-white rounded-2xl p-4 border-2 border-slate-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-3.5">
+            <div class="w-14 h-14 rounded-2xl bg-rose-50 flex items-center justify-center text-3xl shrink-0">🌭</div>
+            <div>
+              <h3 class="font-bold text-slate-800 text-base">그림이 그려진 소세지</h3>
+              <p class="text-xs text-slate-500">귀여운 캐릭터 얼굴과 소스 무늬가 그려진 따끈따끈 꼬치 소세지</p>
+            </div>
+          </div>
+          <button onclick="addToCart('sausage')" class="btn-game px-4 py-2.5 rounded-xl bg-rose-500 text-white font-bold text-sm shrink-0 cursor-pointer">
+            + 담기
+          </button>
+        </div>
+
+        <!-- Item 3: Animal Popcorn Bucket -->
+        <div class="bg-white rounded-2xl p-4 border-2 border-amber-100 shadow-sm space-y-3">
+          <div class="flex items-center gap-3.5">
+            <div class="w-14 h-14 rounded-2xl bg-amber-50 flex items-center justify-center text-3xl shrink-0">🍿</div>
+            <div>
+              <h3 class="font-bold text-slate-800 text-base">동물 팝콘통 팝콘</h3>
+              <p class="text-xs text-slate-500">다 먹은 통은 기념품으로 소장! 동물 디자인과 시즈닝을 골라보세요.</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-3 rounded-xl">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1.5">1. 동물 팝콘통 선택</label>
+              <div class="flex gap-1.5" id="popcorn-animal-opts">
+                <button data-animal="panda" class="pop-animal-btn flex-1 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-white cursor-pointer">🐼 판다</button>
+                <button data-animal="tiger" class="pop-animal-btn flex-1 py-1.5 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700 cursor-pointer">🐯 호랑이</button>
+                <button data-animal="redpanda" class="pop-animal-btn flex-1 py-1.5 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700 cursor-pointer">🦊 레서판다</button>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1.5">2. 시즈닝 추가 선택</label>
+              <select id="popcorn-seasoning" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700">
+                <option value="original">🧂 오리지널 (고소한 버터)</option>
+                <option value="cheese">🧀 치즈 시즈닝</option>
+                <option value="onion">🧅 어니언 시즈닝</option>
+                <option value="caramel">🍯 카라멜 시즈닝</option>
+                <option value="honeybutter">🧈 허니버터 시즈닝</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex justify-end">
+            <button onclick="addToCart('popcorn')" class="btn-game px-4 py-2.5 rounded-xl bg-amber-500 text-white font-bold text-sm cursor-pointer">
+              + 선택한 팝콘통 담기
+            </button>
+          </div>
+        </div>
+
+        <!-- Cart Preview -->
+        <div class="bg-slate-100 rounded-2xl p-3.5">
+          <div class="text-xs font-bold text-slate-600 mb-2">담은 간식 목록</div>
+          <div id="cart-list" class="flex flex-wrap gap-2 text-xs text-slate-500">
+            아직 담은 간식이 없어요. 위에서 간식을 선택해 주세요!
+          </div>
+        </div>
+      </div>
+
+      <div class="p-4 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+        <button id="btn-proceed-pay" disabled class="btn-game px-6 py-3 rounded-2xl bg-slate-300 text-slate-500 font-title text-xl cursor-not-allowed">
+          주문하기 →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: PAYMENT TERMINAL (STAGE 2B) ================= -->
+  <div id="modal-payment" class="modal-backdrop">
+    <div class="glass-panel rounded-3xl max-w-sm w-full p-6 text-center">
+      <div class="text-xs font-bold text-emerald-600 mb-1">카드 / QR 간편결제</div>
+      <h2 class="font-title text-2xl text-slate-800 mb-4">단말기에 태그해 주세요</h2>
+
+      <!-- Terminal Pad -->
+      <div id="nfc-pad" class="relative mx-auto w-52 h-36 rounded-2xl bg-slate-800 border-4 border-slate-600 flex flex-col items-center justify-center mb-5 shadow-inner transition-all duration-300">
+        <div id="nfc-status-icon" class="text-4xl mb-1">📡</div>
+        <div id="nfc-status-text" class="text-xs font-bold text-sky-300">여기를 클릭하거나 카드를 올려주세요</div>
+      </div>
+
+      <!-- Clickable Card & QR buttons -->
+      <div class="grid grid-cols-2 gap-3 mb-3">
+        <button id="btn-pay-card" class="btn-game p-3 rounded-2xl bg-gradient-to-br from-indigo-500 to-blue-600 text-white font-bold text-sm cursor-pointer">
+          <div class="text-2xl mb-1">💳</div>
+          신용카드 태그
+        </button>
+        <button id="btn-pay-qr" class="btn-game p-3 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white font-bold text-sm cursor-pointer">
+          <div class="text-2xl mb-1">📱</div>
+          QR 코드 스캔
+        </button>
+      </div>
+      <p class="text-[11px] text-slate-500">버튼을 누르면 단말기에 태그되어 결제가 완료됩니다.</p>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: RECYCLING STATION (STAGE 6) ================= -->
+  <div id="modal-recycle" class="modal-backdrop">
+    <div class="glass-panel rounded-3xl max-w-lg w-full p-6 text-center">
+      <div class="inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold mb-2">♻️ 깨끗한 에버랜드 만들기</div>
+      <h2 class="font-title text-2xl sm:text-3xl text-slate-800 mb-1">쓰레기 분리수거</h2>
+      <p class="text-xs text-slate-500 mb-5">남은 쓰레기를 알맞은 분리수거함에 넣어주세요!</p>
+
+      <!-- Current Trash Item -->
+      <div class="bg-slate-50 border-2 border-dashed border-slate-300 rounded-2xl p-5 mb-5">
+        <div class="text-xs font-bold text-slate-400 mb-1">남은 쓰레기 (<span id="recycle-remaining">0</span>개)</div>
+        <div id="recycle-item-icon" class="text-5xl mb-2">🥤</div>
+        <div id="recycle-item-name" class="font-bold text-lg text-slate-800">플라스틱 아이스크림 컵</div>
+      </div>
+
+      <!-- 3 Bins -->
+      <div class="grid grid-cols-3 gap-2.5">
+        <button onclick="sortTrash('plastic')" class="btn-game p-3 rounded-2xl bg-sky-500 text-white font-bold text-xs sm:text-sm cursor-pointer flex flex-col items-center gap-1">
+          <span class="text-2xl">🧴</span>
+          <span>플라스틱·컵</span>
+        </button>
+        <button onclick="sortTrash('paper')" class="btn-game p-3 rounded-2xl bg-amber-500 text-white font-bold text-xs sm:text-sm cursor-pointer flex flex-col items-center gap-1">
+          <span class="text-2xl">📄</span>
+          <span>종이·포장지</span>
+        </button>
+        <button onclick="sortTrash('general')" class="btn-game p-3 rounded-2xl bg-slate-600 text-white font-bold text-xs sm:text-sm cursor-pointer flex flex-col items-center gap-1">
+          <span class="text-2xl">🍢</span>
+          <span>나무꼬치·일반</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: SUMMARY & GALLERY (STAGE 7) ================= -->
+  <div id="modal-summary" class="modal-backdrop">
+    <div class="glass-panel rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="bg-gradient-to-r from-emerald-500 via-teal-500 to-sky-500 text-white px-6 py-5 text-center">
+        <div class="text-3xl mb-1">🎉</div>
+        <h2 class="font-title text-3xl">에버랜드 스낵바 체험 완료!</h2>
+        <p class="text-xs sm:text-sm text-emerald-50 mt-1">오늘의 달콤한 추억을 확인하고 인증샷을 저장해 보세요.</p>
+      </div>
+
+      <div class="p-5 overflow-y-auto custom-scroll space-y-5">
+        <!-- Stats Row -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4">
+            <div class="text-xs font-bold text-emerald-700 mb-1">🍽️ 먹은 간식</div>
+            <ul id="summary-snacks" class="text-sm font-bold text-slate-700 space-y-1"></ul>
+          </div>
+          <div class="space-y-3">
+            <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5">
+              <div class="text-xs font-bold text-amber-700 mb-1">🎁 보관한 기념품</div>
+              <div id="summary-souvenirs" class="text-sm font-bold text-slate-800">없음</div>
+            </div>
+            <div class="bg-sky-50 border border-sky-200 rounded-2xl p-3.5">
+              <div class="text-xs font-bold text-sky-700 mb-1">♻️ 분리수거 정확도</div>
+              <div id="summary-recycle" class="text-lg font-black text-sky-600">100%</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Photo Gallery -->
+        <div>
+          <h3 class="font-bold text-slate-800 text-sm mb-2.5 flex items-center gap-1.5">
+            <span>📸</span><span>오늘의 인증샷 갤러리</span>
+          </h3>
+          <div id="summary-gallery" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
+      </div>
+
+      <div class="p-4 bg-slate-50 border-t border-slate-200 flex flex-wrap justify-center gap-3">
+        <button id="btn-free-roam" class="btn-game px-5 py-3 rounded-2xl bg-sky-500 text-white font-bold text-sm cursor-pointer">
+          🚶 자유 산책하기
+        </button>
+        <button id="btn-replay" class="btn-game px-6 py-3 rounded-2xl bg-emerald-500 text-white font-bold text-sm cursor-pointer">
+          🔄 다시 체험하기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../snack-lite.js"></script>
+  <script>
+    // =========================================================================
+    // 1. WEB AUDIO API SOUND SYNTHESIZER (Zero External Audio Files)
+    // =========================================================================
+    const SoundFX = {
+      ctx: null,
+      muted: false,
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      },
+      playTone(freq, type, duration, vol = 0.15, slideTo = null) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+        if (slideTo) {
+          osc.frequency.exponentialRampToValueAtTime(slideTo, this.ctx.currentTime + duration);
+        }
+        gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + duration);
+      },
+      playNoise(duration, vol = 0.12, filterFreq = 1200) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const bufferSize = this.ctx.sampleRate * duration;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = filterFreq;
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start();
+      },
+      beep() {
+        this.playTone(1046, 'sine', 0.1, 0.18);
+        setTimeout(() => this.playTone(1568, 'sine', 0.18, 0.18), 90);
+      },
+      buzzer() {
+        this.playTone(180, 'sawtooth', 0.18, 0.12);
+        setTimeout(() => this.playTone(180, 'sawtooth', 0.18, 0.12), 220);
+      },
+      shutter() {
+        this.playNoise(0.06, 0.25, 2500);
+        setTimeout(() => this.playTone(800, 'triangle', 0.05, 0.12, 300), 30);
+      },
+      blow() {
+        this.playNoise(0.35, 0.16, 700);
+      },
+      crunch() {
+        this.playNoise(0.11, 0.22, 1800);
+        setTimeout(() => this.playNoise(0.09, 0.18, 2200), 70);
+      },
+      lick() {
+        this.playTone(520, 'sine', 0.12, 0.12, 780);
+      },
+      hot() {
+        this.playTone(320, 'sawtooth', 0.18, 0.12, 180);
+      },
+      chime() {
+        this.playTone(660, 'sine', 0.12, 0.15);
+        setTimeout(() => this.playTone(880, 'sine', 0.2, 0.15), 100);
+      },
+      wrong() {
+        this.playTone(220, 'square', 0.2, 0.1, 150);
+      },
+      fanfare() {
+        const notes = [523, 659, 784, 1046];
+        notes.forEach((n, i) => setTimeout(() => this.playTone(n, 'triangle', 0.28, 0.18), i * 120));
+      }
+    };
+
+    // =========================================================================
+    // 2. GAME STATE & CONFIGURATION
+    // =========================================================================
+    const SEASONING_MAP = {
+      original: { name: '오리지널', color: 0xfff3c4 },
+      cheese: { name: '치즈', color: 0xffb703 },
+      onion: { name: '어니언', color: 0xd9f99d },
+      caramel: { name: '카라멜', color: 0xc27803 },
+      honeybutter: { name: '허니버터', color: 0xfde047 }
+    };
+    const ANIMAL_MAP = {
+      panda: { name: '판다 팝콘통', emoji: '🐼' },
+      tiger: { name: '호랑이 팝콘통', emoji: '🐯' },
+      redpanda: { name: '레서판다 팝콘통', emoji: '🦊' }
+    };
+
+    const state = {
+      stage: 'TITLE', // TITLE, QUEUE, ORDER, BUZZER, PICKUP, BENCH, EAT, RECYCLE, SUMMARY, FREEROAM
+      timeOfDay: 'day',
+      cart: [],
+      selectedPopcornAnimal: 'panda',
+      orderedSnacks: [], // Array of snack objects with eating states
+      activeSnackIdx: 0,
+      photos: [], // Array of { dataUrl, caption }
+      trashQueue: [], // Array of { name, icon, correctBin }
+      recycleCorrect: 0,
+      recycleTotal: 0,
+      souvenirs: [],
+      buzzerReady: false,
+      queueNpcsRemaining: 3,
+      queueTimer: 0,
+      inQueueZone: false
+    };
+
+    // Player movement & camera state
+    const player = {
+      pos: new THREE.Vector3(0, 1.65, 11.5),
+      yaw: 0,
+      pitch: -0.04,
+      speed: 4.8,
+      keys: {},
+      joyVec: { x: 0, y: 0 },
+      isDragging: false,
+      lastPointer: { x: 0, y: 0 },
+      seated: false
+    };
+
+    // =========================================================================
+    // 3. THREE.JS SCENE SETUP
+    // =========================================================================
+    const container = document.getElementById('game-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x87ceeb);
+    scene.fog = new THREE.Fog(0x87ceeb, 22, 65);
+
+    const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.08, 120);
+    camera.rotation.order = 'YXZ';
+
+    function pandaView() {
+      const choices = [];
+      const title = document.getElementById('hud-stage-name').textContent;
+      if (waypointGroup.visible && state.stage !== 'TITLE') {
+        const {x, z} = waypointGroup.position;
+        choices.push({label:title, go:() => player.pos.set(x, 1.65, z)});
+      }
+      return {title:'판다 스낵바 · ' + title, mode:state.timeOfDay, choices};
+    }
+    const options = {antialias:true, preserveDrawingBuffer:true};
+    const renderer = window.snackRenderer ? snackRenderer(options, pandaView) : new THREE.WebGLRenderer(options);
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    // Lighting
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x88b04b, 0.75);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight(0xfff6e5, 0.95);
+    dirLight.position.set(14, 22, 12);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 1024;
+    dirLight.shadow.mapSize.height = 1024;
+    dirLight.shadow.camera.near = 2;
+    dirLight.shadow.camera.far = 55;
+    dirLight.shadow.camera.left = -22;
+    dirLight.shadow.camera.right = 22;
+    dirLight.shadow.camera.top = 22;
+    dirLight.shadow.camera.bottom = -22;
+    scene.add(dirLight);
+
+    const nightLights = [];
+    const glowMaterials = [];
+
+    // Helper: Create Canvas Texture for signs
+    function createSignTexture(title, subtitle, bgColor, textColor, accentColor = '#fbbf24') {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(0, 0, 512, 256);
+      ctx.strokeStyle = accentColor;
+      ctx.lineWidth = 14;
+      ctx.strokeRect(10, 10, 492, 236);
+      ctx.fillStyle = textColor;
+      ctx.font = 'bold 58px "Jua", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(title, 256, 118);
+      if (subtitle) {
+        ctx.font = 'bold 30px "Noto Sans KR", sans-serif';
+        ctx.fillStyle = accentColor;
+        ctx.fillText(subtitle, 256, 185);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    // =========================================================================
+    // 4. BUILD EVERLAND SNACK PLAZA ENVIRONMENT
+    // =========================================================================
+    function buildEnvironment() {
+      // Grass field
+      const grass = new THREE.Mesh(
+        new THREE.PlaneGeometry(90, 90),
+        new THREE.MeshLambertMaterial({ color: 0x6bbf59 })
+      );
+      grass.rotation.x = -Math.PI / 2;
+      grass.receiveShadow = true;
+      scene.add(grass);
+
+      // Paved Plaza
+      const plaza = new THREE.Mesh(
+        new THREE.CylinderGeometry(16, 16, 0.08, 48),
+        new THREE.MeshLambertMaterial({ color: 0xe9dfd3 })
+      );
+      plaza.position.set(0, 0.02, 4);
+      plaza.receiveShadow = true;
+      scene.add(plaza);
+
+      // Decorative inner circle
+      const innerRing = new THREE.Mesh(
+        new THREE.RingGeometry(6.2, 6.8, 48),
+        new THREE.MeshLambertMaterial({ color: 0xd6c7b2, side: THREE.DoubleSide })
+      );
+      innerRing.rotation.x = -Math.PI / 2;
+      innerRing.position.set(0, 0.07, 4);
+      scene.add(innerRing);
+
+      // ---- PANDA SNACK BOOTH (centered at z = -4) ----
+      const boothGroup = new THREE.Group();
+      boothGroup.position.set(0, 0, -4.5);
+
+      // Main building
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(9.2, 3.8, 4.2),
+        new THREE.MeshLambertMaterial({ color: 0xfff8eb })
+      );
+      body.position.y = 1.9;
+      body.castShadow = true;
+      body.receiveShadow = true;
+      boothGroup.add(body);
+
+      // Lower green trim
+      const trim = new THREE.Mesh(
+        new THREE.BoxGeometry(9.35, 1.15, 4.35),
+        new THREE.MeshLambertMaterial({ color: 0x2e8b57 })
+      );
+      trim.position.y = 0.58;
+      boothGroup.add(trim);
+
+      // Counter ledges (Order Left, Pickup Right)
+      const counterLedge = new THREE.Mesh(
+        new THREE.BoxGeometry(8.6, 0.16, 0.9),
+        new THREE.MeshLambertMaterial({ color: 0xd9a066 })
+      );
+      counterLedge.position.set(0, 1.18, 2.35);
+      counterLedge.castShadow = true;
+      boothGroup.add(counterLedge);
+
+      // Dark interior window opening
+      const windowBack = new THREE.Mesh(
+        new THREE.BoxGeometry(7.8, 1.55, 0.3),
+        new THREE.MeshLambertMaterial({ color: 0x3b2f2f })
+      );
+      windowBack.position.set(0, 2.0, 2.02);
+      boothGroup.add(windowBack);
+
+      // Striped Awning
+      for (let i = 0; i < 10; i++) {
+        const stripe = new THREE.Mesh(
+          new THREE.BoxGeometry(0.95, 0.12, 1.8),
+          new THREE.MeshLambertMaterial({ color: i % 2 === 0 ? 0xe63946 : 0xffffff })
+        );
+        stripe.position.set(-4.27 + i * 0.95, 3.15, 2.65);
+        stripe.rotation.x = 0.28;
+        stripe.castShadow = true;
+        boothGroup.add(stripe);
+      }
+
+      // Roof Signboard ("🐼 판다 스낵바")
+      const signTex = createSignTexture('🐼 판다 스낵바', 'EVERLAND PANDA SNACK', '#1b4332', '#ffffff', '#ffd166');
+      const signBoard = new THREE.Mesh(
+        new THREE.BoxGeometry(5.6, 1.4, 0.25),
+        new THREE.MeshLambertMaterial({ map: signTex })
+      );
+      signBoard.position.set(0, 4.55, 1.9);
+      signBoard.castShadow = true;
+      boothGroup.add(signBoard);
+
+      // Order & Pickup signs
+      const orderTex = createSignTexture('주문 · 결제', 'ORDER HERE', '#2563eb', '#ffffff', '#93c5fd');
+      const orderSign = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.7, 0.65),
+        new THREE.MeshBasicMaterial({ map: orderTex })
+      );
+      orderSign.position.set(-2.1, 2.75, 2.22);
+      boothGroup.add(orderSign);
+
+      const pickupTex = createSignTexture('픽업대', 'PICK UP', '#ea580c', '#ffffff', '#fed7aa');
+      const pickupSign = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.7, 0.65),
+        new THREE.MeshBasicMaterial({ map: pickupTex })
+      );
+      pickupSign.position.set(2.2, 2.75, 2.22);
+      boothGroup.add(pickupSign);
+
+      // Hanging String Lights on Booth
+      for (let i = 0; i < 9; i++) {
+        const bulbMat = new THREE.MeshStandardMaterial({
+          color: 0xfff3b0, emissive: 0xffb703, emissiveIntensity: 0.25
+        });
+        glowMaterials.push(bulbMat);
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10), bulbMat);
+        bulb.position.set(-3.8 + i * 0.95, 2.88, 3.45);
+        boothGroup.add(bulb);
+      }
+
+      // Booth warm point light (bright at night)
+      const boothLight = new THREE.PointLight(0xffcf70, 0.3, 14);
+      boothLight.position.set(0, 3.2, 3.5);
+      boothGroup.add(boothLight);
+      nightLights.push(boothLight);
+
+      // Smiling Cast Member NPC behind counter
+      const castNpc = createStylizedNPC(0x10b981, 0xfef08a, true);
+      castNpc.position.set(-2.0, 0.3, 1.4);
+      boothGroup.add(castNpc);
+
+      scene.add(boothGroup);
+
+      // ---- QUEUE STANCHIONS (In front of Order Counter at x = -2.1) ----
+      const stanchionPositions = [
+        [-3.2, 0.2], [-3.2, 2.4], [-3.2, 4.6],
+        [-1.0, 0.2], [-1.0, 2.4], [-1.0, 4.6]
+      ];
+      stanchionPositions.forEach(([x, z]) => {
+        const pole = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.05, 0.06, 0.95, 10),
+          new THREE.MeshLambertMaterial({ color: 0x475569 })
+        );
+        pole.position.set(x, 0.48, z);
+        pole.castShadow = true;
+        scene.add(pole);
+        const base = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.18, 0.2, 0.06, 12),
+          new THREE.MeshLambertMaterial({ color: 0x334155 })
+        );
+        base.position.set(x, 0.03, z);
+        scene.add(base);
+      });
+      // Ropes
+      [[-3.2, 1.3], [-3.2, 3.5], [-1.0, 1.3], [-1.0, 3.5]].forEach(([x, z]) => {
+        const rope = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.025, 0.025, 2.2, 8),
+          new THREE.MeshLambertMaterial({ color: 0xe63946 })
+        );
+        rope.rotation.x = Math.PI / 2;
+        rope.position.set(x, 0.82, z);
+        scene.add(rope);
+      });
+
+      // ---- OUTDOOR BENCHES & TABLE (Right-Front Plaza at x = 6.5, z = 4.5) ----
+      buildBenchArea(6.8, 4.2, -Math.PI / 2);
+      buildBenchArea(-7.2, 6.5, Math.PI / 3);
+
+      // ---- RECYCLING STATION (Left-Front Plaza at x = -6.8, z = 1.5) ----
+      buildRecyclingStation(-6.8, 1.5);
+
+      // ---- TREES, FLOWER BEDS & LAMP POSTS ----
+      const treeCoords = [
+        [-12, -8], [-8, -11], [8, -10], [13, -6],
+        [14, 3], [12, 11], [-13, 9], [-14, -1]
+      ];
+      treeCoords.forEach(([x, z]) => buildTree(x, z));
+
+      const lampCoords = [[-5.5, -1.5], [5.8, -1.5], [8.5, 7.5], [-8.5, 7.5]];
+      lampCoords.forEach(([x, z]) => buildLampPost(x, z));
+    }
+
+    function createStylizedNPC(shirtColor, hatColor = null, isCast = false) {
+      const g = new THREE.Group();
+      // Body
+      const body = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.28, 0.34, 0.95, 14),
+        new THREE.MeshLambertMaterial({ color: shirtColor })
+      );
+      body.position.y = 0.85;
+      body.castShadow = true;
+      g.add(body);
+      // Head
+      const head = new THREE.Mesh(
+        new THREE.SphereGeometry(0.27, 16, 16),
+        new THREE.MeshLambertMaterial({ color: 0xffdfc4 })
+      );
+      head.position.y = 1.55;
+      head.castShadow = true;
+      g.add(head);
+      // Eyes
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0x1e293b });
+      const lEye = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), eyeMat);
+      lEye.position.set(-0.09, 1.58, 0.24);
+      const rEye = lEye.clone();
+      rEye.position.x = 0.09;
+      g.add(lEye, rEye);
+
+      if (hatColor) {
+        const hat = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.24, 0.28, 0.16, 14),
+          new THREE.MeshLambertMaterial({ color: hatColor })
+        );
+        hat.position.y = 1.78;
+        g.add(hat);
+      }
+      if (isCast) {
+        const visor = new THREE.Mesh(
+          new THREE.BoxGeometry(0.32, 0.04, 0.22),
+          new THREE.MeshLambertMaterial({ color: 0x059669 })
+        );
+        visor.position.set(0, 1.72, 0.22);
+        g.add(visor);
+      }
+      return g;
+    }
+
+    function buildBenchArea(x, z, rotY) {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+      g.rotation.y = rotY;
+
+      const woodMat = new THREE.MeshLambertMaterial({ color: 0xb07d4f });
+      const metalMat = new THREE.MeshLambertMaterial({ color: 0x334155 });
+
+      // Bench Seat
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.12, 0.65), woodMat);
+      seat.position.set(0, 0.48, 0);
+      seat.castShadow = true;
+      g.add(seat);
+
+      // Backrest
+      const back = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.55, 0.1), woodMat);
+      back.position.set(0, 0.85, -0.32);
+      back.rotation.x = -0.15;
+      back.castShadow = true;
+      g.add(back);
+
+      // Legs
+      [-1.0, 1.0].forEach(lx => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.48, 0.55), metalMat);
+        leg.position.set(lx, 0.24, 0);
+        g.add(leg);
+      });
+
+      // Small snack table right in front of bench
+      const tableTop = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.08, 0.72), woodMat);
+      tableTop.position.set(0, 0.72, 0.92);
+      tableTop.castShadow = true;
+      tableTop.receiveShadow = true;
+      g.add(tableTop);
+
+      const tableLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 0.72, 10), metalMat);
+      tableLeg.position.set(0, 0.36, 0.92);
+      g.add(tableLeg);
+
+      scene.add(g);
+    }
+
+    function buildRecyclingStation(x, z) {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+      g.rotation.y = Math.PI / 2.6;
+
+      const bins = [
+        { label: '플라스틱·컵', color: 0x0ea5e9, offset: -0.95 },
+        { label: '종이·포장지', color: 0xf59e0b, offset: 0 },
+        { label: '나무꼬치·일반', color: 0x475569, offset: 0.95 }
+      ];
+
+      bins.forEach(b => {
+        const box = new THREE.Mesh(
+          new THREE.BoxGeometry(0.75, 1.05, 0.65),
+          new THREE.MeshLambertMaterial({ color: b.color })
+        );
+        box.position.set(b.offset, 0.52, 0);
+        box.castShadow = true;
+        g.add(box);
+
+        const tex = createSignTexture(b.label, '분리수거', '#ffffff', '#1e293b', '#10b981');
+        const sign = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.72, 0.42),
+          new THREE.MeshBasicMaterial({ map: tex })
+        );
+        sign.position.set(b.offset, 1.32, 0.02);
+        g.add(sign);
+      });
+
+      scene.add(g);
+    }
+
+    function buildTree(x, z) {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+      const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.25, 0.38, 2.2, 8),
+        new THREE.MeshLambertMaterial({ color: 0x7c4a2d })
+      );
+      trunk.position.y = 1.1;
+      trunk.castShadow = true;
+      g.add(trunk);
+
+      const foliage1 = new THREE.Mesh(
+        new THREE.SphereGeometry(1.45, 12, 12),
+        new THREE.MeshLambertMaterial({ color: 0x2d6a4f })
+      );
+      foliage1.position.y = 2.9;
+      foliage1.castShadow = true;
+      g.add(foliage1);
+
+      const foliage2 = new THREE.Mesh(
+        new THREE.SphereGeometry(1.05, 12, 12),
+        new THREE.MeshLambertMaterial({ color: 0x40916c })
+      );
+      foliage2.position.set(0.6, 3.5, 0.3);
+      g.add(foliage2);
+
+      scene.add(g);
+    }
+
+    function buildLampPost(x, z) {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+      const pole = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.07, 0.1, 3.8, 10),
+        new THREE.MeshLambertMaterial({ color: 0x1e293b })
+      );
+      pole.position.y = 1.9;
+      pole.castShadow = true;
+      g.add(pole);
+
+      const globeMat = new THREE.MeshStandardMaterial({
+        color: 0xfff8dc, emissive: 0xffc300, emissiveIntensity: 0.2
+      });
+      glowMaterials.push(globeMat);
+      const globe = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 12), globeMat);
+      globe.position.y = 3.9;
+      g.add(globe);
+
+      const ptLight = new THREE.PointLight(0xffd166, 0.0, 12);
+      ptLight.position.y = 3.8;
+      g.add(ptLight);
+      nightLights.push(ptLight);
+
+      scene.add(g);
+    }
+
+    // ---- QUEUE NPCs ----
+    const queueNpcs = [];
+    function setupQueueNpcs() {
+      queueNpcs.forEach(n => scene.remove(n.mesh));
+      queueNpcs.length = 0;
+      const colors = [0xef4444, 0x3b82f6, 0xa855f7];
+      const hats = [0xfef08a, 0xffffff, 0xfbcfe8];
+      for (let i = 0; i < 3; i++) {
+        const mesh = createStylizedNPC(colors[i], hats[i]);
+        mesh.position.set(-2.1, 0, -0.5 + i * 1.45);
+        mesh.rotation.y = Math.PI; // facing booth
+        scene.add(mesh);
+        queueNpcs.push({ mesh, targetZ: -0.5 + i * 1.45, leaving: false });
+      }
+      state.queueNpcsRemaining = 3;
+      state.queueTimer = 0;
+    }
+
+    // ---- GLOWING WAYPOINT RING ----
+    const waypointGroup = new THREE.Group();
+    const wpRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.65, 0.92, 32),
+      new THREE.MeshBasicMaterial({ color: 0x10b981, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+    );
+    wpRing.rotation.x = -Math.PI / 2;
+    wpRing.position.y = 0.09;
+    waypointGroup.add(wpRing);
+    scene.add(waypointGroup);
+
+    function setWaypoint(x, z, visible = true) {
+      waypointGroup.position.set(x, 0, z);
+      waypointGroup.visible = visible;
+    }
+
+    // =========================================================================
+    // 5. PROCEDURAL 3D SNACK MODELS
+    // =========================================================================
+    function createPandaIceCreamMesh() {
+      const g = new THREE.Group();
+      // Plastic Cup
+      const cup = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.11, 0.075, 0.16, 16),
+        new THREE.MeshLambertMaterial({ color: 0xbae6fd })
+      );
+      cup.position.y = 0.08;
+      g.add(cup);
+
+      // Edible Scoop Group (scales down as eaten)
+      const edible = new THREE.Group();
+      edible.position.y = 0.2;
+      const head = new THREE.Mesh(
+        new THREE.SphereGeometry(0.115, 18, 18),
+        new THREE.MeshLambertMaterial({ color: 0xffffff })
+      );
+      edible.add(head);
+
+      const blackMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+      // Ears
+      [-0.085, 0.085].forEach(ex => {
+        const ear = new THREE.Mesh(new THREE.SphereGeometry(0.042, 12, 12), blackMat);
+        ear.position.set(ex, 0.09, 0);
+        edible.add(ear);
+      });
+      // Eyes
+      [-0.042, 0.042].forEach(ex => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 10), blackMat);
+        eye.position.set(ex, 0.02, 0.1);
+        edible.add(eye);
+      });
+      // Nose
+      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.016, 10, 10), blackMat);
+      nose.position.set(0, -0.015, 0.112);
+      edible.add(nose);
+
+      // Drip droplets (visible when melting > 35%)
+      const drips = new THREE.Group();
+      for (let i = 0; i < 4; i++) {
+        const drop = new THREE.Mesh(
+          new THREE.SphereGeometry(0.016, 8, 8),
+          new THREE.MeshLambertMaterial({ color: 0xf8fafc })
+        );
+        const angle = (i / 4) * Math.PI * 2;
+        drop.position.set(Math.cos(angle) * 0.1, -0.05, Math.sin(angle) * 0.1);
+        drips.add(drop);
+      }
+      drips.visible = false;
+      edible.add(drips);
+
+      g.add(edible);
+      g.userData = { edible, drips };
+      return g;
+    }
+
+    function createIllustratedSausageMesh() {
+      const g = new THREE.Group();
+      // Wooden Skewer
+      const stick = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.01, 0.01, 0.38, 8),
+        new THREE.MeshLambertMaterial({ color: 0xdeb887 })
+      );
+      stick.position.y = 0.19;
+      g.add(stick);
+
+      // Cute drawn face texture on sausage
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#c85a32';
+      ctx.fillRect(0, 0, 256, 256);
+      // Mustard zig-zag & cute face
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      for (let x = 0; x <= 256; x += 32) {
+        ctx.lineTo(x, (x / 32) % 2 === 0 ? 185 : 210);
+      }
+      ctx.stroke();
+      // Face
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath(); ctx.arc(105, 110, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(151, 110, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.arc(128, 128, 16, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+      const tex = new THREE.CanvasTexture(c);
+
+      const edible = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.052, 0.052, 0.24, 16),
+        new THREE.MeshLambertMaterial({ map: tex })
+      );
+      edible.position.y = 0.24;
+      g.add(edible);
+
+      // Rising Steam Particles
+      const steamGroup = new THREE.Group();
+      for (let i = 0; i < 4; i++) {
+        const puff = new THREE.Mesh(
+          new THREE.SphereGeometry(0.025, 8, 8),
+          new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 })
+        );
+        puff.position.set((i - 1.5) * 0.03, 0.38 + i * 0.05, 0);
+        steamGroup.add(puff);
+      }
+      g.add(steamGroup);
+
+      g.userData = { edible, steamGroup };
+      return g;
+    }
+
+    function createPopcornBucketMesh(animalKey, seasoningKey) {
+      const g = new THREE.Group();
+      const palette = {
+        panda: { body: 0xffffff, accent: 0x1e293b },
+        tiger: { body: 0xf97316, accent: 0x1e293b },
+        redpanda: { body: 0xb45309, accent: 0xfef3c7 }
+      }[animalKey] || { body: 0xffffff, accent: 0x1e293b };
+
+      // Bucket body
+      const bucket = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.14, 0.12, 0.24, 18),
+        new THREE.MeshLambertMaterial({ color: palette.body })
+      );
+      bucket.position.y = 0.12;
+      g.add(bucket);
+
+      // Animal Face on front
+      const eyeMat = new THREE.MeshBasicMaterial({ color: palette.accent });
+      [-0.045, 0.045].forEach(ex => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 8), eyeMat);
+        eye.position.set(ex, 0.15, 0.132);
+        g.add(eye);
+      });
+
+      // Hinged Lid Group
+      const lidPivot = new THREE.Group();
+      lidPivot.position.set(0, 0.24, -0.13);
+      const lid = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.145, 0.145, 0.03, 18),
+        new THREE.MeshLambertMaterial({ color: palette.body })
+      );
+      lid.position.set(0, 0.015, 0.13);
+      lidPivot.add(lid);
+
+      // Cute Ears on Lid
+      [-0.09, 0.09].forEach(ex => {
+        const ear = new THREE.Mesh(
+          new THREE.SphereGeometry(0.04, 10, 10),
+          new THREE.MeshLambertMaterial({ color: palette.accent })
+        );
+        ear.position.set(ex, 0.045, 0.13);
+        lidPivot.add(ear);
+      });
+      g.add(lidPivot);
+
+      // Popcorn Kernels inside
+      const kernels = new THREE.Group();
+      const kColor = SEASONING_MAP[seasoningKey]?.color || 0xfff3c4;
+      const kMat = new THREE.MeshLambertMaterial({ color: kColor });
+      for (let i = 0; i < 14; i++) {
+        const k = new THREE.Mesh(new THREE.DodecahedronGeometry(0.028, 0), kMat);
+        const a = Math.random() * Math.PI * 2;
+        const r = Math.random() * 0.085;
+        k.position.set(Math.cos(a) * r, 0.21 + Math.random() * 0.04, Math.sin(a) * r);
+        kernels.add(k);
+      }
+      g.add(kernels);
+
+      g.userData = { lidPivot, kernels, lidOpen: false };
+      return g;
+    }
+
+    // First-person held tray & bench display groups
+    const heldTrayGroup = new THREE.Group();
+    const trayPlate = new THREE.Mesh(
+      new THREE.BoxGeometry(0.75, 0.025, 0.42),
+      new THREE.MeshLambertMaterial({ color: 0x10b981 })
+    );
+    heldTrayGroup.add(trayPlate);
+    heldTrayGroup.visible = false;
+    camera.add(heldTrayGroup);
+    heldTrayGroup.position.set(0, -0.42, -0.78);
+    scene.add(camera);
+
+    const benchSnackGroup = new THREE.Group();
+    benchSnackGroup.position.set(5.88, 0.76, 4.2); // Exact top of bench table
+    benchSnackGroup.rotation.y = -Math.PI / 2;
+    scene.add(benchSnackGroup);
+
+    // =========================================================================
+    // 6. UI HELPERS & STAGE TRANSITIONS
+    // =========================================================================
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      const el = document.createElement('div');
+      el.className = 'toast-item';
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.3s';
+        setTimeout(() => el.remove(), 300);
+      }, 2400);
+    }
+
+    function setHUD(stepBadge, stageName, objectiveText) {
+      document.getElementById('hud-stage-badge').textContent = stepBadge;
+      document.getElementById('hud-stage-name').textContent = stageName;
+      document.getElementById('hud-objective').textContent = objectiveText;
+    }
+
+    function setInteractPrompt(visible, text = '', icon = '✨', onClick = null) {
+      const wrap = document.getElementById('interact-prompt');
+      const btn = document.getElementById('btn-interact');
+      if (!visible) {
+        wrap.classList.add('hidden');
+        btn.onclick = null;
+        return;
+      }
+      document.getElementById('interact-text').textContent = text;
+      document.getElementById('interact-icon').textContent = icon;
+      wrap.classList.remove('hidden');
+      btn.onclick = onClick;
+    }
+
+    function openModal(id) {
+      document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.remove('active'));
+      if (id) document.getElementById(id).classList.add('active');
+    }
+
+    function setTimeOfDay(mode) {
+      state.timeOfDay = mode;
+      document.querySelectorAll('.time-btn').forEach(btn => {
+        const active = btn.dataset.time === mode;
+        btn.className = active
+          ? 'time-btn px-2.5 py-1.5 rounded-xl text-xs font-bold bg-amber-400 text-slate-900 cursor-pointer'
+          : 'time-btn px-2.5 py-1.5 rounded-xl text-xs font-bold text-slate-200 hover:bg-white/10 cursor-pointer';
+      });
+
+      if (mode === 'day') {
+        scene.background.setHex(0x87ceeb);
+        scene.fog.color.setHex(0x87ceeb);
+        hemiLight.intensity = 0.78;
+        dirLight.intensity = 0.95;
+        dirLight.color.setHex(0xfff6e5);
+        nightLights.forEach(l => l.intensity = 0.0);
+        glowMaterials.forEach(m => m.emissiveIntensity = 0.15);
+      } else if (mode === 'sunset') {
+        scene.background.setHex(0xf97316);
+        scene.fog.color.setHex(0xfb923c);
+        hemiLight.intensity = 0.55;
+        dirLight.intensity = 0.8;
+        dirLight.color.setHex(0xff9e64);
+        nightLights.forEach(l => l.intensity = 0.85);
+        glowMaterials.forEach(m => m.emissiveIntensity = 0.85);
+      } else {
+        scene.background.setHex(0x0f172a);
+        scene.fog.color.setHex(0x0f172a);
+        hemiLight.intensity = 0.25;
+        dirLight.intensity = 0.22;
+        dirLight.color.setHex(0x93c5fd);
+        nightLights.forEach(l => l.intensity = 1.85);
+        glowMaterials.forEach(m => m.emissiveIntensity = 1.6);
+      }
+    }
+
+    // =========================================================================
+    // 7. GAMEPLAY FLOW FUNCTIONS
+    // =========================================================================
+    function startGame() {
+      SoundFX.init();
+      SoundFX.chime();
+      document.getElementById('title-screen').style.display = 'none';
+      document.getElementById('hud-layer').classList.remove('hidden');
+      if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
+        document.getElementById('joystick-zone').style.display = 'block';
+      }
+
+      // Reset state
+      state.cart = [];
+      state.orderedSnacks = [];
+      state.photos = [];
+      state.trashQueue = [];
+      state.souvenirs = [];
+      state.recycleCorrect = 0;
+      state.recycleTotal = 0;
+      state.buzzerReady = false;
+      player.seated = false;
+      player.pos.set(-2.1, 1.65, 8.8);
+      player.yaw = 0;
+      player.pitch = -0.02;
+      heldTrayGroup.visible = false;
+      benchSnackGroup.clear();
+      document.getElementById('eat-hud').classList.add('hidden');
+      document.getElementById('buzzer-hud').classList.add('hidden');
+      document.getElementById('freeroam-bar').classList.add('hidden');
+
+      setupQueueNpcs();
+      enterStage('QUEUE');
+    }
+
+    function enterStage(newStage) {
+      state.stage = newStage;
+      setInteractPrompt(false);
+      document.getElementById('queue-helper').classList.add('hidden');
+
+      if (newStage === 'QUEUE') {
+        setHUD('STEP 1/6', '대기줄 서기', '판다 스낵바 앞 대기줄(초록 원)로 이동해 줄을 서세요.');
+        setWaypoint(-2.1, 3.8, true);
+        document.getElementById('queue-helper').classList.remove('hidden');
+      } else if (newStage === 'ORDER') {
+        setHUD('STEP 2/6', '카운터 주문·결제', '카운터 앞에서 원하는 간식을 주문하고 결제하세요.');
+        setWaypoint(-2.1, -0.5, true);
+        openOrderModal();
+      } else if (newStage === 'BUZZER') {
+        setHUD('STEP 3/6', '진동벨 대기', '진동벨이 울릴 때까지 잠시 주변을 구경하며 기다려 주세요.');
+        setWaypoint(2.2, -0.5, false);
+        const bh = document.getElementById('buzzer-hud');
+        bh.classList.remove('hidden', 'buzzer-ringing');
+        document.getElementById('buzzer-status-icon').textContent = '📟';
+        document.getElementById('buzzer-status-text').textContent = '간식을 준비 중이에요...';
+        state.buzzerReady = false;
+
+        setTimeout(() => {
+          if (state.stage !== 'BUZZER') return;
+          state.buzzerReady = true;
+          bh.classList.add('buzzer-ringing');
+          document.getElementById('buzzer-status-icon').textContent = '🔔';
+          document.getElementById('buzzer-status-text').textContent = '진동벨이 울렸어요! 픽업대로 가세요';
+          SoundFX.buzzer();
+          showToast('🔔 진동벨이 울렸어요! 오른쪽 픽업대로 가세요!');
+          setHUD('STEP 3/6', '픽업대 수령', '오른쪽 픽업대(초록 원)로 이동해 간식을 수령하세요.');
+          setWaypoint(2.2, -0.5, true);
+        }, 4200);
+      } else if (newStage === 'BENCH') {
+        document.getElementById('buzzer-hud').classList.add('hidden');
+        setHUD('STEP 4/6', '벤치 이동', '간식 쟁반을 들고 야외 벤치(초록 원)로 이동해 앉으세요.');
+        setWaypoint(6.8, 4.2, true);
+        populateHeldTray();
+      } else if (newStage === 'EAT') {
+        setWaypoint(0, 0, false);
+        heldTrayGroup.visible = false;
+        player.seated = true;
+        // Position camera seated on bench looking at table
+        player.pos.set(6.75, 1.38, 4.2);
+        player.yaw = Math.PI / 2;
+        player.pitch = -0.36;
+        setHUD('STEP 5/6', '인증샷 & 리얼 먹방', '인증샷을 찍고 주문한 간식을 맛있게 먹어보세요!');
+        populateBenchSnacks();
+        document.getElementById('eat-hud').classList.remove('hidden');
+        state.activeSnackIdx = 0;
+        renderEatHUD();
+      } else if (newStage === 'RECYCLE') {
+        document.getElementById('eat-hud').classList.add('hidden');
+        player.seated = false;
+        player.pos.set(4.5, 1.65, 4.2);
+        player.yaw = Math.PI / 2;
+        player.pitch = 0;
+        benchSnackGroup.clear();
+        if (state.trashQueue.length === 0) {
+          // Only popcorn bucket was ordered (kept as souvenir!)
+          showToast('🎁 팝콘통은 기념품으로 보관해 버릴 쓰레기가 없어요!');
+          enterStage('SUMMARY');
+          return;
+        }
+        setHUD('STEP 6/6', '쓰레기 분리수거', '분리수거함(초록 원)으로 이동해 남은 쓰레기를 정리하세요.');
+        setWaypoint(-6.0, 1.8, true);
+      } else if (newStage === 'SUMMARY') {
+        setWaypoint(0, 0, false);
+        SoundFX.fanfare();
+        renderSummaryModal();
+        openModal('modal-summary');
+      } else if (newStage === 'FREEROAM') {
+        openModal(null);
+        setWaypoint(0, 0, false);
+        setHUD('자유 산책', '에버랜드 스낵 광장', '낮·노을·야경을 전환하며 광장을 자유롭게 산책해 보세요!');
+        document.getElementById('freeroam-bar').classList.remove('hidden');
+      }
+    }
+
+    // ---- STAGE 1: QUEUE ADVANCE ----
+    function advanceQueueOne() {
+      const frontNpc = queueNpcs.find(n => !n.leaving);
+      if (!frontNpc) {
+        enterStage('ORDER');
+        return;
+      }
+      frontNpc.leaving = true;
+      state.queueNpcsRemaining--;
+      SoundFX.chime();
+      // Shift remaining NPCs forward
+      let idx = 0;
+      queueNpcs.forEach(n => {
+        if (!n.leaving) {
+          n.targetZ = -0.5 + idx * 1.45;
+          idx++;
+        }
+      });
+      if (state.queueNpcsRemaining <= 0) {
+        showToast('🙋‍♂️ 내 차례예요! 카운터에서 주문해 보세요.');
+        setTimeout(() => {
+          if (state.stage === 'QUEUE') enterStage('ORDER');
+        }, 700);
+      }
+    }
+
+    // ---- STAGE 2: ORDER & PAYMENT ----
+    function openOrderModal() {
+      renderCart();
+      openModal('modal-order');
+    }
+
+    window.addToCart = function(type) {
+      SoundFX.chime();
+      if (type === 'icecream') {
+        state.cart.push({ type: 'icecream', name: '판다 아이스크림', emoji: '🐼🍦' });
+      } else if (type === 'sausage') {
+        state.cart.push({ type: 'sausage', name: '그림이 그려진 소세지', emoji: '🌭🎨' });
+      } else if (type === 'popcorn') {
+        const animal = state.selectedPopcornAnimal;
+        const seasoning = document.getElementById('popcorn-seasoning').value;
+        state.cart.push({
+          type: 'popcorn',
+          animal,
+          seasoning,
+          name: `${ANIMAL_MAP[animal].name} (${SEASONING_MAP[seasoning].name})`,
+          emoji: `${ANIMAL_MAP[animal].emoji}🍿`
+        });
+      }
+      renderCart();
+    };
+
+    window.removeFromCart = function(idx) {
+      state.cart.splice(idx, 1);
+      renderCart();
+    };
+
+    function renderCart() {
+      document.getElementById('cart-count').textContent = state.cart.length;
+      const list = document.getElementById('cart-list');
+      const btn = document.getElementById('btn-proceed-pay');
+      if (state.cart.length === 0) {
+        list.innerHTML = '아직 담은 간식이 없어요. 위에서 간식을 선택해 주세요!';
+        btn.disabled = true;
+        btn.className = 'btn-game px-6 py-3 rounded-2xl bg-slate-300 text-slate-500 font-title text-xl cursor-not-allowed';
+        return;
+      }
+      list.innerHTML = state.cart.map((item, i) => `
+        <span class="inline-flex items-center gap-1.5 bg-white border border-slate-200 px-3 py-1.5 rounded-full font-bold text-slate-700 shadow-sm">
+          <span>${item.emoji} ${item.name}</span>
+          <button onclick="removeFromCart(${i})" class="text-rose-500 hover:text-rose-700 ml-1 cursor-pointer">✕</button>
+        </span>
+      `).join('');
+      btn.disabled = false;
+      btn.className = 'btn-game px-6 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-title text-xl cursor-pointer';
+    }
+
+    function completePayment() {
+      if (state.stage !== 'ORDER' || !state.cart.length || state.orderedSnacks.length) return;
+      SoundFX.beep();
+      const pad = document.getElementById('nfc-pad');
+      pad.classList.add('border-emerald-400', 'bg-emerald-900');
+      document.getElementById('nfc-status-icon').textContent = '✅';
+      document.getElementById('nfc-status-text').textContent = '결제가 완료되었습니다!';
+
+      // Build orderedSnacks objects
+      state.orderedSnacks = state.cart.map((item, idx) => ({
+        id: idx,
+        ...item,
+        bitesLeft: 4,
+        maxBites: 4,
+        finished: false,
+        melting: 0,      // Ice cream (0-100)
+        heat: 90,        // Sausage (0-100)
+        lidOpen: false,  // Popcorn
+        mesh: null
+      }));
+
+      if (parent !== window) parent.postMessage({type:'EVERLAND_RIDE', round:++parkRound}, location.origin === 'null' ? '*' : location.origin);
+      setTimeout(() => {
+        pad.classList.remove('border-emerald-400', 'bg-emerald-900');
+        document.getElementById('nfc-status-icon').textContent = '📡';
+        document.getElementById('nfc-status-text').textContent = '여기를 클릭하거나 카드를 올려주세요';
+        openModal(null);
+        showToast('💳 결제 완료! 진동벨 #24를 받았습니다.');
+        enterStage('BUZZER');
+      }, 900);
+    }
+
+    // ---- STAGE 4 & 5: TRAY & BENCH SNACKS ----
+    function createSnackMesh(snack) {
+      if (snack.type === 'icecream') return createPandaIceCreamMesh();
+      if (snack.type === 'sausage') return createIllustratedSausageMesh();
+      return createPopcornBucketMesh(snack.animal, snack.seasoning);
+    }
+
+    function populateHeldTray() {
+      // Clear old items except trayPlate
+      while (heldTrayGroup.children.length > 1) heldTrayGroup.remove(heldTrayGroup.children[1]);
+      const count = state.orderedSnacks.length;
+      state.orderedSnacks.forEach((s, i) => {
+        const m = createSnackMesh(s);
+        const offset = (i - (count - 1) / 2) * 0.24;
+        m.position.set(offset, 0.02, 0);
+        m.scale.setScalar(0.85);
+        heldTrayGroup.add(m);
+      });
+      heldTrayGroup.visible = true;
+    }
+
+    function populateBenchSnacks() {
+      benchSnackGroup.clear();
+      const count = state.orderedSnacks.length;
+      state.orderedSnacks.forEach((s, i) => {
+        const m = createSnackMesh(s);
+        const offset = (i - (count - 1) / 2) * 0.34;
+        m.position.set(offset, 0, 0);
+        m.scale.setScalar(1.25);
+        benchSnackGroup.add(m);
+        s.mesh = m;
+      });
+    }
+
+    // ---- STAGE 5: EATING INTERACTIONS ----
+    function renderEatHUD() {
+      const tabs = document.getElementById('eat-snack-tabs');
+      tabs.innerHTML = state.orderedSnacks.map((s, i) => {
+        const active = i === state.activeSnackIdx;
+        const doneMark = s.finished ? ' ✅' : '';
+        return `<button onclick="selectSnack(${i})" class="px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition ${
+          active ? 'bg-emerald-500 text-white shadow' : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
+        }">${s.emoji} ${s.name}${doneMark}</button>`;
+      }).join('');
+
+      document.getElementById('photo-count-badge').textContent = state.photos.length;
+
+      const s = state.orderedSnacks[state.activeSnackIdx];
+      if (!s) return;
+
+      document.getElementById('eat-snack-title').textContent = `${s.emoji} ${s.name}`;
+      const pct = Math.round((s.bitesLeft / s.maxBites) * 100);
+      document.getElementById('eat-snack-progress').textContent = s.finished ? '다 먹었어요!' : `남은 양: ${pct}%`;
+
+      const gaugeWrap = document.getElementById('eat-special-gauge-wrap');
+      const gaugeLabel = document.getElementById('eat-gauge-label');
+      const gaugeVal = document.getElementById('eat-gauge-val');
+      const gaugeBar = document.getElementById('eat-gauge-bar');
+      const hint = document.getElementById('eat-snack-hint');
+      const actions = document.getElementById('eat-actions');
+
+      if (s.finished) {
+        gaugeWrap.classList.add('hidden');
+        hint.textContent = s.type === 'popcorn'
+          ? '🎁 동물 팝콘통은 기념품으로 소중히 보관했어요!'
+          : '맛있게 다 먹었어요! 다른 간식을 선택하거나 정리하러 가요.';
+        const allDone = state.orderedSnacks.every(x => x.finished);
+        actions.innerHTML = allDone
+          ? `<button onclick="enterStage('RECYCLE')" class="btn-game px-6 py-2.5 rounded-xl bg-emerald-500 text-white font-bold text-sm cursor-pointer">♻️ 자리 일어나서 분리수거하기 →</button>`
+          : `<div class="text-xs font-bold text-emerald-600 py-2">다른 간식을 선택해 계속 드세요!</div>`;
+        return;
+      }
+
+      if (s.type === 'icecream') {
+        gaugeWrap.classList.remove('hidden');
+        gaugeLabel.textContent = '💧 녹는 정도';
+        gaugeVal.textContent = `${Math.round(s.melting)}%`;
+        gaugeBar.style.width = `${s.melting}%`;
+        gaugeBar.className = `h-full rounded-full transition-all duration-150 ${s.melting > 70 ? 'bg-rose-500' : 'bg-sky-500'}`;
+        hint.textContent = s.melting > 70 ? '서둘러요! 아이스크림이 녹고 있어요!' : '시원하고 달콤한 판다 아이스크림을 한 입씩 먹어보세요.';
+        actions.innerHTML = `
+          <button onclick="eatCurrentSnack()" class="btn-game px-6 py-2.5 rounded-xl bg-sky-500 text-white font-bold text-sm cursor-pointer">🍦 한 입 먹기</button>
+        `;
+      } else if (s.type === 'sausage') {
+        gaugeWrap.classList.remove('hidden');
+        gaugeLabel.textContent = '🔥 뜨거움';
+        gaugeVal.textContent = `${Math.round(s.heat)}%`;
+        gaugeBar.style.width = `${s.heat}%`;
+        gaugeBar.className = `h-full rounded-full transition-all duration-150 ${s.heat > 55 ? 'bg-rose-500' : 'bg-emerald-500'}`;
+        hint.textContent = s.heat > 55 ? '김이 모락모락! 후~ 불어서 식힌 뒤 드세요.' : '먹기 딱 좋은 온도예요! 맛있게 한 입 드세요.';
+        actions.innerHTML = `
+          <button onclick="blowSausage()" class="btn-game px-5 py-2.5 rounded-xl bg-sky-500 text-white font-bold text-sm cursor-pointer">💨 후~ 불어 식히기</button>
+          <button onclick="eatCurrentSnack()" class="btn-game px-5 py-2.5 rounded-xl bg-rose-500 text-white font-bold text-sm cursor-pointer">🌭 한 입 먹기</button>
+        `;
+      } else if (s.type === 'popcorn') {
+        gaugeWrap.classList.add('hidden');
+        if (!s.lidOpen) {
+          hint.textContent = '먼저 귀여운 동물 팝콘통의 뚜껑을 열어주세요!';
+          actions.innerHTML = `
+            <button onclick="openPopcornLid()" class="btn-game px-6 py-2.5 rounded-xl bg-amber-500 text-white font-bold text-sm cursor-pointer">🔓 뚜껑 열기</button>
+          `;
+        } else {
+          hint.textContent = `${SEASONING_MAP[s.seasoning].name} 향이 가득! 한 줌씩 맛있게 드세요.`;
+          actions.innerHTML = `
+            <button onclick="eatCurrentSnack()" class="btn-game px-6 py-2.5 rounded-xl bg-amber-500 text-white font-bold text-sm cursor-pointer">🍿 한 줌 먹기</button>
+          `;
+        }
+      }
+    }
+
+    window.selectSnack = function(idx) {
+      state.activeSnackIdx = idx;
+      renderEatHUD();
+    };
+
+    window.blowSausage = function() {
+      const s = state.orderedSnacks[state.activeSnackIdx];
+      if (!s || s.type !== 'sausage') return;
+      SoundFX.blow();
+      s.heat = Math.max(15, s.heat - 26);
+      if (s.mesh && s.mesh.userData.steamGroup) {
+        s.mesh.userData.steamGroup.visible = s.heat > 45;
+      }
+      renderEatHUD();
+    };
+
+    window.openPopcornLid = function() {
+      const s = state.orderedSnacks[state.activeSnackIdx];
+      if (!s || s.type !== 'popcorn') return;
+      SoundFX.chime();
+      s.lidOpen = true;
+      if (s.mesh && s.mesh.userData.lidPivot) {
+        s.mesh.userData.lidOpen = true;
+      }
+      renderEatHUD();
+    };
+
+    window.eatCurrentSnack = function() {
+      const s = state.orderedSnacks[state.activeSnackIdx];
+      if (!s || s.finished) return;
+
+      if (s.type === 'sausage' && s.heat > 55) {
+        SoundFX.hot();
+        showToast('🔥 앗 뜨거워! 조금 식혀서 먹어요!');
+        return;
+      }
+
+      s.bitesLeft--;
+      const ratio = Math.max(0.01, s.bitesLeft / s.maxBites);
+
+      if (s.type === 'icecream') {
+        SoundFX.lick();
+        s.melting = Math.max(0, s.melting - 15);
+        if (s.mesh && s.mesh.userData.edible) {
+          s.mesh.userData.edible.scale.setScalar(ratio);
+          if (s.bitesLeft === 0) s.mesh.userData.edible.visible = false;
+        }
+      } else if (s.type === 'sausage') {
+        SoundFX.crunch();
+        if (s.mesh && s.mesh.userData.edible) {
+          s.mesh.userData.edible.scale.y = ratio;
+          if (s.bitesLeft === 0) {
+            s.mesh.userData.edible.visible = false;
+            s.mesh.userData.steamGroup.visible = false;
+          }
+        }
+      } else if (s.type === 'popcorn') {
+        SoundFX.crunch();
+        if (s.mesh && s.mesh.userData.kernels) {
+          s.mesh.userData.kernels.scale.setScalar(ratio);
+          if (s.bitesLeft === 0) s.mesh.userData.kernels.visible = false;
+        }
+      }
+
+      if (s.bitesLeft <= 0) {
+        s.finished = true;
+        if (s.type === 'icecream') {
+          state.trashQueue.push({ name: '플라스틱 아이스크림 컵', icon: '🥤', correctBin: 'plastic' });
+          showToast('🐼 판다 아이스크림을 다 먹었어요!');
+        } else if (s.type === 'sausage') {
+          state.trashQueue.push({ name: '나무 꼬치', icon: '🍢', correctBin: 'general' });
+          state.trashQueue.push({ name: '소세지 종이 포장지', icon: '📄', correctBin: 'paper' });
+          showToast('🌭 그림 소세지를 다 먹었어요!');
+        } else if (s.type === 'popcorn') {
+          state.souvenirs.push(ANIMAL_MAP[s.animal].name);
+          showToast(`🎁 ${ANIMAL_MAP[s.animal].name}은 기념품으로 보관했어요!`);
+        }
+        // Auto-select next unfinished snack if any
+        const nextIdx = state.orderedSnacks.findIndex(x => !x.finished);
+        if (nextIdx !== -1) state.activeSnackIdx = nextIdx;
+      }
+      renderEatHUD();
+    };
+
+    function takePhoto() {
+      SoundFX.shutter();
+      const flash = document.getElementById('camera-flash');
+      flash.style.opacity = '0.9';
+      setTimeout(() => flash.style.opacity = '0', 80);
+
+      renderer.render(scene, camera);
+      const dataUrl = renderer.domElement.toDataURL('image/png');
+      const timeLabel = { day: '낮', sunset: '노을', night: '야경' }[state.timeOfDay];
+      state.photos.push({
+        dataUrl,
+        caption: `에버랜드 판다 스낵바 (${timeLabel}) #${state.photos.length + 1}`
+      });
+      document.getElementById('photo-count-badge').textContent = state.photos.length;
+      showToast('📸 인증샷이 갤러리에 저장되었어요!');
+    }
+
+    // ---- STAGE 6: RECYCLING ----
+    function openRecycleModal() {
+      renderRecycleModal();
+      openModal('modal-recycle');
+    }
+
+    function renderRecycleModal() {
+      if (state.trashQueue.length === 0) {
+        openModal(null);
+        enterStage('SUMMARY');
+        return;
+      }
+      const item = state.trashQueue[0];
+      document.getElementById('recycle-remaining').textContent = state.trashQueue.length;
+      document.getElementById('recycle-item-icon').textContent = item.icon;
+      document.getElementById('recycle-item-name').textContent = item.name;
+    }
+
+    window.sortTrash = function(bin) {
+      const item = state.trashQueue[0];
+      if (!item) return;
+      state.recycleTotal++;
+      if (item.correctBin === bin) {
+        state.recycleCorrect++;
+        SoundFX.chime();
+        showToast(`✅ 정확해요! ${item.name} 분리수거 완료!`);
+        state.trashQueue.shift();
+        renderRecycleModal();
+      } else {
+        SoundFX.wrong();
+        showToast('❌ 다른 분리수거함에 넣어보세요!');
+      }
+    };
+
+    // ---- STAGE 7: SUMMARY ----
+    function renderSummaryModal() {
+      document.getElementById('summary-snacks').innerHTML = state.orderedSnacks
+        .map(s => `<li>• ${s.emoji} ${s.name}</li>`).join('');
+
+      document.getElementById('summary-souvenirs').textContent =
+        state.souvenirs.length > 0 ? state.souvenirs.join(', ') : '없음 (다음엔 동물 팝콘통을 골라보세요!)';
+
+      const acc = state.recycleTotal > 0
+        ? Math.round((state.recycleCorrect / state.recycleTotal) * 100)
+        : 100;
+      document.getElementById('summary-recycle').textContent = `${acc}%`;
+
+      const gallery = document.getElementById('summary-gallery');
+      if (state.photos.length === 0) {
+        gallery.innerHTML = `<div class="col-span-full text-center text-xs text-slate-400 py-6 bg-slate-50 rounded-2xl">찍은 인증샷이 없어요. 자유 산책 모드에서 사진을 찍어보세요!</div>`;
+      } else {
+        gallery.innerHTML = state.photos.map((p, i) => `
+          <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+            <img src="${p.dataUrl}" alt="${p.caption}" class="w-full h-36 object-cover" />
+            <div class="p-2.5 flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-700 truncate">${p.caption}</span>
+              <a href="${p.dataUrl}" download="everland_snack_${i + 1}.png" class="px-2.5 py-1 rounded-lg bg-emerald-500 text-white text-xs font-bold shrink-0">PNG 저장</a>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+
+    // =========================================================================
+    // 8. INPUT & CONTROLS (PC + Mobile Joystick + Gamepad/Joy-Con)
+    // =========================================================================
+    window.addEventListener('keydown', e => {
+      player.keys[e.code] = true;
+      if ((e.code === 'KeyE' || e.code === 'Space') && !document.getElementById('interact-prompt').classList.contains('hidden')) {
+        const btn = document.getElementById('btn-interact');
+        if (btn.onclick) btn.onclick();
+      }
+    });
+    window.addEventListener('keyup', e => { player.keys[e.code] = false; });
+
+    // Camera Drag ONLY on renderer.domElement
+    const canvasEl = renderer.domElement;
+    canvasEl.addEventListener('pointerdown', e => {
+      if (state.stage === 'TITLE') return;
+      player.isDragging = true;
+      player.lastPointer.x = e.clientX;
+      player.lastPointer.y = e.clientY;
+    });
+    canvasEl.addEventListener('pointermove', e => {
+      if (!player.isDragging) return;
+      const dx = e.clientX - player.lastPointer.x;
+      const dy = e.clientY - player.lastPointer.y;
+      player.lastPointer.x = e.clientX;
+      player.lastPointer.y = e.clientY;
+      player.yaw -= dx * 0.0045;
+      player.pitch = Math.max(-0.9, Math.min(0.65, player.pitch - dy * 0.004));
+    });
+    const stopDrag = () => { player.isDragging = false; };
+    canvasEl.addEventListener('pointerup', stopDrag);
+    canvasEl.addEventListener('pointercancel', stopDrag);
+    canvasEl.addEventListener('pointerleave', stopDrag);
+
+    // Virtual Joystick
+    const joyZone = document.getElementById('joystick-zone');
+    const joyKnob = document.getElementById('joystick-knob');
+    let joyTouchId = null;
+
+    joyZone.addEventListener('touchstart', e => {
+      e.preventDefault();
+      const t = e.changedTouches[0];
+      joyTouchId = t.identifier;
+      updateJoystick(t.clientX, t.clientY);
+    }, { passive: false });
+
+    joyZone.addEventListener('touchmove', e => {
+      e.preventDefault();
+      for (const t of e.changedTouches) {
+        if (t.identifier === joyTouchId) updateJoystick(t.clientX, t.clientY);
+      }
+    }, { passive: false });
+
+    const resetJoystick = () => {
+      joyTouchId = null;
+      player.joyVec.x = 0; player.joyVec.y = 0;
+      joyKnob.style.transform = 'translate(-50%, -50%)';
+    };
+    joyZone.addEventListener('touchend', resetJoystick);
+    joyZone.addEventListener('touchcancel', resetJoystick);
+
+    function updateJoystick(cx, cy) {
+      const rect = joyZone.getBoundingClientRect();
+      const maxR = rect.width / 2 - 20;
+      let dx = cx - (rect.left + rect.width / 2);
+      let dy = cy - (rect.top + rect.height / 2);
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+      joyKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+      player.joyVec.x = dx / maxR;
+      player.joyVec.y = dy / maxR;
+    }
+
+    // Gamepad Polling
+    let gpInteractLatch = false;
+    function pollGamepad(dt) {
+      const gps = navigator.getGamepads ? navigator.getGamepads() : [];
+      const gp = gps[0];
+      if (!gp) return;
+      const dead = 0.18;
+      const lx = Math.abs(gp.axes[0]) > dead ? gp.axes[0] : 0;
+      const ly = Math.abs(gp.axes[1]) > dead ? gp.axes[1] : 0;
+      const rx = gp.axes.length > 2 && Math.abs(gp.axes[2]) > dead ? gp.axes[2] : 0;
+      const ry = gp.axes.length > 3 && Math.abs(gp.axes[3]) > dead ? gp.axes[3] : 0;
+
+      player.joyVec.x = lx;
+      player.joyVec.y = ly;
+      player.yaw -= rx * 2.2 * dt;
+      player.pitch = Math.max(-0.9, Math.min(0.65, player.pitch - ry * 1.6 * dt));
+
+      const aPressed = gp.buttons[0]?.pressed || gp.buttons[1]?.pressed;
+      if (aPressed && !gpInteractLatch) {
+        gpInteractLatch = true;
+        const btn = document.getElementById('btn-interact');
+        if (!document.getElementById('interact-prompt').classList.contains('hidden') && btn.onclick) {
+          btn.onclick();
+        }
+      } else if (!aPressed) {
+        gpInteractLatch = false;
+      }
+    }
+
+    // =========================================================================
+    // 9. DOM EVENT BINDINGS
+    // =========================================================================
+    document.getElementById('btn-start-game').onclick = startGame;
+    document.getElementById('btn-queue-fast').onclick = advanceQueueOne;
+    document.getElementById('btn-proceed-pay').onclick = () => openModal('modal-payment');
+    document.getElementById('btn-pay-card').onclick = completePayment;
+    document.getElementById('btn-pay-qr').onclick = completePayment;
+    document.getElementById('nfc-pad').onclick = completePayment;
+    document.getElementById('btn-take-photo').onclick = takePhoto;
+    document.getElementById('btn-freeroam-photo').onclick = takePhoto;
+    document.getElementById('btn-freeroam-summary').onclick = () => {
+      renderSummaryModal();
+      openModal('modal-summary');
+    };
+    document.getElementById('btn-free-roam').onclick = () => enterStage('FREEROAM');
+    document.getElementById('btn-replay').onclick = () => {
+      openModal(null);
+      startGame();
+    };
+
+    document.querySelectorAll('.time-btn').forEach(btn => {
+      btn.onclick = () => setTimeOfDay(btn.dataset.time);
+    });
+
+    document.getElementById('btn-mute').onclick = (e) => {
+      SoundFX.muted = !SoundFX.muted;
+      e.target.textContent = SoundFX.muted ? '🔇' : '🔊';
+    };
+
+    document.querySelectorAll('.pop-animal-btn').forEach(btn => {
+      btn.onclick = () => {
+        state.selectedPopcornAnimal = btn.dataset.animal;
+        document.querySelectorAll('.pop-animal-btn').forEach(b => {
+          const active = b.dataset.animal === state.selectedPopcornAnimal;
+          b.className = active
+            ? 'pop-animal-btn flex-1 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-white cursor-pointer'
+            : 'pop-animal-btn flex-1 py-1.5 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700 cursor-pointer';
+        });
+      };
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // =========================================================================
+    // 10. MAIN ANIMATION LOOP
+    // =========================================================================
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.getElapsedTime();
+
+      // Waypoint pulse animation
+      if (waypointGroup.visible) {
+        const s = 1 + Math.sin(elapsed * 4) * 0.1;
+        wpRing.scale.set(s, s, 1);
+      }
+
+      if (state.stage === 'TITLE') {
+        // Gentle orbit around Everland Snack Plaza
+        camera.position.set(Math.sin(elapsed * 0.22) * 12, 4.8, 3 + Math.cos(elapsed * 0.22) * 11);
+        camera.lookAt(0, 1.8, -2.5);
+        renderer.render(scene, camera);
+        return;
+      }
+
+      pollGamepad(dt);
+
+      // Movement when not seated and no modal open
+      const modalOpen = document.querySelector('.modal-backdrop.active') !== null;
+      if (!player.seated && !modalOpen) {
+        let moveF = 0, moveR = 0;
+        if (player.keys['KeyW'] || player.keys['ArrowUp']) moveF += 1;
+        if (player.keys['KeyS'] || player.keys['ArrowDown']) moveF -= 1;
+        if (player.keys['KeyD'] || player.keys['ArrowRight']) moveR += 1;
+        if (player.keys['KeyA'] || player.keys['ArrowLeft']) moveR -= 1;
+
+        moveF -= player.joyVec.y;
+        moveR += player.joyVec.x;
+
+        const len = Math.hypot(moveF, moveR);
+        if (len > 0.05) {
+          const normF = moveF / Math.max(1, len);
+          const normR = moveR / Math.max(1, len);
+          const sinY = Math.sin(player.yaw);
+          const cosY = Math.cos(player.yaw);
+          const dx = (-sinY * normF + cosY * normR) * player.speed * dt;
+          const dz = (-cosY * normF - sinY * normR) * player.speed * dt;
+
+          const nx = Math.max(-13.5, Math.min(13.5, player.pos.x + dx));
+          const nz = Math.max(-1.3, Math.min(15.5, player.pos.z + dz));
+          player.pos.x = nx;
+          player.pos.z = nz;
+        }
+      }
+
+      camera.position.copy(player.pos);
+      camera.rotation.y = player.yaw;
+      camera.rotation.x = player.pitch;
+
+      // ---- STAGE-SPECIFIC UPDATES ----
+      if (state.stage === 'QUEUE') {
+        // Animate queue NPCs
+        queueNpcs.forEach(n => {
+          if (n.leaving) {
+            n.mesh.position.x += 2.6 * dt;
+            n.mesh.position.z += 1.2 * dt;
+            if (n.mesh.position.x > 10) n.mesh.visible = false;
+          } else {
+            n.mesh.position.z += (n.targetZ - n.mesh.position.z) * 4 * dt;
+          }
+        });
+
+        const distQueue = Math.hypot(player.pos.x - (-2.1), player.pos.z - 3.8);
+        if (distQueue < 2.8) {
+          state.queueTimer += dt;
+          if (state.queueTimer > 2.4) {
+            state.queueTimer = 0;
+            advanceQueueOne();
+          }
+        }
+      } else if (state.stage === 'BUZZER' && state.buzzerReady) {
+        const distPickup = Math.hypot(player.pos.x - 2.2, player.pos.z - (-0.5));
+        if (distPickup < 2.6) {
+          setInteractPrompt(true, '간식 수령하기', '🍽️', () => {
+            SoundFX.chime();
+            showToast('🍽️ 맛있는 간식 쟁반을 받았어요! 벤치로 이동하세요.');
+            enterStage('BENCH');
+          });
+        } else {
+          setInteractPrompt(false);
+        }
+      } else if (state.stage === 'BENCH') {
+        const distBench = Math.hypot(player.pos.x - 6.8, player.pos.z - 4.2);
+        if (distBench < 2.8) {
+          setInteractPrompt(true, '벤치에 앉기', '🪑', () => {
+            SoundFX.chime();
+            enterStage('EAT');
+          });
+        } else {
+          setInteractPrompt(false);
+        }
+      } else if (state.stage === 'EAT') {
+        // Animate melting ice cream, rising sausage steam, popcorn lid
+        let needsGaugeRefresh = false;
+        state.orderedSnacks.forEach((s, i) => {
+          if (s.finished) return;
+          if (s.type === 'icecream') {
+            s.melting = Math.min(100, s.melting + dt * 2.8);
+            if (s.mesh && s.mesh.userData.drips) {
+              s.mesh.userData.drips.visible = s.melting > 35;
+            }
+            if (i === state.activeSnackIdx) needsGaugeRefresh = true;
+          } else if (s.type === 'sausage' && s.mesh && s.mesh.userData.steamGroup) {
+            s.mesh.userData.steamGroup.children.forEach((p, idx) => {
+              p.position.y = 0.36 + ((elapsed * 0.4 + idx * 0.12) % 0.25);
+            });
+          } else if (s.type === 'popcorn' && s.mesh && s.mesh.userData.lidPivot) {
+            const targetRot = s.lidOpen ? -1.45 : 0;
+            s.mesh.userData.lidPivot.rotation.x += (targetRot - s.mesh.userData.lidPivot.rotation.x) * 8 * dt;
+          }
+        });
+        if (needsGaugeRefresh) {
+          const active = state.orderedSnacks[state.activeSnackIdx];
+          if (active && active.type === 'icecream' && !active.finished) {
+            document.getElementById('eat-gauge-val').textContent = `${Math.round(active.melting)}%`;
+            document.getElementById('eat-gauge-bar').style.width = `${active.melting}%`;
+          }
+        }
+      } else if (state.stage === 'RECYCLE') {
+        const distRecycle = Math.hypot(player.pos.x - (-6.0), player.pos.z - 1.8);
+        if (distRecycle < 2.8 && !modalOpen) {
+          setInteractPrompt(true, '분리수거하기', '♻️', openRecycleModal);
+        } else {
+          setInteractPrompt(false);
+        }
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    // Initialize Scene & Start Loop on Window Load
+    let parkRound = 0;
+    function syncPark(phase) {
+      setTimeOfDay(['sunset', 'night'].includes(phase) ? phase : 'day');
+    }
+    window.addEventListener('message', ({source, origin, data}) => {
+      if (parent === window || source !== parent || origin !== location.origin) return;
+      if (data?.type === 'EVERLAND_START' || data?.type === 'EVERLAND_TIME') syncPark(data.phase);
+    });
+    window.onload = function() {
+      buildEnvironment();
+      syncPark(new URLSearchParams(location.search).get('phase'));
+      animate();
+    };
+  </script>
 </body>
 </html>
