@@ -4,10 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>에버랜드 아마존 익스프레스 3D</title>
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Jua & Noto Sans KR -->
-  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;600;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="ui.css">
+  <link rel="icon" href="data:,">
   <style>
     * {
       box-sizing: border-box;
@@ -24,6 +22,43 @@
       background-color: #062117;
       font-family: 'Noto Sans KR', sans-serif;
       color: #ffffff;
+    }
+    @font-face{font-family:Jua;src:url('../../park/jua.woff') format('woff');font-display:swap}
+    #stage-title{overflow:auto;align-items:safe center;padding:70px 14px 18px}
+    #stage-title h1{font-size:clamp(25px,6vw,39px)}
+    #stage-title .grid>div{padding-inline:5px;word-break:keep-all}
+    #stage-result>.glass-panel{overflow:auto}
+    body:has(#subtitle-box:not(.hidden)) #ride-drag-hint{display:none}
+    body:has(#stage-result:not(.hidden)) #subtitle-box{display:none}
+    @media(min-width:900px){
+      #stage-boarding,#stage-prep,#stage-dryer,#stage-disembark{justify-content:flex-end}
+      body:has(:is(#stage-boarding,#stage-prep,#stage-dryer,#stage-disembark):not(.hidden)) #subtitle-box{left:16px;transform:none;width:calc(100vw - 535px)}
+    }
+    @media(max-width:899px){
+      body:has(:is(#stage-boarding,#stage-prep,#stage-dryer,#stage-disembark):not(.hidden)) #subtitle-box{bottom:auto;top:83px}
+    }
+    @media(max-height:525px){
+      #ride-drag-hint,#queue-drag-hint,#hud-zone-icon{display:none}
+      #karaoke-box{bottom:6px;width:70%}
+      #minimap-canvas{width:68px;height:68px}
+      #ride-hud .glass-panel{padding:4px}
+    }
+    #stage-result>.glass-panel>*{flex-shrink:0}
+    #res-ranking{min-height:100px}
+    #stage-boarding>.glass-panel,#stage-prep>.glass-panel,#stage-dryer>.glass-panel{max-height:calc(100dvh - 96px);overflow:auto}
+    #btn-view{position:fixed;left:14px;bottom:16px;z-index:35;border-radius:22px;padding:9px 15px;color:#fff;font:bold 13px system-ui}
+    body:has(#karaoke-box:not(.hidden)) #btn-view{bottom:24%}
+    @media(max-width:845px){body:has(#btn-view:not([hidden])) #subtitle-box{bottom:64px}}
+    @media(max-width:640px){
+      #stage-title h1{font-size:clamp(24px,7.7vw,35px)}
+      #ride-hud>div:first-child>div{min-width:0;flex:1}
+      #ride-hud .glass-panel{padding:6px;max-width:100%;gap:4px}
+      #ride-hud .min-w-\\[96px\\]{min-width:0}
+      #hud-zone-name{white-space:normal;font-size:12px}
+      #hud-zone-icon,#ride-drag-hint{display:none}
+      #hud-time{white-space:nowrap;font-size:10px}
+      #ride-hud button{padding:7px;font-size:11px}
+      #ride-hud canvas{max-width:100%;height:auto}
     }
     .font-title {
       font-family: 'Jua', sans-serif;
@@ -237,17 +272,7 @@
     <div id="speech-layer"></div>
   </div>
 
-  <!-- WebGL Fallback Notice -->
-  <div id="webgl-error" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-emerald-950/95">
-    <div class="glass-panel max-w-md w-full rounded-3xl p-6 text-center border-red-400/50">
-      <div class="text-4xl mb-3">⚠️</div>
-      <h2 class="font-title text-2xl text-amber-300 mb-2">3D 그래픽을 불러올 수 없습니다</h2>
-      <p class="text-sm text-emerald-100 leading-relaxed">
-        현재 브라우저에서 WebGL 또는 Three.js를 초기화하는 데 문제가 발생했습니다.
-        최신 Chrome, Safari, Edge 브라우저에서 하드웨어 가속을 켜고 다시 시도해 주세요.
-      </p>
-    </div>
-  </div>
+  <button id="btn-view" class="glass-panel" hidden title="시점 전환 (C)">1인칭</button>
 
   <!-- Floating Alert Toast -->
   <div id="toast-box" class="hidden fixed top-24 left-1/2 -translate-x-1/2 z-40 w-[90%] max-w-md pointer-events-none">
@@ -275,7 +300,7 @@
   <!-- STAGE 1: TITLE SCREEN                                                 -->
   <!-- ===================================================================== -->
   <div id="stage-title" class="fixed inset-0 z-40 flex items-center justify-center p-4 bg-gradient-to-b from-emerald-950/65 via-teal-950/55 to-black/75">
-    <a href="../../index.html" onclick="if (window.parent !== window) { parent.postMessage({type:'EVERLAND_QUIT'}, '*'); return false; }" class="fixed top-4 left-4 z-50 glass-panel hover:bg-emerald-900/80 text-emerald-100 text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition">
+    <a id="home" href="../../index.html" class="fixed top-4 left-4 z-50 glass-panel hover:bg-emerald-900/80 text-emerald-100 text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition">
       <span>←</span>
       <span>에버랜드 홈</span>
     </a>
@@ -363,7 +388,7 @@
       </div>
 
       <div id="queue-drag-hint" class="self-center bg-black/55 text-emerald-100 text-[11px] sm:text-xs px-3 py-1 rounded-full border border-white/15 transition-opacity duration-700">
-        👆 드래그하여 노래하는 캐스트와 승하차장을 오가는 1~6호기 보트를 구경하세요!
+        👆 드래그해서 노래하는 곰을 찾아보세요!
       </div>
     </div>
   </div>
@@ -432,7 +457,7 @@
         <span id="boarding-boat-title">1호기</span> 좌석 미리 선택 (1~8번)
       </h2>
       <p class="text-[11px] sm:text-xs text-emerald-100/90 mb-2.5">
-        컨베이어에서 올라오는 보트를 보며 좌석을 선택해 두세요! (드래그 시선 이동 가능)
+        보트가 도착하기 전에 앉을 자리를 골라 주세요.
       </p>
 
       <!-- Circular 8-Seat Raft Diagram -->
@@ -729,15 +754,17 @@
       </div>
       <div id="res-ranking" class="flex-1 overflow-y-auto custom-scroll space-y-1.5 pr-1 mb-3.5 max-h-40"></div>
 
+      <a id="exit" href="../../index.html" class="btn-emerald text-center py-3 rounded-2xl font-title text-lg mb-2">에버랜드 지도로 돌아가기</a>
       <button id="btn-replay" class="btn-jungle w-full py-3.5 rounded-2xl font-title text-xl text-white shrink-0">
         🔄 다음 보트(2호기)로 다시 타기
       </button>
     </div>
   </div>
 
-  <!-- Three.js r128 Primary CDN + Fallback Loader -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script>
+  <script type="module">
+    import {create,THREE} from '../../engine/everland-engine.js';
+    import {riverPark} from './plaza.js';
+    import {flatRiver} from './flat.js';
     (function () {
       'use strict';
 
@@ -745,32 +772,7 @@
         return document.getElementById(id);
       }
 
-      function showWebGLError() {
-        const el = $('webgl-error');
-        if (el) el.classList.remove('hidden');
-      }
-
-      function ensureThreeLoaded(callback) {
-        if (typeof window.THREE !== 'undefined') {
-          callback();
-          return;
-        }
-        const fallback = document.createElement('script');
-        fallback.src = 'https://unpkg.com/three@0.128.0/build/three.min.js';
-        fallback.onload = function () {
-          if (typeof window.THREE !== 'undefined') callback();
-          else showWebGLError();
-        };
-        fallback.onerror = showWebGLError;
-        document.head.appendChild(fallback);
-      }
-
       function initGame() {
-        const THREE = window.THREE;
-        if (!THREE) {
-          showWebGLError();
-          return;
-        }
 
         // =====================================================================
         // 1. CONSTANTS, 6-BOAT FLEET & EVERLAND AMAZON EXPRESS DATA
@@ -1247,6 +1249,10 @@
         }
 
         const sound = new SoundManager();
+        window.addEventListener('pagehide',()=>{
+          sound.stopJungleBGM();sound.stopDryerSound();sound.setConveyorClack(false);
+          window.speechSynthesis?.cancel();
+        });
 
         // =====================================================================
         // 3. GAME STATE
@@ -1308,22 +1314,23 @@
         // 4. THREE.JS SCENE, STRICTLY LEVEL CAMERA, RENDERER & LIGHTING
         // =====================================================================
         const canvas = $('three-canvas');
-        let renderer;
-        try {
-          renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: 'high-performance' });
-        } catch (e) {
-          showWebGLError();
-          return;
-        }
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-        renderer.setSize(window.innerWidth, window.innerHeight, false);
-
-        const scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x0c4a3e);
-        scene.fog = new THREE.FogExp2(0x0c4a3e, 0.0085);
+        let lightDirty=true;
+        const game=create({id:'amazon',canvas,flat:new URLSearchParams(location.search).get('flat')==='1',
+          onTime({phase}){lightDirty=true;document.body.dataset.phase=phase;},tapToUse:false});
+        const {scene,view,park}=game;
+        const {renderer,hemi:hemiLight,sun:sunLight,pov:camera}=view;
+        const plaza=riverPark(scene);
+        for(const id of ['home','exit'])$(id).onclick=e=>{if(park.quit())e.preventDefault();};
+        if(!renderer){$('stage-title').querySelector('h1').textContent='아마존 익스프레스 2D';
+          $('ride-drag-hint').textContent='드래그로 보트 주위를 둘러보세요.';}
+        const viewButton=$('btn-view');
+        let first=false;
+        function changeView(pov){first=pov;viewButton.textContent=first?'🐻 곰 보기':'👁 1인칭';}
+        viewButton.onclick=()=>changeView(!first);
+        window.addEventListener('keydown',e=>{if(e.code==='KeyC'&&!e.repeat&&!viewButton.hidden)changeView(!first);});
 
         // Camera is strictly a direct child of scene (NEVER attached to a boat)
-        const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.1, 420);
+        camera.fov=68;camera.near=.1;camera.far=420;camera.updateProjectionMatrix();
         camera.up.set(0, 1, 0);
         camera.rotation.order = 'YXZ';
         scene.add(camera);
@@ -1355,33 +1362,24 @@
           applyLevelCameraRotation(pitch, yaw);
         }
 
-        const hemiLight = new THREE.HemisphereLight(0xd1fae5, 0x1e3a2f, 0.95);
-        scene.add(hemiLight);
-
-        const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.05);
-        sunLight.position.set(45, 75, 35);
-        scene.add(sunLight);
+        sunLight.position.set(45,75,35);
 
         const raftLight = new THREE.PointLight(0xfef08a, 0.85, 18);
         scene.add(raftLight);
 
-        let parkRound = 0;
-        const lighting = {
-          morning:[0x568f83,0xffedbf,0.95,0.95], day:[0x0c4a3e,0xfffbeb,0.95,1.05],
-          sunset:[0xb66451,0xffad64,0.8,0.87], night:[0x091534,0xa3beff,0.46,0.39]
-        };
-        let outdoor;
-        function applyParkLight(phase){
-          outdoor = Object.hasOwn(lighting,phase) ? lighting[phase] : lighting.morning;
-          scene.background.setHex(outdoor[0]); scene.fog.color.setHex(outdoor[0]);
-          sunLight.color.setHex(outdoor[1]);
-          hemiLight.intensity = outdoor[2]; sunLight.intensity = outdoor[3];
-          raftLight.intensity = phase === 'night' ? 1.5 : 0.85;
+        let outside,wasCave=false;
+        function updateLight(){
+          const cave=gameState.stage==='riding'&&gameState.currentZoneIdx===2;
+          if(lightDirty){
+            outside={sky:scene.background.clone(),hemi:hemiLight.intensity,sun:sunLight.intensity};
+            raftLight.intensity=park.time.phase==='night'?1.5:.85;
+            plaza.lamps.forEach(m=>m.color.setHex(park.time.phase==='night'?0xffce62:0xfff8dd));
+          }else if(cave===wasCave)return;
+          lightDirty=false;wasCave=cave;
+          hemiLight.intensity=cave?.25:outside.hemi;sunLight.intensity=cave?.15:outside.sun;
+          scene.background.copy(outside.sky);if(cave)scene.background.setHex(0x0c1931);
+          scene.fog=new THREE.FogExp2(scene.background,cave?.048:.0085);
         }
-        applyParkLight(new URLSearchParams(location.search).get('phase'));
-        window.addEventListener('message', e=>{
-          if(e.source === parent && e.origin === location.origin && ['EVERLAND_START','EVERLAND_TIME'].includes(e.data?.type)) applyParkLight(e.data.phase);
-        });
 
         // =====================================================================
         // 5. CLOSED-LOOP 3D TRACK (580m SCALE) & ELEVATED ROTATING STATION
@@ -1456,6 +1454,15 @@
           new THREE.CylinderGeometry(8.2, 8.6, 0.8, 32),
           new THREE.MeshLambertMaterial({ color: 0x78350f })
         );
+        // Connect the raised landing to the queue below.
+        const pierMat=new THREE.MeshLambertMaterial({color:0x975930});
+        const base=new THREE.Mesh(new THREE.CylinderGeometry(8,8.6,8.2,32),pierMat);
+        base.position.y=-4.85;stationGroup.add(base);
+        for(let i=0;i<24;i++){
+          const h=(i+1)/3;
+          const step=new THREE.Mesh(new THREE.BoxGeometry(4.25,h,.36),i%2?pierMat:turntable.material);
+          step.position.set(0,h/2,15.55-i*.34);scene.add(step);
+        }
         turntable.position.y = -0.45;
         stationGroup.add(turntable);
 
@@ -1641,53 +1648,6 @@
         // =====================================================================
         // 6. HUMANOID HELPER, 3D WAITING QUEUE & SINGING CAST STAGE
         // =====================================================================
-        function createHumanoid(shirtColor, hairColor, hatColor) {
-          const g = new THREE.Group();
-          const torso = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.22, 0.26, 0.72, 10),
-            new THREE.MeshLambertMaterial({ color: shirtColor })
-          );
-          torso.position.y = 0.78;
-          g.add(torso);
-
-          const head = new THREE.Mesh(
-            new THREE.SphereGeometry(0.22, 12, 12),
-            new THREE.MeshLambertMaterial({ color: 0xfde68a })
-          );
-          head.position.y = 1.35;
-          g.add(head);
-
-          const hair = new THREE.Mesh(
-            new THREE.SphereGeometry(0.23, 10, 10, 0, Math.PI * 2, 0, Math.PI * 0.55),
-            new THREE.MeshLambertMaterial({ color: hairColor })
-          );
-          hair.position.y = 1.38;
-          g.add(hair);
-
-          if (hatColor) {
-            const hat = new THREE.Mesh(
-              new THREE.CylinderGeometry(0.22, 0.28, 0.16, 10),
-              new THREE.MeshLambertMaterial({ color: hatColor })
-            );
-            hat.position.y = 1.56;
-            g.add(hat);
-          }
-
-          const armGeo = new THREE.CylinderGeometry(0.06, 0.06, 0.55, 8);
-          const armMat = new THREE.MeshLambertMaterial({ color: shirtColor });
-          const leftArm = new THREE.Mesh(armGeo, armMat);
-          leftArm.position.set(-0.3, 0.85, 0);
-          leftArm.rotation.z = 0.25;
-          g.add(leftArm);
-
-          const rightArm = new THREE.Mesh(armGeo, armMat);
-          rightArm.position.set(0.3, 0.85, 0);
-          rightArm.rotation.z = -0.25;
-          g.add(rightArm);
-
-          g.userData = { leftArm: leftArm, rightArm: rightArm, head: head };
-          return g;
-        }
 
         const queueGroup = new THREE.Group();
         scene.add(queueGroup);
@@ -1713,7 +1673,7 @@
         stagePlatform.position.set(5.2, 0.55, 22);
         queueGroup.add(stagePlatform);
 
-        const castMember = createHumanoid(0xf97316, 0x1e293b, 0xfacc15);
+        const castMember = plaza.bear('guide');
         castMember.position.set(5.2, 1.1, 22);
         castMember.rotation.y = -Math.PI / 2;
         queueGroup.add(castMember);
@@ -1730,13 +1690,13 @@
         const queueBackNpcs = [];
         for (let i = 0; i < 4; i++) {
           const p = NPC_PROFILES[i % NPC_PROFILES.length];
-          const fNpc = createHumanoid(p.color, p.hair, p.hat);
+          const fNpc = plaza.bear('guest',p);
           fNpc.rotation.y = Math.PI;
           queueGroup.add(fNpc);
           queueFrontNpcs.push(fNpc);
 
           const p2 = NPC_PROFILES[(i + 4) % NPC_PROFILES.length];
-          const bNpc = createHumanoid(p2.color, p2.hair, p2.hat);
+          const bNpc = plaza.bear('guest',p2);
           bNpc.rotation.y = Math.PI;
           queueGroup.add(bNpc);
           queueBackNpcs.push(bNpc);
@@ -1847,9 +1807,9 @@
           for (let s = 0; s < 8; s++) {
             const ang = (s / 8) * Math.PI * 2;
             const prof = NPC_PROFILES[s];
-            const npc = createHumanoid(prof.color, prof.hair, prof.hat);
-            npc.position.set(Math.cos(ang) * 1.45, 0.15, Math.sin(ang) * 1.45);
-            npc.lookAt(0, 0.85, 0);
+            const npc = plaza.bear('guest',prof,true);
+            npc.position.set(Math.cos(ang)*1.45,.18,Math.sin(ang)*1.45);
+            npc.rotation.y=-Math.PI/2-ang;
             group.add(npc);
             npcMeshes.push(npc);
 
@@ -1894,6 +1854,7 @@
           fleetBoats.push(buildBoat(BOAT_FLEET_CONFIG[i]));
         }
 
+        const drawFlat=renderer?null:flatRiver(view,plaza,riverCurve,fleetBoats,gameState);
         function getActiveBoat() {
           return fleetBoats[gameState.assignedBoatIdx];
         }
@@ -1909,13 +1870,20 @@
           const dx = tempCenterPos.x - tempEyePos.x;
           const dz = tempCenterPos.z - tempEyePos.z;
           const baseYaw = Math.atan2(-dx, -dz);
-          applyLevelCameraRotation(gameState.lookPitch, baseYaw + gameState.lookYaw);
+          const yaw=baseYaw+gameState.lookYaw;
+          if(first)applyLevelCameraRotation(gameState.lookPitch,yaw);
+          else {
+            const r=camera.aspect<.85?5.2:3.7;
+            camera.position.set(tempCenterPos.x+r*Math.sin(yaw),tempCenterPos.y+3.75,tempCenterPos.z+r*Math.cos(yaw));
+            setCameraLookAtLevel(tempCenterPos.x,tempCenterPos.y+.85,tempCenterPos.z);
+          }
         }
 
         function spawn3dSplashBurst(parentGroup, localPos) {
           const mat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.85 });
           for (let i = 0; i < 14; i++) {
             const m = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 6), mat);
+            m.userData.lastInBurst=i===0;
             m.position.copy(localPos);
             const vel = new THREE.Vector3(
               (Math.random() - 0.5) * 3.5,
@@ -1939,8 +1907,7 @@
           const h = Math.max(1, window.innerHeight);
           camera.aspect = w / h;
           camera.updateProjectionMatrix();
-          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-          renderer.setSize(w, h, false);
+          view.resize();
           if (dropletCanvas) {
             dropletCanvas.width = w;
             dropletCanvas.height = h;
@@ -2195,6 +2162,7 @@
           sound.playClick();
           hideAllStages();
           gameState.stage = 'waiting';
+          changeView(false);
           gameState.queueSpot = QUEUE_TOTAL_SPOTS;
           gameState.queuePhase = 'pause';
           gameState.queuePhaseTimer = 0;
@@ -2253,11 +2221,13 @@
           sound.stopJungleBGM();
           hideAllStages();
           gameState.stage = 'boarding';
+          gameState.riders=[];
+          for(const b of fleetBoats){b.npcMeshes.forEach(n=>n.visible=true);b.backpack.visible=b.vinylMesh.visible=false;}
           gameState.boardingArrived = false;
           gameState.boardingWaitTotal = 6.2;
           gameState.boardingWaitTimer = 0;
-          gameState.lookYaw = 0;
-          gameState.lookPitch = -0.15;
+          gameState.lookPitch = window.innerWidth>=900?-.22:-.55;
+          gameState.lookYaw = window.innerWidth>=900?-.45:0;
 
           const cfg = BOAT_FLEET_CONFIG[gameState.assignedBoatIdx];
           if ($('boarding-boat-badge')) {
@@ -2290,6 +2260,7 @@
           sound.playClick();
           hideAllStages();
           gameState.stage = 'prep';
+          changeView(!!renderer);
           gameState.bagPlacement = 'feet';
           gameState.vinylState = 'none';
           gameState.lookYaw = 0;
@@ -2342,12 +2313,12 @@
         }
 
         function startRide() {
-          if (gameState.stage === 'riding') return;
+          if (gameState.stage !== 'prep'||gameState.vinylState==='none') return;
           sound.initFromGesture();
           sound.playClick();
           hideAllStages();
           gameState.stage = 'riding';
-          if (parent !== window) parent.postMessage({type:'EVERLAND_RIDE',round:++parkRound}, '*');
+          park.ride();
           gameState.rideTime = 0;
           gameState.fleetMasterT = 0.01;
           gameState.currentZoneIdx = -1;
@@ -2446,6 +2417,7 @@
           sound.setConveyorClack(false);
           hideAllStages();
           gameState.stage = 'disembark';
+          gameState.fleetMasterT=0;updateFleetPositions(performance.now(),0);
           gameState.postRideWetness = Math.round(gameState.playerWetness);
 
           const cfg = BOAT_FLEET_CONFIG[gameState.assignedBoatIdx];
@@ -2509,6 +2481,8 @@
           sound.stopDryerSound();
           if ($('warm-glow')) $('warm-glow').style.opacity = '0';
           hideAllStages();
+          gameState.dryerOn=false;dryerWarmLight.intensity=0;dryerLampMat.color.setHex(0x64748b);
+          dryerParticles.forEach(p=>p.visible=false);
           gameState.stage = 'result';
 
           const cfg = BOAT_FLEET_CONFIG[gameState.assignedBoatIdx];
@@ -2645,7 +2619,7 @@
         if ($('btn-toggle-dryer')) {
           $('btn-toggle-dryer').onclick = function () {
             sound.initFromGesture();
-            if (gameState.playerWetness <= 0 && gameState.bagWetness <= 0) {
+            if (Math.round(gameState.playerWetness)===0 && Math.round(gameState.bagWetness)===0) {
               showResultStage();
               return;
             }
@@ -2762,9 +2736,10 @@
         let lastTime = performance.now();
         let loopStarted = false;
 
+        let sampledAt=performance.now(),samples=0;
         function animate(now) {
           requestAnimationFrame(animate);
-          const rawDt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+          const rawDt = Math.min(.12, Math.max(.001, (now - lastTime) / 1000));
           lastTime = now;
           const dt = rawDt * gameState.speedMultiplier;
 
@@ -2783,6 +2758,8 @@
             sp.mesh.position.addScaledVector(sp.vel, rawDt);
             if (sp.life <= 0) {
               sp.parent.remove(sp.mesh);
+              sp.mesh.geometry.dispose();
+              if(sp.mesh.userData.lastInBurst)sp.mesh.material.dispose();
               splash3dParticles.splice(i, 1);
             }
           }
@@ -2869,15 +2846,22 @@
             if ($('queue-time-text')) $('queue-time-text').textContent = '예상 대기: 약 ' + estSeconds + '초 · 6대 순환 운행 중';
             if ($('queue-progress-bar')) $('queue-progress-bar').style.width = Math.min(100, gameState.queueVisualProgress * 100) + '%';
 
-            const playerZ = 34 - gameState.queueVisualProgress * 19;
+            const playerZ = 34 - gameState.queueVisualProgress * 18;
             const walkBob = gameState.queuePhase === 'move' ? Math.abs(Math.sin(now * 0.012)) * 0.07 : 0;
-            camera.position.set(0, 1.65 + walkBob, playerZ);
-            applyLevelCameraRotation(gameState.lookPitch, gameState.lookYaw);
+            plaza.wait(playerZ,walkBob,now);
+            const yaw=gameState.lookYaw;
+            if(first){camera.position.set(0,1.65+walkBob,playerZ);applyLevelCameraRotation(gameState.lookPitch,yaw);}
+            else {
+              camera.position.set(4*Math.sin(yaw),3.45+walkBob,playerZ+4*Math.cos(yaw));
+              applyLevelCameraRotation(-.37+gameState.lookPitch*.3,yaw);
+            }
 
             queueFrontNpcs.forEach(function (npc, idx) {
-              npc.position.set((idx % 2 === 0 ? -0.35 : 0.35), walkBob * 0.6, playerZ - 2.0 - idx * 1.7);
+              const z=playerZ-2-idx*1.7;
+              npc.position.set(idx%2===0?-.35:.35,walkBob*.6+Math.max(0,(15.9-z)*.98),z);
             });
             queueBackNpcs.forEach(function (npc, idx) {
+              npc.visible=first;
               npc.position.set((idx % 2 === 0 ? 0.35 : -0.35), walkBob * 0.6, playerZ + 2.0 + idx * 1.7);
             });
           }
@@ -2937,10 +2921,6 @@
                 sound.speakCast(zone.castLine);
               }
 
-              const inCave = zIdx === 2;
-              hemiLight.intensity = inCave ? 0.25 : outdoor[2];
-              sunLight.intensity = inCave ? 0.15 : outdoor[3];
-              scene.fog.density = inCave ? 0.028 : 0.0085;
 
               const surge = 1 + Math.sin(now * 0.002) * 0.08;
 
@@ -3067,9 +3047,6 @@
 
           // STAGE: DISEMBARK
           else if (gameState.stage === 'disembark') {
-            hemiLight.intensity = outdoor[2];
-            sunLight.intensity = outdoor[3];
-            scene.fog.density = 0.0085;
             camera.position.set(0, 10.1, 6.2);
             setCameraLookAtLevel(0, 8.5, 0);
           }
@@ -3100,13 +3077,24 @@
             });
           }
 
+          updateLight();
+          viewButton.hidden=!renderer||!['waiting','riding'].includes(gameState.stage);
+          plaza.update(now/1000,gameState,first,getActiveBoat());
+          for(const boat of fleetBoats){
+            const close=boat.group.position.distanceToSquared(camera.position)<32*32;
+            for(const npc of boat.npcMeshes)npc.visible=close&&!(boat===getActiveBoat()&&npc===boat.npcMeshes[gameState.selectedSeat]&&['prep','riding','disembark'].includes(gameState.stage));
+          }
+          samples++;
+          if(now-sampledAt>=1000){view.sample(samples*1000/(now-sampledAt));samples=0;sampledAt=now;}
           updateDroplets(rawDt);
+          camera.updateMatrixWorld();
           updateNpcBubbles(rawDt);
 
           // Final safeguard: guarantee strictly level horizon every frame
           camera.rotation.order = 'YXZ';
           camera.rotation.z = 0;
-          renderer.render(scene, camera);
+          if(renderer)renderer.render(scene,camera);
+          else drawFlat(now*.001,park.time.phase,activeBubbles);
         }
 
         function startLoopOnce() {
@@ -3123,7 +3111,7 @@
         }
       }
 
-      ensureThreeLoaded(initGame);
+      initGame();
     })();
   </script>
 </body>

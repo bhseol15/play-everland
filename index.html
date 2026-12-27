@@ -289,7 +289,7 @@ const RIDES = [
   { id:'panda',     name:'판다월드', tag:'동물원', color:'#9ad87a', x:445, y:455, w:130, h:100, icon:'panda',
     desc:'세 구역에서 바오 가족과 레시를 촬영해 보세요. 포토 앨범에서 관람을 종료하면 점수가 기록돼요.', thrill:1, wait:'40분', type:'포토 투어' },
   { id:'amazon',    name:'아마존 익스프레스', tag:'급류 래프팅', color:'#5ec8e8', x:200, y:560, w:150, h:105, icon:'raft',
-    desc:'거센 물살을 따라 빙글빙글! 옷이 젖어도 즐거운 급류 타기.', thrill:3, wait:'25분', type:'워터' },
+    desc:'노래하는 곰을 만나고 8인승 보트에 올라 보세요. 급류와 폭포를 지나면 누가 가장 많이 젖었을까요? 하차 후에는 열풍 건조기가 기다려요.', thrill:3, wait:'25분', type:'워터' },
   { id:'lostvalley',name:'로스트밸리', tag:'정글 탐험', color:'#b79cff', x:300, y:420, w:140, h:105, icon:'jeep',
     desc:'수륙양용차를 타고 기린과 코끼리를 만나는 정글 탐험.', thrill:2, wait:'45분', type:'탐험' },
   { id:'hurricane', name:'허리케인', tag:'회전 어트랙션', color:'#7ec8ff', x:830, y:370, w:110, h:90, icon:'hurricane',
@@ -839,7 +839,7 @@ async function checkGame(r){
 }
 function getBest(id){
   // 체험형 매장의 예전 점수는 삭제하지 않고 숨긴다.
-  if (id==='shop' || id==='carousel' || id==='ferris' || id.startsWith('snack-')) return null;
+  if (id==='amazon' || id==='shop' || id==='carousel' || id==='ferris' || id.startsWith('snack-')) return null;
   const v = localStorage.getItem('everland.best.'+id);
   return v==null ? null : Number(v);
 }
