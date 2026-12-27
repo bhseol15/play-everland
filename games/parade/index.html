@@ -1,97 +1,2889 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>퍼레이드 - 미니게임 템플릿</title>
-<style>
-  /* ===== 기본 스타일 (마음껏 바꿔도 됨) ===== */
-  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-  html,body{width:100%;height:100%;overflow:hidden;font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;background:#dff3ff;color:#3b3b58;user-select:none}
-  .screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px}
-  .screen.on{display:flex}
-  h1{font-size:34px}
-  p{color:#6b6b8a;line-height:1.6}
-  .btn{border:none;border-radius:18px;padding:14px 36px;font-size:18px;font-weight:800;cursor:pointer;font-family:inherit;background:#ff8fb1;color:#fff;box-shadow:0 5px 0 #e0658f}
-  .btn:active{transform:scale(.96)}
-  /* 플레이 화면 */
-  #hud{position:fixed;top:12px;left:0;right:0;display:flex;justify-content:center;gap:20px;font-weight:800;font-size:18px}
-  #hud span{background:#fff;padding:6px 14px;border-radius:20px;box-shadow:0 3px 10px rgba(0,0,0,.1)}
-  #target{position:absolute;width:80px;height:80px;border-radius:50%;background:#ffd766;border:5px solid #fff;box-shadow:0 6px 16px rgba(0,0,0,.15);display:flex;align-items:center;justify-content:center;font-size:36px;cursor:pointer}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>에버랜드 문라이트 퍼레이드 | 레니와 친구들</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      --bg-deep: #060918;
+      --glass-bg: rgba(10, 16, 40, 0.74);
+      --glass-border: rgba(110, 225, 255, 0.3);
+      --neon-cyan: #38f2ff;
+      --neon-gold: #ffd452;
+      --neon-magenta: #ff4fd8;
+      --neon-violet: #9b6bff;
+      --text-main: #f4f7ff;
+      --text-sub: #b5c2e6;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      touch-action: none;
+    }
+
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+    }
+
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .overlay-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: radial-gradient(circle at 50% 22%, rgba(40, 22, 92, 0.8), rgba(4, 7, 20, 0.94));
+      transition: opacity 0.35s ease;
+    }
+
+    .overlay-screen.hidden {
+      opacity: 0;
+      pointer-events: none;
+      display: none;
+    }
+
+    /* Title Card */
+    .title-card {
+      width: 100%;
+      max-width: 590px;
+      max-height: 92vh;
+      overflow-y: auto;
+      border-radius: 24px;
+      padding: 28px 24px;
+      text-align: center;
+    }
+
+    .title-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--neon-gold);
+      background: rgba(255, 212, 82, 0.14);
+      border: 1px solid rgba(255, 212, 82, 0.35);
+      margin-bottom: 12px;
+    }
+
+    .title-main {
+      font-size: clamp(26px, 5.6vw, 40px);
+      font-weight: 900;
+      line-height: 1.15;
+      background: linear-gradient(120deg, #ffffff 10%, var(--neon-cyan) 48%, var(--neon-gold) 85%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 8px;
+    }
+
+    .title-sub {
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: var(--text-sub);
+      margin-bottom: 16px;
+    }
+
+    /* Mascot Lineup Chips */
+    .mascot-lineup {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .mascot-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #fff;
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 20px;
+      text-align: left;
+    }
+
+    .control-box {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      padding: 11px;
+    }
+
+    .control-box h4 {
+      font-size: 12px;
+      color: var(--neon-cyan);
+      margin-bottom: 5px;
+      font-weight: 700;
+    }
+
+    .control-box p {
+      font-size: 11px;
+      line-height: 1.48;
+      color: var(--text-sub);
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 15px 24px;
+      border: none;
+      border-radius: 16px;
+      font-size: 16.5px;
+      font-weight: 800;
+      font-family: inherit;
+      color: #070b1e;
+      background: linear-gradient(135deg, var(--neon-gold), #ff9e44 55%, var(--neon-magenta));
+      box-shadow: 0 8px 28px rgba(255, 168, 76, 0.45);
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 34px rgba(255, 168, 76, 0.65);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    /* HUD Layer */
+    #hud {
+      position: fixed;
+      inset: 0;
+      z-index: 15;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom));
+    }
+
+    #hud.hidden {
+      display: none;
+    }
+
+    .hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-card {
+      border-radius: 16px;
+      padding: 8px 14px;
+      pointer-events: auto;
+    }
+
+    .stage-badge {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--neon-cyan);
+      letter-spacing: 0.04em;
+    }
+
+    .stage-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .hud-btn {
+      pointer-events: auto;
+      border-radius: 14px;
+      padding: 9px 13px;
+      font-size: 13px;
+      font-weight: 700;
+      font-family: inherit;
+      color: #fff;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.12s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .hud-btn:hover {
+      border-color: var(--neon-cyan);
+    }
+
+    .hud-btn:active {
+      transform: scale(0.95);
+    }
+
+    .hud-btn.active-speed {
+      border-color: var(--neon-gold);
+      color: var(--neon-gold);
+      background: rgba(255, 212, 82, 0.16);
+    }
+
+    /* Parade Show Top Progress & Score */
+    #parade-hud-bar {
+      width: 100%;
+      max-width: 600px;
+      margin: 8px auto 0;
+      border-radius: 18px;
+      padding: 10px 16px;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    #parade-hud-bar.visible {
+      display: flex;
+    }
+
+    .parade-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .float-name {
+      color: var(--neon-gold);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .score-readout {
+      font-family: 'Outfit', sans-serif;
+      font-size: 16px;
+      color: #fff;
+      white-space: nowrap;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--neon-cyan), var(--neon-magenta), var(--neon-gold));
+      transition: width 0.15s linear;
+    }
+
+    .fever-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .fever-label {
+      color: var(--neon-magenta);
+      min-width: 54px;
+    }
+
+    .fever-track {
+      flex: 1;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+
+    .fever-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #ff4fd8, #ffd452);
+      transition: width 0.15s ease;
+    }
+
+    .fever-active .fever-fill {
+      background: linear-gradient(90deg, #38f2ff, #ff4fd8, #ffd452);
+      box-shadow: 0 0 12px #ff4fd8;
+    }
+
+    /* Mascot Cheer Subtitle Banner */
+    #mascot-subtitle {
+      margin: 8px auto 0;
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #fff;
+      background: rgba(15, 22, 56, 0.85);
+      border: 1.5px solid rgba(255, 212, 82, 0.65);
+      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      transform: translateY(-8px);
+      transition: opacity 0.28s ease, transform 0.28s ease;
+      max-width: 92vw;
+      text-align: center;
+    }
+
+    #mascot-subtitle.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Center Guidance / Judgment */
+    .hud-center {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    #judgment-pop {
+      font-family: 'Outfit', 'Noto Sans KR', sans-serif;
+      font-size: clamp(26px, 5vw, 40px);
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      opacity: 0;
+      transform: scale(0.7);
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.7);
+      pointer-events: none;
+    }
+
+    #judgment-pop.show {
+      opacity: 1;
+      transform: scale(1.06);
+    }
+
+    #combo-pop {
+      font-family: 'Outfit', sans-serif;
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--neon-gold);
+      opacity: 0;
+      margin-top: 2px;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8);
+    }
+
+    #combo-pop.show {
+      opacity: 1;
+    }
+
+    #fever-banner {
+      position: absolute;
+      top: 6%;
+      padding: 8px 20px;
+      border-radius: 999px;
+      font-size: 14.5px;
+      font-weight: 900;
+      color: #fff;
+      background: linear-gradient(90deg, rgba(255, 79, 216, 0.9), rgba(255, 196, 54, 0.9));
+      box-shadow: 0 0 28px rgba(255, 79, 216, 0.65);
+      opacity: 0;
+      transform: translateY(-10px);
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    #fever-banner.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Bottom Area */
+    .hud-bottom {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      position: relative;
+      width: 100%;
+    }
+
+    #dialogue-box {
+      width: 100%;
+      max-width: 640px;
+      border-radius: 20px;
+      padding: 16px 20px;
+      pointer-events: auto;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    #dialogue-box.visible {
+      display: flex;
+    }
+
+    .dialogue-speaker {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--neon-gold);
+      margin-bottom: 4px;
+    }
+
+    .dialogue-text {
+      font-size: 14px;
+      line-height: 1.5;
+      color: #fff;
+    }
+
+    #walk-banner {
+      border-radius: 16px;
+      padding: 10px 18px;
+      pointer-events: auto;
+      display: none;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    #walk-banner.visible {
+      display: flex;
+    }
+
+    .walk-text {
+      font-size: 13px;
+      font-weight: 600;
+      color: #eef4ff;
+    }
+
+    /* Rhythm & Action Bar */
+    #rhythm-dock {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      pointer-events: auto;
+      margin-bottom: 4px;
+    }
+
+    #rhythm-dock.visible {
+      display: flex;
+    }
+
+    .rhythm-ring-wrap {
+      position: relative;
+      width: 112px;
+      height: 112px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .rhythm-target {
+      position: absolute;
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: 3px solid rgba(56, 242, 255, 0.85);
+      box-shadow: 0 0 18px rgba(56, 242, 255, 0.45), inset 0 0 12px rgba(56, 242, 255, 0.25);
+      background: rgba(10, 20, 48, 0.75);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 2;
+      transition: transform 0.08s ease;
+    }
+
+    .rhythm-ring-wrap:active .rhythm-target {
+      transform: scale(0.92);
+    }
+
+    .rhythm-target span {
+      font-size: 12px;
+      font-weight: 900;
+      color: #fff;
+    }
+
+    .rhythm-target small {
+      font-size: 9px;
+      color: var(--neon-cyan);
+      font-weight: 700;
+    }
+
+    .rhythm-approach {
+      position: absolute;
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      border: 3px solid var(--neon-gold);
+      box-shadow: 0 0 14px rgba(255, 212, 82, 0.65);
+      pointer-events: none;
+      z-index: 1;
+      transform: scale(1);
+      opacity: 0.9;
+    }
+
+    .action-photo-btn {
+      width: 74px;
+      height: 74px;
+      border-radius: 20px;
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
+      background: rgba(15, 24, 58, 0.8);
+      backdrop-filter: blur(10px);
+      color: #fff;
+      font-family: inherit;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      transition: transform 0.12s ease, border-color 0.2s ease;
+    }
+
+    .action-photo-btn:hover {
+      border-color: var(--neon-gold);
+    }
+
+    .action-photo-btn:active {
+      transform: scale(0.93);
+    }
+
+    .action-photo-btn .icon { font-size: 22px; }
+    .action-photo-btn .label { font-size: 11px; font-weight: 700; }
+    .action-photo-btn .count { font-size: 10px; color: var(--neon-gold); font-weight: 700; }
+
+    /* Virtual Joystick */
+    #joystick-zone {
+      position: fixed;
+      left: 20px;
+      bottom: 24px;
+      width: 116px;
+      height: 116px;
+      border-radius: 50%;
+      background: rgba(12, 20, 48, 0.45);
+      border: 2px solid rgba(56, 242, 255, 0.35);
+      z-index: 20;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      pointer-events: auto;
+      touch-action: none;
+    }
+
+    #joystick-zone.visible { display: flex; }
+
+    #joystick-knob {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #8cf8ff, #26b7ff);
+      box-shadow: 0 0 16px rgba(56, 242, 255, 0.65);
+      transform: translate(0px, 0px);
+      pointer-events: none;
+    }
+
+    /* Shutter Flash & Photo Toast */
+    #shutter-flash {
+      position: fixed;
+      inset: 0;
+      background: #fff;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 40;
+      transition: opacity 0.28s ease-out;
+    }
+
+    #shutter-flash.flash {
+      opacity: 0.85;
+      transition: none;
+    }
+
+    #photo-toast {
+      position: fixed;
+      right: 16px;
+      bottom: 104px;
+      z-index: 25;
+      border-radius: 16px;
+      padding: 8px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      opacity: 0;
+      transform: translateY(16px);
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    #photo-toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    #photo-toast img {
+      width: 68px;
+      height: 44px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+
+    #photo-toast .toast-info {
+      font-size: 12px;
+      font-weight: 700;
+      color: #fff;
+      padding-right: 6px;
+    }
+
+    #photo-toast .toast-sub {
+      font-size: 10px;
+      color: var(--neon-gold);
+      margin-top: 2px;
+    }
+
+    /* Result Card Modal */
+    .result-card {
+      width: 100%;
+      max-width: 680px;
+      max-height: 90vh;
+      overflow-y: auto;
+      border-radius: 24px;
+      padding: 26px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .result-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      padding-bottom: 14px;
+    }
+
+    .rank-badge {
+      width: 64px;
+      height: 64px;
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Outfit', sans-serif;
+      font-size: 36px;
+      font-weight: 900;
+      background: linear-gradient(135deg, var(--neon-gold), #ff6b9d);
+      color: #080d22;
+      box-shadow: 0 0 24px rgba(255, 212, 82, 0.5);
+      flex-shrink: 0;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    .stat-box {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      padding: 12px 10px;
+      text-align: center;
+    }
+
+    .stat-label { font-size: 11px; color: var(--text-sub); margin-bottom: 4px; }
+    .stat-val { font-family: 'Outfit', sans-serif; font-size: 20px; font-weight: 800; color: #fff; }
+
+    .judge-strip {
+      display: flex;
+      justify-content: space-around;
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 14px;
+      padding: 10px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .gallery-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--neon-cyan);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .photo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 12px;
+    }
+
+    .photo-item {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .photo-item img {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      object-fit: cover;
+      display: block;
+    }
+
+    .photo-item-foot {
+      padding: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .photo-item-foot span { font-size: 11px; color: var(--text-sub); }
+
+    .btn-dl {
+      border: none;
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: inherit;
+      background: var(--neon-cyan);
+      color: #061026;
+      cursor: pointer;
+    }
+
+    .empty-gallery {
+      text-align: center;
+      padding: 20px;
+      font-size: 13px;
+      color: var(--text-sub);
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 14px;
+      border: 1px dashed rgba(255, 255, 255, 0.15);
+    }
+
+    @media (max-width: 640px) {
+      .controls-grid { grid-template-columns: 1fr; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .title-card { padding: 22px 16px; }
+      #dialogue-box { flex-direction: column; align-items: flex-start; }
+    }
+    [hidden]{display:none!important}
+    #btn-map{margin:16px auto 0;display:block;background:linear-gradient(110deg,#64ffde,#38caff);color:#102137}
+    #btn-view{position:fixed;left:16px;top:92px;pointer-events:auto}
+    .flat .title-badge:after{content:' · 간편 2D'}
+    .overlay-screen{touch-action:pan-y;overflow-y:auto;align-items:safe center}
+    @media(max-width:740px){
+      #btn-view{top:100px;left:8px}.hud-btn{padding:7px 9px;font-size:11px}
+      #walk-banner{align-self:flex-end;width:calc(100% - 119px);padding:10px;gap:8px;word-break:keep-all;text-align:center}
+      #joystick-zone{width:96px;height:96px;left:12px}
+      #hud:has(#parade-hud-bar.visible) .hud-card{display:none}
+    }
+  </style>
 </head>
 <body>
+  <canvas id="game-canvas"></canvas>
+  <div id="shutter-flash"></div>
 
-<!-- ① 시작 화면 -->
-<div class="screen on" id="scrStart">
-  <div style="font-size:60px">🎉</div>
-  <h1>퍼레이드</h1>
-  <p>여기에 게임 설명을 적어요.<br>(현재는 연결 테스트용 기본 템플릿입니다)</p>
-  <button class="btn" onclick="startGame()">시작!</button>
-</div>
+  <!-- 1. TITLE SCREEN -->
+  <div id="title-screen" class="overlay-screen">
+    <div class="title-card glass">
+      <div class="title-badge">✨ EVERLAND MOONLIGHT PARADE</div>
+      <h1 class="title-main">레니와 친구들의<br />문라이트 퍼레이드</h1>
+      <p class="title-sub">
+        밤하늘 아래 화려한 LED 플로트카를 타고 에버랜드 공식 마스코트들이 행진합니다!<br />
+        명당에 자리를 잡고 음악에 맞춰 응원봉을 흔들며 마스코트들의 답례와 불꽃놀이를 촬영해 보세요.
+      </p>
 
-<!-- ② 플레이 화면 -->
-<div class="screen" id="scrPlay">
-  <div id="hud"><span id="hudTime">⏱ 10</span><span id="hudScore">⭐ 0</span></div>
-  <div id="target">🎈</div>
-</div>
+      <div class="mascot-lineup">
+        <span class="mascot-chip">🦁 레니</span>
+        <span class="mascot-chip">🎀 라라</span>
+        <span class="mascot-chip">🦊 도나</span>
+        <span class="mascot-chip">🐶 베이글</span>
+        <span class="mascot-chip">🐼 바오 판다</span>
+      </div>
 
-<!-- ③ 결과 화면 (허브 밖에서 단독 실행할 때만 보임) -->
-<div class="screen" id="scrEnd">
-  <div style="font-size:60px">🏁</div>
-  <h1>끝!</h1>
-  <p id="endText"></p>
-  <button class="btn" onclick="startGame()">다시 하기</button>
-</div>
+      <div class="controls-grid">
+        <div class="control-box">
+          <h4>💻 PC 조작</h4>
+          <p>WASD / 방향키 이동<br />마우스 드래그 / Q·E 시점<br />Space 호응 · P 촬영 · M 음소거</p>
+        </div>
+        <div class="control-box">
+          <h4>📱 모바일 터치</h4>
+          <p>좌측 가상 조이스틱 이동<br />화면 드래그 360° 시점<br />하단 리듬 &amp; 카메라 버튼</p>
+        </div>
+        <div class="control-box">
+          <h4>🎮 닌텐도 조이콘</h4>
+          <p>왼쪽 스틱 이동<br />오른쪽 스틱 시점 회전<br />A/B 호응 · X/Y/R 촬영</p>
+        </div>
+      </div>
 
-<script>
-/* =========================================================
-   ★ 에버랜드 연결 규칙 — 이 블록은 그대로 두세요 ★
-   ========================================================= */
-const EVERLAND = {
-  inHub: window.parent !== window,                 // 허브(iframe) 안에서 실행 중인지
-  // 게임이 끝나면 이 함수 하나만 호출하면 됩니다. score 는 숫자, rank 는 선택(예:'S','A','B')
-  end(score, rank){
-    if (this.inHub) parent.postMessage({ type:'EVERLAND_END', score:Number(score)||0, rank }, '*');
-    else { document.getElementById('endText').textContent = `점수 ${score}` + (rank?` · 랭크 ${rank}`:''); show('scrEnd'); }
-  },
-  // (선택) 중간에 그만둘 때
-  quit(){ if (this.inHub) parent.postMessage({ type:'EVERLAND_QUIT' }, '*'); else show('scrStart'); }
-};
-// (선택) 허브가 보내주는 시작 신호. 필요 없으면 지워도 됩니다.
-window.addEventListener('message', e => { if (e.data && e.data.type === 'EVERLAND_START') { /* e.data.ride, e.data.name */ } });
+      <button id="btn-start" class="btn-primary">퍼레이드 광장 입장하기 ✨</button>
+    </div>
+  </div>
 
-/* =========================================================
-   ↓↓↓ 여기부터 자유롭게 게임을 만드세요 (아래는 예시: 풍선 터뜨리기) ↓↓↓
-   ========================================================= */
-function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on', s.id===id)); }
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div>
+      <div class="hud-top">
+        <div class="hud-card glass">
+          <div id="hud-stage-badge" class="stage-badge">STAGE 1 · 광장 입장</div>
+          <div id="hud-stage-title" class="stage-title">명당 관람 구역으로 이동하세요</div>
+        </div>
+        <div class="hud-pill-group">
+          <button hidden id="btn-view" class="hud-btn glass">👁 1인칭</button>
+          <button id="btn-speed" class="hud-btn glass" style="display:none;">⏩ 1x 배속</button>
+          <button id="btn-mute" class="hud-btn glass">🔊 사운드 ON</button>
+        </div>
+      </div>
 
-let score=0, time=10, timer=null;
-const target = document.getElementById('target');
+      <!-- Parade Show Progress & Score -->
+      <div id="parade-hud-bar" class="glass">
+        <div class="parade-meta">
+          <div id="hud-float-name" class="float-name">1/4 오프닝 마차 · 🦁 레니 &amp; 라라</div>
+          <div class="score-readout"><span id="hud-score">0</span> PTS</div>
+        </div>
+        <div class="progress-track">
+          <div id="hud-progress" class="progress-fill"></div>
+        </div>
+        <div class="fever-row" id="fever-row">
+          <span class="fever-label">FEVER</span>
+          <div class="fever-track">
+            <div id="hud-fever" class="fever-fill"></div>
+          </div>
+          <span id="hud-time" style="color:var(--text-sub);min-width:44px;text-align:right;">00:00</span>
+        </div>
+      </div>
 
-function startGame(){
-  if (EVERLAND.inHub) parent.postMessage({type:'EVERLAND_RIDE',round:1}, '*');
-  score=0; time=10; updateHud(); moveTarget(); show('scrPlay');
-  clearInterval(timer);
-  timer = setInterval(()=>{ time--; updateHud(); if(time<=0){ clearInterval(timer); finish(); } }, 1000);
-}
-function updateHud(){
-  document.getElementById('hudTime').textContent = '⏱ '+time;
-  document.getElementById('hudScore').textContent = '⭐ '+score;
-}
-function moveTarget(){
-  const w = innerWidth-100, h = innerHeight-160;
-  target.style.left = (10+Math.random()*w)+'px';
-  target.style.top  = (70+Math.random()*h)+'px';
-}
-function hit(e){ e.preventDefault(); if(time<=0) return; score++; updateHud(); moveTarget(); }
-target.addEventListener('mousedown', hit);
-target.addEventListener('touchstart', hit, {passive:false});
+      <!-- Mascot Cheer Subtitle -->
+      <div id="mascot-subtitle">🦁 레니: "여러분 안녕! 오늘 밤 문라이트 퍼레이드에 오신 걸 환영해요!"</div>
+    </div>
 
-function finish(){
-  const rank = score>=20?'S':score>=14?'A':score>=8?'B':'C';
-  EVERLAND.end(score, rank);     // ← 끝날 때 이 한 줄!
-}
-</script>
+    <!-- Center Feedback -->
+    <div class="hud-center">
+      <div id="fever-banner">🔥 FEVER TIME! 마스코트들이 여러분을 향해 환호합니다! 🔥</div>
+      <div id="judgment-pop">PERFECT!</div>
+      <div id="combo-pop">12 COMBO</div>
+    </div>
+
+    <!-- Bottom Controls -->
+    <div class="hud-bottom">
+      <div id="walk-banner" class="glass">
+        <span id="walk-text" class="walk-text">빛나는 황금색 <b>명당 관람 구역</b>까지 걸어가세요!</span>
+        <button id="btn-auto-walk" class="hud-btn glass" style="padding:6px 12px;font-size:12px;border-color:var(--neon-gold);color:var(--neon-gold);">
+          명당으로 자동 이동 ➔
+        </button>
+      </div>
+
+      <div id="dialogue-box" class="glass">
+        <div>
+          <div class="dialogue-speaker">🎩 퍼레이드 캐스트 안내</div>
+          <div id="dialogue-text" class="dialogue-text">잠시 후 레니와 친구들의 문라이트 퍼레이드가 시작됩니다!</div>
+        </div>
+        <button id="btn-skip-brief" class="hud-btn glass" style="flex-shrink:0;font-size:12px;">안내 넘기기 ⏭</button>
+      </div>
+
+      <div id="rhythm-dock">
+        <div id="rhythm-btn" class="rhythm-ring-wrap" role="button" aria-label="리듬 호응하기">
+          <div id="rhythm-approach" class="rhythm-approach"></div>
+          <div class="rhythm-target">
+            <span>호응하기!</span>
+            <small>SPACE</small>
+          </div>
+        </div>
+        <button id="btn-photo" class="action-photo-btn" aria-label="사진 촬영">
+          <span class="icon">📸</span>
+          <span class="label">촬영 (P)</span>
+          <span id="photo-count" class="count">0 / 12</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile Virtual Joystick -->
+  <div id="joystick-zone">
+    <div id="joystick-knob"></div>
+  </div>
+
+  <!-- Photo Toast -->
+  <div id="photo-toast" class="glass">
+    <img id="photo-toast-img" src="" alt="촬영된 사진" />
+    <div class="toast-info">
+      <div>📸 찰칵! 앨범에 저장됨</div>
+      <div id="photo-toast-sub" class="toast-sub">1 / 12장</div>
+    </div>
+  </div>
+
+  <!-- 6. RESULT CARD -->
+  <div id="result-screen" class="overlay-screen hidden">
+    <div class="result-card glass">
+      <div class="result-header">
+        <div>
+          <div class="title-badge" style="margin-bottom:6px;">🌙 MOONLIGHT PARADE COMPLETE</div>
+          <h2 style="font-size:23px;font-weight:900;">레니와 친구들 퍼레이드 관람 결과</h2>
+        </div>
+        <div id="res-rank" class="rank-badge">S</div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">최종 점수</div>
+          <div id="res-score" class="stat-val" style="color:var(--neon-gold);">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">최대 콤보</div>
+          <div id="res-combo" class="stat-val" style="color:var(--neon-cyan);">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">피버 발동</div>
+          <div id="res-fever" class="stat-val" style="color:var(--neon-magenta);">0회</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">촬영 사진</div>
+          <div id="res-photos" class="stat-val">0장</div>
+        </div>
+      </div>
+
+      <div class="judge-strip">
+        <span style="color:#ffd452;">PERFECT <b id="res-perfect">0</b></span>
+        <span style="color:#38f2ff;">GREAT <b id="res-great">0</b></span>
+        <span style="color:#8dff9b;">GOOD <b id="res-good">0</b></span>
+        <span style="color:#ff6b8b;">MISS <b id="res-miss">0</b></span>
+      </div>
+
+      <div class="gallery-title">
+        <span>📷 나의 문라이트 포토 앨범</span>
+        <span style="font-size:12px;color:var(--text-sub);font-weight:600;">개별 PNG 저장 가능</span>
+      </div>
+      <div id="photo-gallery" class="photo-grid"></div>
+
+      <button hidden id="btn-map" class="btn-primary">점수 기록하고 지도로</button>
+      <button id="btn-replay" class="btn-primary">다시 관람하기 ✨</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import {THREE} from '../../engine/everland-engine.js';
+    import {tourPlaza} from '../tour-plaza.js';
+    (() => {
+      'use strict';
+
+      // =========================================================
+      // 1. WEB AUDIO PROCEDURAL SOUND ENGINE (120 BPM Moonlight)
+      // =========================================================
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.masterGain = null;
+          this.muted = false;
+          this.stepIndex = 0;
+          this.melodyNotes = [
+            523.25, 659.25, 783.99, 1046.5, 987.77, 783.99, 659.25, 783.99,
+            587.33, 698.46, 880.0, 1174.66, 1046.5, 880.0, 783.99, 659.25
+          ];
+          this.bassNotes = [
+            130.81, 130.81, 164.81, 196.0, 110.0, 110.0, 146.83, 196.0
+          ];
+        }
+
+        init() {
+          try {
+            if (!this.ctx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              this.ctx = new AudioCtx();
+              this.masterGain = this.ctx.createGain();
+              this.masterGain.gain.value = this.muted ? 0 : 0.45;
+              this.masterGain.connect(this.ctx.destination);
+            }
+            if (this.ctx.state === 'suspended') {
+              this.ctx.resume();
+            }
+          } catch (e) {
+            console.warn('Web Audio init skipped:', e);
+          }
+        }
+
+        toggleMute() {
+          this.muted = !this.muted;
+          if (this.masterGain && this.ctx) {
+            this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 0.45, this.ctx.currentTime, 0.03);
+          }
+          return this.muted;
+        }
+
+        playBeatStep(isFever) {
+          if (!this.ctx || this.muted) return;
+          try {
+            const now = this.ctx.currentTime;
+            const step = this.stepIndex++;
+
+            // Kick
+            const kickOsc = this.ctx.createOscillator();
+            const kickGain = this.ctx.createGain();
+            kickOsc.type = 'sine';
+            kickOsc.frequency.setValueAtTime(140, now);
+            kickOsc.frequency.exponentialRampToValueAtTime(42, now + 0.12);
+            kickGain.gain.setValueAtTime(0.45, now);
+            kickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+            kickOsc.connect(kickGain);
+            kickGain.connect(this.masterGain);
+            kickOsc.start(now);
+            kickOsc.stop(now + 0.15);
+
+            // Snare / Hi-hat on off-beats
+            if (step % 2 === 1) {
+              this.playNoiseBurst(0.07, 0.14, 1800);
+            }
+
+            // Sparkling synth melody
+            const freq = this.melodyNotes[step % this.melodyNotes.length] * (isFever ? 1.122 : 1);
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = isFever ? 'triangle' : 'sine';
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(0.18, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+            osc.connect(gain);
+            gain.connect(this.masterGain);
+            osc.start(now);
+            osc.stop(now + 0.36);
+
+            // Warm bass every 2 beats
+            if (step % 2 === 0) {
+              const bassFreq = this.bassNotes[Math.floor(step / 2) % this.bassNotes.length];
+              const bOsc = this.ctx.createOscillator();
+              const bGain = this.ctx.createGain();
+              bOsc.type = 'triangle';
+              bOsc.frequency.setValueAtTime(bassFreq, now);
+              bGain.gain.setValueAtTime(0.22, now);
+              bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+              bOsc.connect(bGain);
+              bGain.connect(this.masterGain);
+              bOsc.start(now);
+              bOsc.stop(now + 0.44);
+            }
+          } catch (e) {}
+        }
+
+        playNoiseBurst(duration, volume, filterFreq) {
+          if (!this.ctx || this.muted) return;
+          const bufferSize = Math.floor(this.ctx.sampleRate * duration);
+          const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = buffer;
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'highpass';
+          filter.frequency.value = filterFreq;
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(volume, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.masterGain);
+          noise.start();
+        }
+
+        playHit(quality, combo) {
+          if (!this.ctx || this.muted) return;
+          try {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            if (quality === 'MISS') {
+              osc.type = 'sawtooth';
+              osc.frequency.setValueAtTime(160, now);
+              osc.frequency.linearRampToValueAtTime(110, now + 0.14);
+              gain.gain.setValueAtTime(0.16, now);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+            } else {
+              const base = quality === 'PERFECT' ? 880 : quality === 'GREAT' ? 740 : 620;
+              const pitchBoost = Math.min(combo * 14, 320);
+              osc.type = 'triangle';
+              osc.frequency.setValueAtTime(base + pitchBoost, now);
+              osc.frequency.exponentialRampToValueAtTime((base + pitchBoost) * 1.25, now + 0.12);
+              gain.gain.setValueAtTime(0.24, now);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+            }
+            osc.connect(gain);
+            gain.connect(this.masterGain);
+            osc.start(now);
+            osc.stop(now + 0.24);
+          } catch (e) {}
+        }
+
+        playFeverFanfare() {
+          if (!this.ctx || this.muted) return;
+          try {
+            const notes = [523.25, 659.25, 783.99, 1046.5];
+            notes.forEach((n, i) => {
+              const now = this.ctx.currentTime + i * 0.08;
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = 'triangle';
+              osc.frequency.setValueAtTime(n, now);
+              gain.gain.setValueAtTime(0.26, now);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+              osc.connect(gain);
+              gain.connect(this.masterGain);
+              osc.start(now);
+              osc.stop(now + 0.46);
+            });
+            this.playNoiseBurst(0.6, 0.18, 600);
+          } catch (e) {}
+        }
+
+        playShutter() {
+          if (!this.ctx || this.muted) return;
+          try {
+            this.playNoiseBurst(0.06, 0.35, 1200);
+            const now = this.ctx.currentTime + 0.04;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(900, now);
+            osc.frequency.exponentialRampToValueAtTime(300, now + 0.04);
+            gain.gain.setValueAtTime(0.12, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+            osc.connect(gain);
+            gain.connect(this.masterGain);
+            osc.start(now);
+            osc.stop(now + 0.06);
+          } catch (e) {}
+        }
+
+        playFireworkBoom() {
+          if (!this.ctx || this.muted) return;
+          try {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(110, now);
+            osc.frequency.exponentialRampToValueAtTime(28, now + 0.55);
+            gain.gain.setValueAtTime(0.5, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+            osc.connect(gain);
+            gain.connect(this.masterGain);
+            osc.start(now);
+            osc.stop(now + 0.62);
+            this.playNoiseBurst(0.35, 0.22, 400);
+          } catch (e) {}
+        }
+      }
+
+      const sound = new SoundEngine();
+
+      // =========================================================
+      // 2. GAME STATE & CONSTANTS
+      // =========================================================
+      const PARADE_DURATION = 90;
+      const BEAT_INTERVAL = 0.5;
+      const MAX_PHOTOS = 12;
+
+      const state = {
+        stage: 'TITLE',
+        speedMult: 1,
+        paradeTime: 0,
+        beatTimer: 0,
+        beatCount: 0,
+        hitThisBeat: false,
+
+        playerPos: new THREE.Vector3(0, 1.65, 14),
+        yaw: 0,
+        pitch: 0.05,
+        autoWalking: false,
+
+        briefTimer: 0,
+        briefStep: 0,
+        castWalkingToBooth: false,
+
+        score: 0,
+        combo: 0,
+        maxCombo: 0,
+        feverGauge: 0,
+        feverActive: false,
+        feverTimer: 0,
+        feverCount: 0,
+        judges: { PERFECT: 0, GREAT: 0, GOOD: 0, MISS: 0 },
+
+        photos: [],
+        stickSwing: 0,
+        lastFloatIdx: -1,
+
+        keys: {},
+        joyVec: { x: 0, y: 0 },
+        isDragging: false,
+        lastPointer: { x: 0, y: 0 },
+        gpPrevButtons: []
+      };
+
+      // DOM References
+      const canvas = document.getElementById('game-canvas');
+      const titleScreen = document.getElementById('title-screen');
+      const resultScreen = document.getElementById('result-screen');
+      const hud = document.getElementById('hud');
+      const hudStageBadge = document.getElementById('hud-stage-badge');
+      const hudStageTitle = document.getElementById('hud-stage-title');
+      const btnSpeed = document.getElementById('btn-speed');
+      const btnMute = document.getElementById('btn-mute');
+      const paradeHudBar = document.getElementById('parade-hud-bar');
+      const hudFloatName = document.getElementById('hud-float-name');
+      const hudScore = document.getElementById('hud-score');
+      const hudProgress = document.getElementById('hud-progress');
+      const hudFever = document.getElementById('hud-fever');
+      const feverRow = document.getElementById('fever-row');
+      const hudTime = document.getElementById('hud-time');
+      const mascotSubtitle = document.getElementById('mascot-subtitle');
+      const judgmentPop = document.getElementById('judgment-pop');
+      const comboPop = document.getElementById('combo-pop');
+      const feverBanner = document.getElementById('fever-banner');
+      const walkBanner = document.getElementById('walk-banner');
+      const walkText = document.getElementById('walk-text');
+      const btnAutoWalk = document.getElementById('btn-auto-walk');
+      const dialogueBox = document.getElementById('dialogue-box');
+      const dialogueText = document.getElementById('dialogue-text');
+      const btnSkipBrief = document.getElementById('btn-skip-brief');
+      const rhythmDock = document.getElementById('rhythm-dock');
+      const rhythmBtn = document.getElementById('rhythm-btn');
+      const rhythmApproach = document.getElementById('rhythm-approach');
+      const btnPhoto = document.getElementById('btn-photo');
+      const photoCountEl = document.getElementById('photo-count');
+      const joystickZone = document.getElementById('joystick-zone');
+      const joystickKnob = document.getElementById('joystick-knob');
+      const shutterFlash = document.getElementById('shutter-flash');
+      const photoToast = document.getElementById('photo-toast');
+      const photoToastImg = document.getElementById('photo-toast-img');
+      const photoToastSub = document.getElementById('photo-toast-sub');
+
+      // Subtitle helper
+      let subtitleTimeout = null;
+      function showMascotSubtitle(text, durationMs = 3400) {
+        mascotSubtitle.textContent = text;
+        mascotSubtitle.classList.add('show');
+        clearTimeout(subtitleTimeout);
+        subtitleTimeout = setTimeout(() => {
+          mascotSubtitle.classList.remove('show');
+        }, durationMs);
+      }
+
+      // =========================================================
+      // 3. THREE.JS SCENE, RENDERER & LIGHTING (60fps Optimized)
+      // =========================================================
+      const tour=tourPlaza('parade',canvas);
+      const {scene,view,park}=tour;
+      const renderer=view.renderer;
+      if(renderer){renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;}
+
+      const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.1, 220);
+      scene.add(camera);
+
+      // Optimized Lights
+      scene.add(new THREE.AmbientLight(0x2d3c74, 0.95));
+      scene.add(new THREE.HemisphereLight(0x5a72c8, 0x101428, 0.7));
+
+      const moonLight = new THREE.DirectionalLight(0xb2ceff, 0.8);
+      moonLight.position.set(20, 45, -30);
+      scene.add(moonLight);
+
+      const floatLight1 = new THREE.PointLight(0x38f2ff, 2.4, 28);
+      floatLight1.position.set(-40, 4.5, -5);
+      scene.add(floatLight1);
+
+      const floatLight2 = new THREE.PointLight(0xff4fd8, 1.4, 20);
+      floatLight2.position.set(0, 2.5, 3);
+      scene.add(floatLight2);
+
+      const fireworkLight = new THREE.PointLight(0xffd452, 0, 65);
+      fireworkLight.position.set(0, 18, -18);
+      scene.add(fireworkLight);
+
+      function createGlowTexture(colorHex) {
+        const c = document.createElement('canvas');
+        c.width = 64;
+        c.height = 64;
+        const ctx = c.getContext('2d');
+        const grad = ctx.createRadialGradient(32, 32, 2, 32, 32, 32);
+        grad.addColorStop(0, 'rgba(255,255,255,1)');
+        grad.addColorStop(0.3, colorHex);
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 64, 64);
+        return new THREE.CanvasTexture(c);
+      }
+
+      const glowCyanTex = createGlowTexture('rgba(56,242,255,0.85)');
+      const glowGoldTex = createGlowTexture('rgba(255,212,82,0.85)');
+      const glowMagentaTex = createGlowTexture('rgba(255,79,216,0.85)');
+
+      // =========================================================
+      // 4. ENVIRONMENT: NIGHT SKY, PARADE STREET, LANDMARKS
+      // =========================================================
+      const starGeo = new THREE.BufferGeometry();
+      const starCount = 650;
+      const starPos = new Float32Array(starCount * 3);
+      const starColors = new Float32Array(starCount * 3);
+      for (let i = 0; i < starCount; i++) {
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.random() * Math.PI * 0.45;
+        const r = 110 + Math.random() * 40;
+        starPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+        starPos[i * 3 + 1] = r * Math.cos(phi) + 8;
+        starPos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+        const tint = Math.random();
+        starColors[i * 3] = tint > 0.7 ? 1 : 0.75;
+        starColors[i * 3 + 1] = tint > 0.4 ? 0.92 : 0.85;
+        starColors[i * 3 + 2] = 1;
+      }
+      starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+      starGeo.setAttribute('color', new THREE.BufferAttribute(starColors, 3));
+      scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ size: 1.1, vertexColors: true, transparent: true, opacity: 0.9 })));
+
+      const moonMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(4.2, 20, 20),
+        new THREE.MeshBasicMaterial({ color: 0xfff5d6 })
+      );
+      moonMesh.position.set(28, 42, -75);
+      scene.add(moonMesh);
+
+      const plazaGround = new THREE.Mesh(
+        new THREE.PlaneGeometry(160, 100),
+        new THREE.MeshStandardMaterial({ color: 0x0d1226, roughness: 0.85, metalness: 0.1 })
+      );
+      plazaGround.rotation.x = -Math.PI / 2;
+      scene.add(plazaGround);
+
+      const paradeRoad = new THREE.Mesh(
+        new THREE.PlaneGeometry(140, 12),
+        new THREE.MeshStandardMaterial({ color: 0x151c38, roughness: 0.5, metalness: 0.25 })
+      );
+      paradeRoad.rotation.x = -Math.PI / 2;
+      paradeRoad.position.set(0, 0.02, -5);
+      scene.add(paradeRoad);
+
+      const curbMat = new THREE.MeshBasicMaterial({ color: 0x38f2ff });
+      [-11, 1.1].forEach(zPos => {
+        const curb = new THREE.Mesh(new THREE.BoxGeometry(130, 0.08, 0.18), curbMat);
+        curb.position.set(0, 0.05, zPos);
+        scene.add(curb);
+      });
+
+
+      // Distant Castle Silhouette
+      const bgCastle = new THREE.Group();
+      bgCastle.position.set(24, 0, -48);
+      const castleMat = new THREE.MeshStandardMaterial({ color: 0x181f44, emissive: 0x1b2458, emissiveIntensity: 0.6 });
+      [[0, 10, 0, 4.5, 20], [-5, 7, 1, 2.5, 14], [5, 7, 1, 2.5, 14], [-9, 5, 2, 2, 10], [9, 5, 2, 2, 10]].forEach(([x, y, z, r, h]) => {
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.8, r, h, 8), castleMat);
+        body.position.set(x, y, z);
+        bgCastle.add(body);
+        const roof = new THREE.Mesh(new THREE.ConeGeometry(r * 1.05, 5, 8), new THREE.MeshBasicMaterial({ color: 0x9b6bff }));
+        roof.position.set(x, y + h / 2 + 2.5, z);
+        bgCastle.add(roof);
+      });
+      scene.add(bgCastle);
+
+      // Streetlamps
+      const lampMat = new THREE.MeshStandardMaterial({ color: 0x222b4d, metalness: 0.6, roughness: 0.3 });
+      const bulbMat = new THREE.MeshBasicMaterial({ color: 0xffe082 });
+      for (let x = -30; x <= 30; x += 10) {
+        [6.5, -13.5].forEach(z => {
+          if(x===0) return; // Keep the route to the viewing spot clear.
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 4.5, 8), lampMat);
+          pole.position.set(x, 2.25, z);
+          scene.add(pole);
+          const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 10), bulbMat);
+          bulb.position.set(x, 4.6, z);
+          scene.add(bulb);
+          const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowGoldTex, transparent: true, blending: THREE.AdditiveBlending }));
+          halo.scale.set(2.2, 2.2, 1);
+          halo.position.set(x, 4.6, z);
+          scene.add(halo);
+        });
+      }
+
+      // Safety Rope Barrier
+      const postMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.8, roughness: 0.25 });
+      const ropeMat = new THREE.MeshBasicMaterial({ color: 0xff4fd8 });
+      for (let x = -24; x <= 24; x += 3) {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.0, 8), postMat);
+        post.position.set(x, 0.5, 2.2);
+        scene.add(post);
+        if (x < 24) {
+          const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 3, 6), ropeMat);
+          rope.rotation.z = Math.PI / 2;
+          rope.position.set(x + 1.5, 0.82, 2.2);
+          scene.add(rope);
+        }
+      }
+
+      // Viewing Spot
+      const spotGroup = new THREE.Group();
+      spotGroup.position.set(0, 0.06, 3.2);
+      const spotRing = new THREE.Mesh(new THREE.RingGeometry(0.95, 1.25, 32), new THREE.MeshBasicMaterial({ color: 0xffd452, side: THREE.DoubleSide }));
+      spotRing.rotation.x = -Math.PI / 2;
+      spotGroup.add(spotRing);
+      const spotInner = new THREE.Mesh(new THREE.CircleGeometry(0.9, 32), new THREE.MeshBasicMaterial({ color: 0x38f2ff, transparent: true, opacity: 0.22, side: THREE.DoubleSide }));
+      spotInner.rotation.x = -Math.PI / 2;
+      spotGroup.add(spotInner);
+      const spotBeacon = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.7, 4), new THREE.MeshBasicMaterial({ color: 0xffd452 }));
+      spotBeacon.rotation.x = Math.PI;
+      spotBeacon.position.y = 2.4;
+      spotGroup.add(spotBeacon);
+      scene.add(spotGroup);
+
+      // Control Booth
+      const boothGroup = new THREE.Group();
+      boothGroup.position.set(-12, 0, 3.8);
+      const boothBase = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.2, 1.4), new THREE.MeshStandardMaterial({ color: 0x1d2b58, emissive: 0x0f1a3d }));
+      boothBase.position.y = 0.6;
+      boothGroup.add(boothBase);
+      const boothTrim = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.1, 1.5), new THREE.MeshBasicMaterial({ color: 0x38f2ff }));
+      boothTrim.position.y = 1.22;
+      boothGroup.add(boothTrim);
+      scene.add(boothGroup);
+
+      // Exit Gate
+      const exitGate = new THREE.Group();
+      exitGate.position.set(0, 0, 16);
+      const gateMat = new THREE.MeshBasicMaterial({ color: 0x38f2ff });
+      const leftPillar = new THREE.Mesh(new THREE.BoxGeometry(0.35, 3.6, 0.35), gateMat);
+      leftPillar.position.set(-2.2, 1.8, 0);
+      const rightPillar = new THREE.Mesh(new THREE.BoxGeometry(0.35, 3.6, 0.35), gateMat);
+      rightPillar.position.set(2.2, 1.8, 0);
+      const topBar = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.4, 0.4), new THREE.MeshBasicMaterial({ color: 0xffd452 }));
+      topBar.position.set(0, 3.6, 0);
+      exitGate.add(leftPillar, rightPillar, topBar);
+      exitGate.visible = false;
+      scene.add(exitGate);
+
+      // =========================================================
+      // 5. AUDIENCE & CAST NPCs
+      // =========================================================
+      const audienceNPCs = [];
+      const stickColors = [0x38f2ff, 0xff4fd8, 0xffd452, 0x7cff6b, 0x9b6bff];
+
+      function cheerBear(shirtColor,stickColor,staff=false) {
+        const {root:g,armRGroup:rightArm}=staff?tour.bear('guide'):tour.bear('guest',shirtColor,stickColor);
+        rightArm.rotation.x=Math.PI;
+        const stick=new THREE.Mesh(new THREE.CylinderGeometry(.045,.035,.62,8),new THREE.MeshBasicMaterial({color:stickColor}));
+        stick.position.set(.09,-.68,0);rightArm.add(stick);
+        g.userData.rightArm = rightArm;
+        g.userData.phase = Math.random() * Math.PI * 2;
+        return g;
+      }
+
+      const audienceX = [-13, -11, -9, -7, -5, -3.5, -2.4, 2.4, 3.6, 5.2, 7.2, 9.2, 11.4, 13.5];
+      audienceX.forEach((x, idx) => {
+        const shirt = [0x3949ab, 0x8e24aa, 0x00897b, 0xd81b60, 0x5e35b1][idx % 5];
+        const npc = cheerBear(shirt,stickColors[idx % stickColors.length]);
+        npc.position.set(x, 0, 3.0 + (idx % 2) * 0.45);
+        npc.rotation.y = Math.PI;
+        scene.add(npc);
+        audienceNPCs.push(npc);
+      });
+
+      const castNPC=cheerBear(null,0xffd452,true);
+      castNPC.position.set(0, 0, 1.2);
+      castNPC.rotation.y = 0;
+      scene.add(castNPC);
+
+      // =========================================================
+      // 6. EVERLAND OFFICIAL MASCOT 3D MODELS
+      //    (Lenny, Lara, Donna, Baygle, Bao Panda + LED Dancers)
+      // =========================================================
+      function addMascotFace(headGroup, noseColor = 0x3b2314, blushColor = 0xff8fab, isPanda = false) {
+        const eyeMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
+        const shineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+        [-0.14, 0.14].forEach(x => {
+          if (isPanda) {
+            const patch = new THREE.Mesh(new THREE.SphereGeometry(0.115, 10, 10), eyeMat);
+            patch.scale.set(1.0, 1.2, 0.45);
+            patch.position.set(x * 1.15, 0.05, 0.34);
+            headGroup.add(patch);
+          }
+          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), eyeMat);
+          eye.position.set(x, 0.06, 0.38);
+          headGroup.add(eye);
+          const shine = new THREE.Mesh(new THREE.SphereGeometry(0.02, 6, 6), shineMat);
+          shine.position.set(x + 0.018, 0.08, 0.425);
+          headGroup.add(shine);
+
+          // Blush cheeks
+          const blush = new THREE.Mesh(
+            new THREE.SphereGeometry(0.06, 8, 8),
+            new THREE.MeshBasicMaterial({ color: blushColor, transparent: true, opacity: 0.7 })
+          );
+          blush.scale.set(1.2, 0.65, 0.4);
+          blush.position.set(x * 1.55, -0.04, 0.35);
+          headGroup.add(blush);
+        });
+
+        // Cute snout & nose
+        const nose = new THREE.Mesh(new THREE.SphereGeometry(0.052, 8, 8), new THREE.MeshBasicMaterial({ color: noseColor }));
+        nose.scale.set(1.25, 0.85, 0.8);
+        nose.position.set(0, -0.02, 0.41);
+        headGroup.add(nose);
+      }
+
+      function createMascotBase(config) {
+        const root = new THREE.Group();
+        const bodyGroup = new THREE.Group();
+        root.add(bodyGroup);
+
+        // Legs
+        const legMat = new THREE.MeshStandardMaterial({ color: config.legColor, roughness: 0.6 });
+        [-0.16, 0.16].forEach(x => {
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.52, 8), legMat);
+          leg.position.set(x, 0.26, 0);
+          bodyGroup.add(leg);
+        });
+
+        // Torso / Dress
+        const torsoGeo = config.isDress
+          ? new THREE.ConeGeometry(0.46, 0.92, 12)
+          : new THREE.CylinderGeometry(0.28, 0.34, 0.82, 10);
+        const torsoMat = new THREE.MeshStandardMaterial({
+          color: config.outfitColor,
+          emissive: config.ledColor,
+          emissiveIntensity: 0.35,
+          roughness: 0.4
+        });
+        const torso = new THREE.Mesh(torsoGeo, torsoMat);
+        torso.position.y = config.isDress ? 0.92 : 0.9;
+        bodyGroup.add(torso);
+
+        // LED Waist / Collar Trim
+        const trim = new THREE.Mesh(
+          new THREE.TorusGeometry(config.isDress ? 0.34 : 0.31, 0.04, 8, 18),
+          new THREE.MeshBasicMaterial({ color: config.ledColor })
+        );
+        trim.rotation.x = Math.PI / 2;
+        trim.position.y = config.isDress ? 0.56 : 0.72;
+        bodyGroup.add(trim);
+
+        // Arms (Left & Right)
+        const armMat = new THREE.MeshStandardMaterial({ color: config.armColor, roughness: 0.5 });
+        const leftArm = new THREE.Group();
+        leftArm.position.set(-0.34, 1.18, 0);
+        const lMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.085, 0.52, 8), armMat);
+        lMesh.position.y = 0.2;
+        leftArm.add(lMesh);
+        bodyGroup.add(leftArm);
+
+        const rightArm = new THREE.Group();
+        rightArm.position.set(0.34, 1.18, 0);
+        const rMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.085, 0.52, 8), armMat);
+        rMesh.position.y = 0.2;
+        rightArm.add(rMesh);
+        bodyGroup.add(rightArm);
+
+        // Head
+        const headGroup = new THREE.Group();
+        headGroup.position.set(0, 1.66, 0);
+        const headMesh = new THREE.Mesh(
+          new THREE.SphereGeometry(0.4, 14, 14),
+          new THREE.MeshStandardMaterial({ color: config.faceColor, roughness: 0.45 })
+        );
+        headGroup.add(headMesh);
+        bodyGroup.add(headGroup);
+
+        root.userData = {
+          name: config.name,
+          bodyGroup,
+          headGroup,
+          leftArm,
+          rightArm,
+          baseY: 0,
+          phase: Math.random() * Math.PI * 2,
+          cheerLines: config.cheerLines || []
+        };
+        return root;
+      }
+
+      // 1) 레니 (Lenny - White Lion, golden LED mane, blue/gold prince cape & crown)
+      function createLenny() {
+        const m = createMascotBase({
+          name: '🦁 레니',
+          faceColor: 0xfff3dc,
+          outfitColor: 0x1d4ed8,
+          ledColor: 0xffd452,
+          armColor: 0xfff3dc,
+          legColor: 0x1e3a8a,
+          isDress: false,
+          cheerLines: [
+            '🦁 레니: "여러분! 응원봉을 높이 흔들어 주세요! 최고예요!"',
+            '🦁 레니: "문라이트 퍼레이드와 함께 빛나는 밤을 만들어요!"'
+          ]
+        });
+        const { headGroup, bodyGroup } = m.userData;
+        addMascotFace(headGroup, 0xc26d3a, 0xff9eb5);
+
+        // Lush golden mane with glowing LED rim
+        const mane = new THREE.Mesh(
+          new THREE.TorusGeometry(0.42, 0.14, 10, 16),
+          new THREE.MeshStandardMaterial({ color: 0xf5b731, emissive: 0xd97706, emissiveIntensity: 0.35 })
+        );
+        mane.position.z = -0.06;
+        headGroup.add(mane);
+
+        const maneLed = new THREE.Mesh(
+          new THREE.TorusGeometry(0.54, 0.03, 8, 24),
+          new THREE.MeshBasicMaterial({ color: 0xffea8a })
+        );
+        maneLed.position.z = -0.06;
+        headGroup.add(maneLed);
+
+        // Round lion ears
+        [-0.3, 0.3].forEach(x => {
+          const ear = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), new THREE.MeshStandardMaterial({ color: 0xfff3dc }));
+          ear.position.set(x, 0.34, 0.04);
+          headGroup.add(ear);
+        });
+
+        // Royal Golden Crown
+        const crown = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.16, 0.12, 0.16, 6),
+          new THREE.MeshBasicMaterial({ color: 0xffd452 })
+        );
+        crown.position.set(0, 0.48, 0.02);
+        headGroup.add(crown);
+
+        // Blue & Gold Prince Cape
+        const cape = new THREE.Mesh(
+          new THREE.BoxGeometry(0.7, 0.85, 0.08),
+          new THREE.MeshStandardMaterial({ color: 0x1e40af, emissive: 0x3b82f6, emissiveIntensity: 0.35 })
+        );
+        cape.position.set(0, 0.9, -0.32);
+        cape.rotation.x = 0.22;
+        bodyGroup.add(cape);
+
+        m.scale.setScalar(1.18);
+        return m;
+      }
+
+      // 2) 라라 (Lara - Lioness, big pink ribbon/tiara, pink/lavender LED princess dress)
+      function createLara() {
+        const m = createMascotBase({
+          name: '🎀 라라',
+          faceColor: 0xfff3dc,
+          outfitColor: 0xec4899,
+          ledColor: 0xf9a8d4,
+          armColor: 0xfff3dc,
+          legColor: 0xf472b6,
+          isDress: true,
+          cheerLines: [
+            '🎀 라라: "와~ 여러분의 반짝이는 응원봉이 정말 예뻐요!"',
+            '🎀 라라: "모두 함께 리듬에 맞춰 춤춰요~!"'
+          ]
+        });
+        const { headGroup } = m.userData;
+        addMascotFace(headGroup, 0xd9778b, 0xff85b3);
+
+        // Lioness ears
+        [-0.3, 0.3].forEach(x => {
+          const ear = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), new THREE.MeshStandardMaterial({ color: 0xfff3dc }));
+          ear.position.set(x, 0.34, 0.02);
+          headGroup.add(ear);
+        });
+
+        // Big Pink LED Ribbon + Tiara
+        const ribMat = new THREE.MeshBasicMaterial({ color: 0xff4fd8 });
+        const ribL = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.26, 4), ribMat);
+        ribL.position.set(-0.16, 0.44, 0.05);
+        ribL.rotation.z = -Math.PI / 2;
+        const ribR = ribL.clone();
+        ribR.position.x = 0.16;
+        ribR.rotation.z = Math.PI / 2;
+        const ribCenter = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffd452 }));
+        ribCenter.position.set(0, 0.44, 0.08);
+        headGroup.add(ribL, ribR, ribCenter);
+
+        m.scale.setScalar(1.15);
+        return m;
+      }
+
+      // 3) 도나 (Donna - Fennec Fox, huge pointed ears, mint/gold fairy outfit & glowing star wand)
+      function createDonna() {
+        const m = createMascotBase({
+          name: '🦊 도나',
+          faceColor: 0xffe4c4,
+          outfitColor: 0x2dd4bf,
+          ledColor: 0xffd452,
+          armColor: 0xffe4c4,
+          legColor: 0x0f766e,
+          isDress: true,
+          cheerLines: [
+            '🦊 도나: "반짝반짝 별빛 마법을 여러분께 보내드릴게요~!"',
+            '🦊 도나: "요정 숲의 빛처럼 환하게 웃어주세요!"'
+          ]
+        });
+        const { headGroup, rightArm } = m.userData;
+        addMascotFace(headGroup, 0x4b2e20, 0xff9a8b);
+
+        // Huge Pointed Fennec Fox Ears
+        const earOuterMat = new THREE.MeshStandardMaterial({ color: 0xffd6a5, roughness: 0.5 });
+        const earInnerMat = new THREE.MeshBasicMaterial({ color: 0xffb3c6 });
+        [-0.36, 0.36].forEach((x, idx) => {
+          const ear = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.62, 6), earOuterMat);
+          ear.position.set(x, 0.38, 0);
+          ear.rotation.z = idx === 0 ? 0.55 : -0.55;
+          headGroup.add(ear);
+
+          const inner = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.42, 6), earInnerMat);
+          inner.position.set(x * 0.96, 0.36, 0.08);
+          inner.rotation.z = idx === 0 ? 0.55 : -0.55;
+          headGroup.add(inner);
+        });
+
+        // Glowing Star Wand in Right Hand
+        const wandStick = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.55, 6), new THREE.MeshBasicMaterial({ color: 0xffd452 }));
+        wandStick.position.set(0, 0.55, 0);
+        const wandStar = new THREE.Mesh(new THREE.OctahedronGeometry(0.13, 0), new THREE.MeshBasicMaterial({ color: 0xfff59d }));
+        wandStar.position.set(0, 0.86, 0);
+        rightArm.add(wandStick, wandStar);
+
+        m.scale.setScalar(1.15);
+        return m;
+      }
+
+      // 4) 베이글 (Baygle - Beagle, floppy brown ears, neon headset & hip LED dance jacket)
+      function createBaygle() {
+        const m = createMascotBase({
+          name: '🐶 베이글',
+          faceColor: 0xfff7ed,
+          outfitColor: 0x7c3aed,
+          ledColor: 0x38f2ff,
+          armColor: 0x8b5cf6,
+          legColor: 0x1e1b4b,
+          isDress: false,
+          cheerLines: [
+            '🐶 베이글: "Drop the Beat! 모두 소리 질러~!!"',
+            '🐶 베이글: "리듬에 몸을 맡겨! 오늘 밤 주인공은 바로 너!"'
+          ]
+        });
+        const { headGroup } = m.userData;
+        addMascotFace(headGroup, 0x261710, 0xff8fab);
+
+        // Floppy Brown Beagle Ears
+        const beagleEarMat = new THREE.MeshStandardMaterial({ color: 0x7c4a21, roughness: 0.6 });
+        [-0.42, 0.42].forEach((x, idx) => {
+          const ear = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.48, 0.24), beagleEarMat);
+          ear.position.set(x, -0.02, 0.02);
+          ear.rotation.z = idx === 0 ? 0.18 : -0.18;
+          headGroup.add(ear);
+        });
+
+        // Neon DJ Headset
+        const band = new THREE.Mesh(
+          new THREE.TorusGeometry(0.43, 0.04, 8, 20, Math.PI),
+          new THREE.MeshBasicMaterial({ color: 0x38f2ff })
+        );
+        band.position.y = 0.06;
+        headGroup.add(band);
+        [-0.44, 0.44].forEach(x => {
+          const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.08, 10), new THREE.MeshBasicMaterial({ color: 0xff4fd8 }));
+          cup.rotation.z = Math.PI / 2;
+          cup.position.set(x, 0.08, 0.02);
+          headGroup.add(cup);
+        });
+
+        m.scale.setScalar(1.18);
+        return m;
+      }
+
+      // 5) 바오 판다 (Bao Panda - round white face, black ears/patches, black shoulder band, green LED bamboo)
+      function createBaoPanda() {
+        const m = createMascotBase({
+          name: '🐼 바오 판다',
+          faceColor: 0xffffff,
+          outfitColor: 0xffffff,
+          ledColor: 0x4ade80,
+          armColor: 0x18181b,
+          legColor: 0x18181b,
+          isDress: false,
+          cheerLines: [
+            '🐼 바오 판다: "안녕~! 대나무 응원봉 흔들며 같이 놀자!"',
+            '🐼 바오 판다: "바오 패밀리도 문라이트 퍼레이드를 응원해요!"'
+          ]
+        });
+        const { headGroup, bodyGroup, rightArm } = m.userData;
+        addMascotFace(headGroup, 0x18181b, 0xff9eb5, true);
+
+        // Black Panda Ears
+        const blackMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.7 });
+        [-0.31, 0.31].forEach(x => {
+          const ear = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 10), blackMat);
+          ear.position.set(x, 0.34, 0);
+          headGroup.add(ear);
+        });
+
+        // Black Shoulder Band
+        const band = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.22, 10), blackMat);
+        band.position.y = 1.18;
+        bodyGroup.add(band);
+
+        // Green LED Bamboo Lightstick
+        const bamboo = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.65, 8), new THREE.MeshBasicMaterial({ color: 0x4ade80 }));
+        bamboo.position.set(0, 0.58, 0);
+        rightArm.add(bamboo);
+
+        m.scale.setScalar(1.18);
+        return m;
+      }
+
+      // Marching LED Ribbon Dancer (between floats)
+      function createLedDancer(colorHex) {
+        const d = cheerBear(colorHex,colorHex);
+        const ribbon = new THREE.Mesh(
+          new THREE.TorusGeometry(0.35, 0.04, 6, 16),
+          new THREE.MeshBasicMaterial({ color: colorHex })
+        );
+        ribbon.position.set(.09,-.95,0);
+        d.userData.rightArm.add(ribbon);
+        return d;
+      }
+
+      // =========================================================
+      // 7. FIRST-PERSON LED LIGHTSTICK (Attached to Camera)
+      // =========================================================
+      const stickGroup = new THREE.Group();
+      stickGroup.position.set(0.42, -0.36, -0.72);
+      stickGroup.rotation.set(0.18, -0.2, 0.15);
+
+      const handleMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.024, 0.028, 0.22, 10),
+        new THREE.MeshStandardMaterial({ color: 0x1f2948, metalness: 0.7, roughness: 0.2 })
+      );
+      handleMesh.position.y = -0.1;
+      stickGroup.add(handleMesh);
+
+      const stickBladeMat = new THREE.MeshBasicMaterial({ color: 0x38f2ff });
+      const stickBlade = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.026, 0.36, 12), stickBladeMat);
+      stickBlade.position.y = 0.18;
+      stickGroup.add(stickBlade);
+
+      const stickStar = new THREE.Mesh(new THREE.OctahedronGeometry(0.065, 0), new THREE.MeshBasicMaterial({ color: 0xffd452 }));
+      stickStar.position.y = 0.4;
+      stickGroup.add(stickStar);
+
+      const stickHalo = new THREE.Sprite(
+        new THREE.SpriteMaterial({ map: glowCyanTex, transparent: true, opacity: 0.65, blending: THREE.AdditiveBlending })
+      );
+      stickHalo.scale.set(0.45, 0.45, 1);
+      stickHalo.position.y = 0.26;
+      stickGroup.add(stickHalo);
+
+      camera.add(stickGroup);
+
+      // =========================================================
+      // 8. FOUR 3D LED PARADE FLOATS WITH EVERLAND MASCOTS
+      // =========================================================
+      const floats = [];
+
+      function buildBaseChassis(length, width, colorHex, accentHex) {
+        const g = new THREE.Group();
+        const deck = new THREE.Mesh(
+          new THREE.BoxGeometry(length, 1.1, width),
+          new THREE.MeshStandardMaterial({ color: 0x161f42, emissive: colorHex, emissiveIntensity: 0.38 })
+        );
+        deck.position.y = 1.05;
+        g.add(deck);
+
+        const stripMat = new THREE.MeshBasicMaterial({ color: accentHex });
+        [-width / 2 - 0.04, width / 2 + 0.04].forEach(z => {
+          const strip = new THREE.Mesh(new THREE.BoxGeometry(length * 0.96, 0.14, 0.08), stripMat);
+          strip.position.set(0, 1.45, z);
+          g.add(strip);
+        });
+
+        const wheels = [];
+        const wheelGeo = new THREE.TorusGeometry(0.55, 0.12, 8, 16);
+        const wheelMat = new THREE.MeshBasicMaterial({ color: accentHex });
+        [-length * 0.34, length * 0.34].forEach(x => {
+          [-width / 2, width / 2].forEach(z => {
+            const w = new THREE.Mesh(wheelGeo, wheelMat);
+            w.position.set(x, 0.58, z);
+            g.add(w);
+            wheels.push(w);
+          });
+        });
+
+        g.userData = { wheels, mascots: [], dancers: [], extraAnim: null, pulse: 0, baseColor: new THREE.Color(accentHex) };
+        return g;
+      }
+
+      // Float 1: 오프닝 문라이트 마차 (레니 & 라라)
+      function createFloat1() {
+        const f = buildBaseChassis(9.6, 4.3, 0x1a3899, 0xffd452);
+        const ribMat = new THREE.MeshBasicMaterial({ color: 0x38f2ff });
+        for (let i = 0; i < 4; i++) {
+          const rib = new THREE.Mesh(new THREE.TorusGeometry(2.2, 0.1, 8, 24, Math.PI), ribMat);
+          rib.position.set(-0.4, 1.6, 0);
+          rib.rotation.y = (i / 4) * Math.PI;
+          f.add(rib);
+        }
+        // Winged luminous horse in front
+        const horse = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.2, 0.9), new THREE.MeshBasicMaterial({ color: 0xfff5d6 }));
+        horse.position.set(3.5, 2.3, 0);
+        f.add(horse);
+
+        const lenny = createLenny();
+        lenny.position.set(0.6, 1.6, 0.5);
+        const lara = createLara();
+        lara.position.set(-1.1, 1.6, 0.5);
+        f.add(lenny, lara);
+        f.userData.mascots.push(lenny, lara);
+
+        // 2 Marching LED Dancers behind float
+        const d1 = createLedDancer(0x38f2ff);
+        d1.position.set(-6.8, 0, 1.4);
+        const d2 = createLedDancer(0xffd452);
+        d2.position.set(-6.8, 0, -1.4);
+        f.add(d1, d2);
+        f.userData.dancers.push(d1, d2);
+
+        f.userData.name = '1/4 오프닝 마차 · 🦁 레니 & 🎀 라라';
+        f.userData.introLine = '🦁 레니 & 🎀 라라: "에버랜드 문라이트 퍼레이드에 오신 여러분 환영해요!"';
+        f.userData.startT = 0;
+        f.userData.endT = 22;
+        return f;
+      }
+
+      // Float 2: 요정·동물 플로트 (도나 & 바오 판다)
+      function createFloat2() {
+        const f = buildBaseChassis(9.8, 4.4, 0x0b5e4a, 0x4ade80);
+        // Glowing Flowers & Firefly Orbs
+        const flowerColors = [0xff4fd8, 0xffd452, 0x38f2ff, 0x4ade80];
+        for (let i = 0; i < 6; i++) {
+          const fl = new THREE.Mesh(
+            new THREE.SphereGeometry(0.45, 10, 10),
+            new THREE.MeshBasicMaterial({ color: flowerColors[i % flowerColors.length] })
+          );
+          fl.position.set(-3.4 + i * 1.35, 1.9 + (i % 2) * 0.4, -1.4);
+          f.add(fl);
+        }
+
+        const donna = createDonna();
+        donna.position.set(1.2, 1.6, 0.6);
+        const bao = createBaoPanda();
+        bao.position.set(-1.3, 1.6, 0.6);
+        f.add(donna, bao);
+        f.userData.mascots.push(donna, bao);
+
+        const d1 = createLedDancer(0x4ade80);
+        d1.position.set(-6.8, 0, 1.3);
+        const d2 = createLedDancer(0xff4fd8);
+        d2.position.set(-6.8, 0, -1.3);
+        f.add(d1, d2);
+        f.userData.dancers.push(d1, d2);
+
+        f.userData.name = '2/4 요정·동물 플로트 · 🦊 도나 & 🐼 바오 판다';
+        f.userData.introLine = '🦊 도나 & 🐼 바오 판다: "반짝이는 요정 숲과 판다 친구들이 인사해요!"';
+        f.userData.startT = 22;
+        f.userData.endT = 44;
+        return f;
+      }
+
+      // Float 3: 댄스 뮤직카 (베이글 + 도로 위 LED 리본 댄서)
+      function createFloat3() {
+        const f = buildBaseChassis(10.2, 4.5, 0x4b1d8c, 0x38f2ff);
+        // Neon Turntable
+        const djDeck = new THREE.Mesh(
+          new THREE.BoxGeometry(2.2, 0.9, 1.1),
+          new THREE.MeshStandardMaterial({ color: 0x111827, emissive: 0xff4fd8, emissiveIntensity: 0.5 })
+        );
+        djDeck.position.set(0, 2.05, 1.2);
+        f.add(djDeck);
+
+        // Equalizer Bars
+        const eqBars = [];
+        for (let i = 0; i < 7; i++) {
+          const bar = new THREE.Mesh(
+            new THREE.BoxGeometry(0.45, 2.2, 0.45),
+            new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0x38f2ff : 0xff4fd8 })
+          );
+          bar.position.set(-3 + i * 1.0, 2.6, -1.6);
+          f.add(bar);
+          eqBars.push(bar);
+        }
+
+        const disco = new THREE.Mesh(
+          new THREE.IcosahedronGeometry(0.95, 1),
+          new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x38f2ff, emissiveIntensity: 0.8, wireframe: true })
+        );
+        disco.position.set(0, 5.2, 0);
+        f.add(disco);
+
+        f.userData.extraAnim = (t) => {
+          disco.rotation.y = t * 2.5;
+          eqBars.forEach((b, idx) => {
+            b.scale.y = 0.4 + Math.abs(Math.sin(t * 6 + idx * 0.7)) * 1.2;
+          });
+        };
+
+        const baygle = createBaygle();
+        baygle.position.set(0, 1.6, 0.1);
+        f.add(baygle);
+        f.userData.mascots.push(baygle);
+
+        // 4 Marching LED Ribbon Dancers accompanying Baygle
+        [[-6.8, 1.6, 0x38f2ff], [-6.8, -1.6, 0xff4fd8], [6.6, 1.6, 0xffd452], [6.6, -1.6, 0x9b6bff]].forEach(([x, z, col]) => {
+          const d = createLedDancer(col);
+          d.position.set(x, 0, z);
+          f.add(d);
+          f.userData.dancers.push(d);
+        });
+
+        f.userData.name = '3/4 댄스 뮤직카 · 🐶 베이글 & LED 댄서';
+        f.userData.introLine = '🐶 베이글: "DJ 베이글 등장! 모두 비트에 맞춰 점프! 점프!"';
+        f.userData.startT = 44;
+        f.userData.endT = 66;
+        return f;
+      }
+
+      // Float 4: 피날레 문라이트 캐슬 (올스타 5인 전원!)
+      function createFloat4() {
+        const f = buildBaseChassis(12.2, 5.0, 0x6b3fa0, 0xffd452);
+        const spires = [
+          [0, 3.8, -1.1, 1.4, 4.4, 0xffd452],
+          [-2.8, 3.0, -1.1, 0.9, 3.0, 0x9b6bff],
+          [2.8, 3.0, -1.1, 0.9, 3.0, 0x9b6bff],
+          [-4.4, 2.5, -1.1, 0.7, 2.2, 0x38f2ff],
+          [4.4, 2.5, -1.1, 0.7, 2.2, 0x38f2ff]
+        ];
+        spires.forEach(([x, y, z, r, h, col]) => {
+          const cyl = new THREE.Mesh(
+            new THREE.CylinderGeometry(r * 0.75, r, h, 10),
+            new THREE.MeshStandardMaterial({ color: 0xfff8e7, emissive: col, emissiveIntensity: 0.45 })
+          );
+          cyl.position.set(x, y, z);
+          f.add(cyl);
+          const cone = new THREE.Mesh(new THREE.ConeGeometry(r * 1.1, 2.0, 10), new THREE.MeshBasicMaterial({ color: col }));
+          cone.position.set(x, y + h / 2 + 1.0, z);
+          f.add(cone);
+        });
+
+        // All 5 Everland Mascots on the Finale Castle!
+        const allStars = [
+          { m: createLenny(), x: -0.9, z: 1.4 },
+          { m: createLara(), x: 0.9, z: 1.4 },
+          { m: createDonna(), x: -2.8, z: 1.1 },
+          { m: createBaygle(), x: 2.8, z: 1.1 },
+          { m: createBaoPanda(), x: 0, z: 0.3 }
+        ];
+        allStars.forEach(({ m, x, z }) => {
+          m.position.set(x, 1.6, z);
+          f.add(m);
+          f.userData.mascots.push(m);
+        });
+
+        f.userData.name = '4/4 피날레 캐슬 · ✨ 레니·라라·도나·베이글·바오 올스타';
+        f.userData.introLine = '✨ 올스타 마스코트: "밤하늘 불꽃놀이와 함께하는 피날레! 사랑해요 여러분!"';
+        f.userData.startT = 66;
+        f.userData.endT = 90;
+        return f;
+      }
+
+      [createFloat1(), createFloat2(), createFloat3(), createFloat4()].forEach(f => {
+        f.position.set(-60, 0, -5);
+        f.visible = false;
+        scene.add(f);
+        floats.push(f);
+      });
+
+      // =========================================================
+      // 9. PARTICLE SYSTEMS (Cheer Hearts/Stars & Fireworks)
+      // =========================================================
+      const cheerParticles = [];
+      const fireworkBursts = [];
+
+      function spawnCheerParticles(targetPos, isFever) {
+        const count = isFever ? 10 : 6;
+        const tex = isFever ? glowGoldTex : glowMagentaTex;
+        for (let i = 0; i < count; i++) {
+          const sp = new THREE.Sprite(
+            new THREE.SpriteMaterial({ map: tex, transparent: true, blending: THREE.AdditiveBlending })
+          );
+          sp.position.copy(state.playerPos).add(new THREE.Vector3((Math.random() - 0.5) * 1.2, -0.2, -1));
+          sp.scale.set(0.45, 0.45, 1);
+          const vel = targetPos.clone().sub(sp.position).normalize().multiplyScalar(9 + Math.random() * 4);
+          vel.y += 2.5 + Math.random() * 2;
+          sp.userData = { vel, life: 1.0 };
+          scene.add(sp);
+          cheerParticles.push(sp);
+        }
+      }
+
+      function launchFirework() {
+        const colors = [0xff4fd8, 0x38f2ff, 0xffd452, 0x7cff6b, 0x9b6bff];
+        const color = colors[Math.floor(Math.random() * colors.length)];
+        const cx = (Math.random() - 0.5) * 32;
+        const cy = 14 + Math.random() * 9;
+        const cz = -16 - Math.random() * 10;
+
+        const pCount = 48;
+        const geo = new THREE.BufferGeometry();
+        const positions = new Float32Array(pCount * 3);
+        const vels = [];
+        for (let i = 0; i < pCount; i++) {
+          positions[i * 3] = cx;
+          positions[i * 3 + 1] = cy;
+          positions[i * 3 + 2] = cz;
+          const theta = Math.random() * Math.PI * 2;
+          const phi = Math.acos(2 * Math.random() - 1);
+          const spd = 4 + Math.random() * 6;
+          vels.push(new THREE.Vector3(
+            spd * Math.sin(phi) * Math.cos(theta),
+            spd * Math.cos(phi),
+            spd * Math.sin(phi) * Math.sin(theta)
+          ));
+        }
+        geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        const mat = new THREE.PointsMaterial({ color, size: 0.65, transparent: true, opacity: 1, blending: THREE.AdditiveBlending });
+        const pts = new THREE.Points(geo, mat);
+        scene.add(pts);
+        fireworkBursts.push({ pts, vels, life: 1.6 });
+
+        fireworkLight.color.setHex(color);
+        fireworkLight.position.set(cx, cy, cz);
+        fireworkLight.intensity = 4.0;
+        sound.playFireworkBoom();
+      }
+
+      // =========================================================
+      // 10. STAGE MANAGEMENT & GAMEPLAY LOGIC
+      // =========================================================
+      function setStage(newStage) {
+        if(state.stage===newStage)return;
+        state.stage = newStage;
+
+        walkBanner.classList.remove('visible');
+        dialogueBox.classList.remove('visible');
+        rhythmDock.classList.remove('visible');
+        paradeHudBar.classList.remove('visible');
+        mascotSubtitle.classList.remove('show');
+        btnSpeed.style.display = 'none';
+        joystickZone.classList.remove('visible');
+
+        if (newStage === 'ENTER_AND_SPOT') {
+          titleScreen.classList.add('hidden');
+          resultScreen.classList.add('hidden');
+          hud.classList.remove('hidden');
+          hudStageBadge.textContent = 'STAGE 1 · 광장 입장';
+          hudStageTitle.textContent = '명당 관람 구역으로 이동하세요';
+          walkText.innerHTML = '빛나는 황금색 <b>명당 관람 구역</b>까지 걸어가세요!';
+          btnAutoWalk.textContent = '명당으로 자동 이동 ➔';
+          walkBanner.classList.add('visible');
+          joystickZone.classList.add('visible');
+          spotGroup.visible = true;
+          exitGate.visible = false;
+        } else if (newStage === 'CAST_BRIEFING') {
+          state.autoWalking = false;
+          state.playerPos.set(0, 1.65, 3.2);
+          state.yaw = 0;
+          state.pitch = 0.04;
+          state.briefTimer = 0;
+          state.briefStep = 0;
+          state.castWalkingToBooth = false;
+          spotGroup.visible = false;
+
+          hudStageBadge.textContent = 'STAGE 2 · 사전 안내';
+          hudStageTitle.textContent = '퍼레이드 캐스트 안내';
+          dialogueText.textContent = '잠시 후 레니와 친구들의 문라이트 퍼레이드가 시작됩니다! 안전선 뒤에서 즐겁게 관람해 주세요.';
+          dialogueBox.classList.add('visible');
+        } else if (newStage === 'PARADE_SHOW') {
+          park.ride();
+          state.paradeTime = 0;
+          state.yaw=0;state.pitch=.1;
+          state.beatTimer = 0;
+          state.beatCount = 0;
+          state.hitThisBeat = false;
+          state.lastFloatIdx = -1;
+          hudStageBadge.textContent = 'STAGE 3 · 문라이트 퍼레이드';
+          hudStageTitle.textContent = '리듬에 맞춰 호응 & 자유 포토 촬영!';
+          paradeHudBar.classList.add('visible');
+          rhythmDock.classList.add('visible');
+          btnSpeed.style.display = 'inline-flex';
+        } else if (newStage === 'EXIT_WALK') {
+          state.yaw=Math.PI;state.pitch=0;
+          hudStageBadge.textContent = 'STAGE 4 · 피날레 종료';
+          hudStageTitle.textContent = '퇴장 게이트로 이동해 결과를 확인하세요';
+          walkText.innerHTML = '퍼레이드가 종료되었습니다! 뒤쪽 <b>퇴장 게이트(출구)</b>로 이동하세요.';
+          btnAutoWalk.textContent = '결과 카드 바로 보기 ➔';
+          walkBanner.classList.add('visible');
+          joystickZone.classList.add('visible');
+          exitGate.visible = true;
+        } else if (newStage === 'RESULT_CARD') {
+          hud.classList.add('hidden');
+          showResultCard();
+        }
+      }
+
+      function getActiveFloat() {
+        for (let i = 0; i < floats.length; i++) {
+          if (state.paradeTime >= floats[i].userData.startT && state.paradeTime <= floats[i].userData.endT) {
+            return { float: floats[i], idx: i };
+          }
+        }
+        return { float: floats[floats.length - 1], idx: floats.length - 1 };
+      }
+
+      let judgeTimeout = null;
+      function triggerCheer() {
+        if (state.stage !== 'PARADE_SHOW') return;
+        if (state.hitThisBeat) return;
+
+        const beatPhase = state.beatTimer / BEAT_INTERVAL;
+        const dist = Math.min(beatPhase, 1 - beatPhase);
+
+        let quality = 'MISS';
+        let pts = 0;
+        let color = '#ff6b8b';
+
+        if (dist <= 0.14) {
+          quality = 'PERFECT!';
+          pts = 300;
+          color = '#ffd452';
+          state.judges.PERFECT++;
+        } else if (dist <= 0.25) {
+          quality = 'GREAT!';
+          pts = 200;
+          color = '#38f2ff';
+          state.judges.GREAT++;
+        } else if (dist <= 0.36) {
+          quality = 'GOOD';
+          pts = 100;
+          color = '#8dff9b';
+          state.judges.GOOD++;
+        } else {
+          quality = 'MISS';
+          state.judges.MISS++;
+        }
+
+        state.hitThisBeat = true;
+        state.stickSwing = 1.0;
+
+        if (quality === 'MISS') {
+          state.combo = 0;
+          sound.playHit('MISS', 0);
+        } else {
+          state.combo++;
+          if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+          const feverMult = state.feverActive ? 2 : 1;
+          state.score += pts * feverMult;
+          sound.playHit(quality.replace('!', ''), state.combo);
+
+          const { float: activeFloat } = getActiveFloat();
+
+          // Mascot cheer reply on every 8 combo
+          if (state.combo > 0 && state.combo % 8 === 0 && activeFloat.userData.mascots.length > 0) {
+            const m = activeFloat.userData.mascots[Math.floor(Math.random() * activeFloat.userData.mascots.length)];
+            if (m.userData.cheerLines.length > 0) {
+              const line = m.userData.cheerLines[Math.floor(Math.random() * m.userData.cheerLines.length)];
+              showMascotSubtitle(line, 2800);
+            }
+          }
+
+          if (!state.feverActive) {
+            state.feverGauge = Math.min(100, state.feverGauge + (quality === 'PERFECT!' ? 16 : 10));
+            if (state.feverGauge >= 100) {
+              state.feverActive = true;
+              state.feverTimer = 10;
+              state.feverCount++;
+              feverRow.classList.add('fever-active');
+              feverBanner.classList.add('show');
+              sound.playFeverFanfare();
+            }
+          }
+
+          const targetPos = activeFloat.position.clone().add(new THREE.Vector3(0, 2.5, 0));
+          spawnCheerParticles(targetPos, state.feverActive);
+          activeFloat.userData.pulse = 1.0;
+        }
+
+        judgmentPop.textContent = quality;
+        judgmentPop.style.color = color;
+        judgmentPop.classList.add('show');
+        if (state.combo >= 2) {
+          comboPop.textContent = `${state.combo} COMBO`;
+          comboPop.classList.add('show');
+        } else {
+          comboPop.classList.remove('show');
+        }
+        clearTimeout(judgeTimeout);
+        judgeTimeout = setTimeout(() => judgmentPop.classList.remove('show'), 420);
+
+        hudScore.textContent = state.score.toLocaleString();
+      }
+
+      let toastTimer = null;
+      function capturePhoto() {
+        if (state.stage !== 'PARADE_SHOW') return;
+        if (state.photos.length >= MAX_PHOTOS) return;
+
+        try {
+          const dataUrl = tour.snapshot(camera);
+          state.photos.push({
+            url: dataUrl,
+            floatName: getActiveFloat().float.userData.name,
+            index: state.photos.length + 1
+          });
+
+          sound.playShutter();
+          shutterFlash.classList.add('flash');
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => shutterFlash.classList.remove('flash'));
+          });
+
+          photoCountEl.textContent = `${state.photos.length} / ${MAX_PHOTOS}`;
+          photoToastImg.src = dataUrl;
+          photoToastSub.textContent = `${state.photos.length} / ${MAX_PHOTOS}장 저장됨`;
+          photoToast.classList.add('show');
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => photoToast.classList.remove('show'), 2200);
+        } catch (e) {
+          console.warn('Photo capture error:', e);
+        }
+      }
+
+      function showResultCard() {
+        resultScreen.classList.remove('hidden');
+        const s = state.score;
+        const rank = s >= 12000 ? 'S' : s >= 7500 ? 'A' : s >= 3500 ? 'B' : 'C';
+        tour.result(s,rank);
+        document.getElementById('res-rank').textContent = rank;
+        document.getElementById('res-score').textContent = s.toLocaleString();
+        document.getElementById('res-combo').textContent = state.maxCombo;
+        document.getElementById('res-fever').textContent = `${state.feverCount}회`;
+        document.getElementById('res-photos').textContent = `${state.photos.length}장`;
+        document.getElementById('res-perfect').textContent = state.judges.PERFECT;
+        document.getElementById('res-great').textContent = state.judges.GREAT;
+        document.getElementById('res-good').textContent = state.judges.GOOD;
+        document.getElementById('res-miss').textContent = state.judges.MISS;
+
+        const gallery = document.getElementById('photo-gallery');
+        gallery.innerHTML = '';
+        if (state.photos.length === 0) {
+          gallery.innerHTML = '<div class="empty-gallery" style="grid-column:1/-1;">촬영된 사진이 없습니다. 다음 관람에서는 📸 버튼이나 P키로 마스코트들의 멋진 순간을 남겨보세요!</div>';
+        } else {
+          state.photos.forEach((p, idx) => {
+            const card = document.createElement('div');
+            card.className = 'photo-item';
+            card.innerHTML = `
+              <img src="${p.url}" alt="문라이트 퍼레이드 사진 ${idx + 1}" />
+              <div class="photo-item-foot">
+                <span>#${idx + 1}</span>
+                <button class="btn-dl" data-idx="${idx}">PNG 저장</button>
+              </div>
+            `;
+            gallery.appendChild(card);
+          });
+          gallery.querySelectorAll('.btn-dl').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const i = Number(btn.dataset.idx);
+              const a = document.createElement('a');
+              a.href = state.photos[i].url;
+              a.download = `everland-moonlight-parade-${i + 1}.png`;
+              document.body.appendChild(a);
+              a.click();
+              document.body.removeChild(a);
+            });
+          });
+        }
+      }
+
+      function resetGame() {
+        state.speedMult = 1;
+        btnSpeed.textContent = '⏩ 1x 배속';
+        btnSpeed.classList.remove('active-speed');
+        state.paradeTime = 0;
+        state.score = 0;
+        state.combo = 0;
+        state.maxCombo = 0;
+        state.feverGauge = 0;
+        state.feverActive = false;
+        state.feverTimer = 0;
+        state.feverCount = 0;
+        state.judges = { PERFECT: 0, GREAT: 0, GOOD: 0, MISS: 0 };
+        state.photos = [];
+        photoCountEl.textContent = `0 / ${MAX_PHOTOS}`;
+        hudScore.textContent = '0';
+        feverRow.classList.remove('fever-active');
+        feverBanner.classList.remove('show');
+        comboPop.classList.remove('show');
+
+        state.playerPos.set(0, 1.65, 14);
+        state.yaw = 0;
+        state.pitch = 0.05;
+        castNPC.position.set(0, 0, 1.2);
+        castNPC.rotation.y = 0;
+        floats.forEach(f => {
+          f.visible = false;
+          f.position.set(-60, 0, -5);
+        });
+        setStage('ENTER_AND_SPOT');
+      }
+
+      // =========================================================
+      // 11. CONTROLS: PC, MOBILE TOUCH, JOYSTICK & JOY-CON
+      // =========================================================
+      window.addEventListener('keydown', (e) => {
+        state.keys[e.code] = true;
+        if (e.code === 'Space' || e.code === 'Enter') {
+          if (state.stage === 'PARADE_SHOW') {
+            e.preventDefault();
+            triggerCheer();
+          }
+        } else if (e.code === 'KeyP') {
+          capturePhoto();
+        } else if (e.code === 'KeyM') {
+          const muted = sound.toggleMute();
+          btnMute.textContent = muted ? '🔇 음소거' : '🔊 사운드 ON';
+        }
+      });
+
+      window.addEventListener('keyup', (e) => { state.keys[e.code] = false; });
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (state.stage === 'TITLE' || state.stage === 'RESULT_CARD') return;
+        state.isDragging = true;
+        state.lastPointer = { x: e.clientX, y: e.clientY };
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!state.isDragging) return;
+        const dx = e.clientX - state.lastPointer.x;
+        const dy = e.clientY - state.lastPointer.y;
+        state.lastPointer = { x: e.clientX, y: e.clientY };
+        state.yaw -= dx * 0.0045;
+        state.pitch = Math.max(-0.55, Math.min(0.85, state.pitch - dy * 0.0038));
+      });
+
+      window.addEventListener('pointerup', () => { state.isDragging = false; });
+
+      let joyTouchId = null;
+      joystickZone.addEventListener('touchstart', (e) => {
+        e.stopPropagation();
+        const t = e.changedTouches[0];
+        joyTouchId = t.identifier;
+        updateJoystick(t);
+      }, { passive: false });
+
+      joystickZone.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        for (const t of e.changedTouches) {
+          if (t.identifier === joyTouchId) updateJoystick(t);
+        }
+      }, { passive: false });
+
+      joystickZone.addEventListener('touchend', (e) => {
+        for (const t of e.changedTouches) {
+          if (t.identifier === joyTouchId) {
+            joyTouchId = null;
+            state.joyVec = { x: 0, y: 0 };
+            joystickKnob.style.transform = 'translate(0px, 0px)';
+          }
+        }
+      });
+
+      function updateJoystick(touch) {
+        const rect = joystickZone.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        let dx = touch.clientX - cx;
+        let dy = touch.clientY - cy;
+        const maxR = 38;
+        const dist = Math.hypot(dx, dy);
+        if (dist > maxR) {
+          dx = (dx / dist) * maxR;
+          dy = (dy / dist) * maxR;
+        }
+        joystickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+        state.joyVec = { x: dx / maxR, y: dy / maxR };
+      }
+
+      function pollGamepad(dt) {
+        try {
+          const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+          for (const gp of pads) {
+            if (!gp) continue;
+            const lx = Math.abs(gp.axes[0] || 0) > 0.18 ? gp.axes[0] : 0;
+            const ly = Math.abs(gp.axes[1] || 0) > 0.18 ? gp.axes[1] : 0;
+            if (joyTouchId===null) state.joyVec = { x: lx, y: ly };
+
+            const rx = Math.abs(gp.axes[2] || 0) > 0.18 ? gp.axes[2] : 0;
+            const ry = Math.abs(gp.axes[3] || 0) > 0.18 ? gp.axes[3] : 0;
+            state.yaw -= rx * 2.2 * dt;
+            state.pitch = Math.max(-0.55, Math.min(0.85, state.pitch - ry * 1.6 * dt));
+
+            const b0 = gp.buttons[0]?.pressed;
+            const b1 = gp.buttons[1]?.pressed;
+            const b2 = gp.buttons[2]?.pressed;
+            const b3 = gp.buttons[3]?.pressed;
+            const b5 = gp.buttons[5]?.pressed;
+            if ((b0 && !state.gpPrevButtons[0]) || (b1 && !state.gpPrevButtons[1])) triggerCheer();
+            if ((b2 && !state.gpPrevButtons[2]) || (b3 && !state.gpPrevButtons[3]) || (b5 && !state.gpPrevButtons[5])) capturePhoto();
+            state.gpPrevButtons = gp.buttons.map(b => !!b.pressed);
+          }
+        } catch (e) {}
+      }
+
+      document.getElementById('btn-start').addEventListener('click', () => {
+        sound.init();
+        setStage('ENTER_AND_SPOT');
+      });
+
+      btnMute.addEventListener('click', () => {
+        const muted = sound.toggleMute();
+        btnMute.textContent = muted ? '🔇 음소거' : '🔊 사운드 ON';
+      });
+
+      btnSpeed.addEventListener('click', () => {
+        state.speedMult = state.speedMult === 1 ? 2 : 1;
+        btnSpeed.textContent = `⏩ ${state.speedMult}x 배속`;
+        btnSpeed.classList.toggle('active-speed', state.speedMult === 2);
+      });
+
+      btnAutoWalk.addEventListener('click', () => {
+        if (state.stage === 'ENTER_AND_SPOT') state.autoWalking = true;
+        else if (state.stage === 'EXIT_WALK') setStage('RESULT_CARD');
+      });
+
+      btnSkipBrief.addEventListener('click', () => {
+        castNPC.position.set(-12, 0, 3.0);
+        setStage('PARADE_SHOW');
+      });
+
+      rhythmBtn.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        triggerCheer();
+      });
+
+      btnPhoto.addEventListener('click', (e) => {
+        e.stopPropagation();
+        capturePhoto();
+      });
+
+      document.getElementById('btn-replay').addEventListener('click', () => resetGame());
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        view.resize();
+      });
+
+      // =========================================================
+      // 12. MAIN ANIMATION LOOP (60fps)
+      // =========================================================
+      const clock = new THREE.Clock();
+      let fireworkTimer = 0;
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.15);
+        const elapsed = clock.getElapsedTime();
+
+        pollGamepad(dt);
+
+        tour.frame(elapsed);
+        if (spotGroup.visible) {
+          spotBeacon.position.y = 2.3 + Math.sin(elapsed * 4) * 0.25;
+          spotBeacon.rotation.y = elapsed * 2;
+        }
+
+        if (state.keys['KeyQ']) state.yaw += 1.8 * dt;
+        if (state.keys['KeyE']) state.yaw -= 1.8 * dt;
+
+        // Movement during ENTER_AND_SPOT & EXIT_WALK
+        if (state.stage === 'ENTER_AND_SPOT' || state.stage === 'EXIT_WALK') {
+          let moveX = state.joyVec.x;
+          let moveZ = state.joyVec.y;
+          if (state.keys['KeyW'] || state.keys['ArrowUp']) moveZ -= 1;
+          if (state.keys['KeyS'] || state.keys['ArrowDown']) moveZ += 1;
+          if (state.keys['KeyA'] || state.keys['ArrowLeft']) moveX -= 1;
+          if (state.keys['KeyD'] || state.keys['ArrowRight']) moveX += 1;
+
+          if (state.autoWalking && state.stage === 'ENTER_AND_SPOT') {
+            const target = new THREE.Vector3(0, 1.65, 3.2);
+            const dir = target.clone().sub(state.playerPos);
+            if (dir.length() > 0.35) {
+              dir.normalize();
+              state.playerPos.addScaledVector(dir, 6.5 * dt);
+              state.yaw += (0 - state.yaw) * 4 * dt;
+            } else {
+              setStage('CAST_BRIEFING');
+            }
+          } else if (moveX !== 0 || moveZ !== 0) {
+            const len = Math.hypot(moveX, moveZ);
+            moveX /= len;
+            moveZ /= len;
+            const sinY = Math.sin(state.yaw);
+            const cosY = Math.cos(state.yaw);
+            const speed = 5.2 * dt;
+            state.playerPos.x += (moveX * cosY + moveZ * sinY) * speed;
+            state.playerPos.z += (moveZ * cosY - moveX * sinY) * speed;
+            state.playerPos.x = Math.max(-15, Math.min(15, state.playerPos.x));
+            state.playerPos.z = Math.max(2.8, Math.min(17.5, state.playerPos.z));
+          }
+
+          if (state.stage === 'ENTER_AND_SPOT') {
+            if (Math.hypot(state.playerPos.x, state.playerPos.z - 3.2) < 1.45) setStage('CAST_BRIEFING');
+          } else if (state.stage === 'EXIT_WALK') {
+            if (Math.hypot(state.playerPos.x, state.playerPos.z - 16) < 2.2) setStage('RESULT_CARD');
+          }
+        }
+
+        // CAST_BRIEFING
+        if (state.stage === 'CAST_BRIEFING') {
+          state.briefTimer += dt;
+          castNPC.userData.rightArm.rotation.z = -0.4 + Math.sin(elapsed * 7) * 0.45;
+          if (state.briefTimer > 2.6 && state.briefStep === 0) {
+            state.briefStep = 1;
+            dialogueText.textContent = '음악 박자에 맞춰 [호응하기]를 누르고, 멋진 순간은 📸 버튼으로 촬영해 보세요! 저는 통제 부스로 이동하겠습니다!';
+            state.castWalkingToBooth = true;
+          }
+          if (state.castWalkingToBooth) {
+            const boothTarget = new THREE.Vector3(-12, 0, 3.0);
+            const dir = boothTarget.clone().sub(castNPC.position);
+            if (dir.length() > 0.25) {
+              dir.normalize();
+              castNPC.position.addScaledVector(dir, 5.0 * dt);
+              castNPC.rotation.y = Math.atan2(dir.x, dir.z);
+            }
+          }
+          if (state.briefTimer > 5.6) {
+            castNPC.position.set(-12, 0, 3.0);
+            setStage('PARADE_SHOW');
+          }
+        }
+
+        // PARADE_SHOW
+        if (state.stage === 'PARADE_SHOW') {
+          const simDt = dt * state.speedMult;
+          state.paradeTime += simDt;
+          state.beatTimer += simDt;
+
+          if (state.beatTimer >= BEAT_INTERVAL) {
+            state.beatTimer -= BEAT_INTERVAL;
+            state.beatCount++;
+            state.hitThisBeat = false;
+            sound.playBeatStep(state.feverActive);
+          }
+
+          const phase = state.beatTimer / BEAT_INTERVAL;
+          const ringScale = 1.45 - phase * 0.85;
+          rhythmApproach.style.transform = `scale(${ringScale.toFixed(3)})`;
+          rhythmApproach.style.opacity = (0.35 + phase * 0.65).toFixed(2);
+
+          if (state.feverActive) {
+            state.feverTimer -= simDt;
+            state.feverGauge = Math.max(0, (state.feverTimer / 10) * 100);
+            if (state.feverTimer <= 0) {
+              state.feverActive = false;
+              feverRow.classList.remove('fever-active');
+              feverBanner.classList.remove('show');
+            }
+          }
+          hudFever.style.width = `${state.feverGauge}%`;
+
+          const pct = Math.min(100, (state.paradeTime / PARADE_DURATION) * 100);
+          hudProgress.style.width = `${pct}%`;
+          const mins = Math.floor(state.paradeTime / 60);
+          const secs = Math.floor(state.paradeTime % 60);
+          hudTime.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+          // Update 4 LED Floats & Everland Mascots
+          const { float: activeFloat, idx: activeIdx } = getActiveFloat();
+          if (activeIdx !== state.lastFloatIdx) {
+            state.lastFloatIdx = activeIdx;
+            hudFloatName.textContent = activeFloat.userData.name;
+            showMascotSubtitle(activeFloat.userData.introLine, 3800);
+          }
+
+          const hypeBoost = state.feverActive ? 1.6 : (state.combo >= 5 ? 1.25 : 1.0);
+
+          floats.forEach(f => {
+            const { startT, endT, wheels, mascots, dancers, extraAnim } = f.userData;
+            if (state.paradeTime >= startT - 2 && state.paradeTime <= endT + 4) {
+              f.visible = true;
+              const u = (state.paradeTime - startT) / (endT - startT);
+              // Slow down near the viewing spot so the floats stay in portrait shots.
+              const offset=2*u-1;
+              f.position.x=4*offset+12*offset**3;
+              wheels.forEach(w => { w.rotation.z -= simDt * 3.5; });
+
+              // Mascot dance bounce, arm wave & turning toward player on high combo/fever
+              mascots.forEach(m => {
+                const { bodyGroup, leftArm, rightArm, phase: mp } = m.userData;
+                const bounce = Math.abs(Math.sin(elapsed * 6.28 + mp)) * 0.14 * hypeBoost;
+                bodyGroup.position.y = bounce;
+                const waveSpd = (6 + f.userData.pulse * 8) * hypeBoost;
+                rightArm.rotation.z = -0.35 + Math.sin(elapsed * waveSpd + mp) * 0.65;
+                leftArm.rotation.z = 0.35 - Math.sin(elapsed * waveSpd + mp + 0.5) * 0.55;
+
+                // Turn gently toward player when passing by
+                const worldX = f.position.x + m.position.x;
+                const lookAng = Math.atan2(state.playerPos.x - worldX, state.playerPos.z - (f.position.z + m.position.z));
+                m.rotation.y += (lookAng - m.rotation.y) * Math.min(1, dt * 3.5);
+              });
+
+              // Marching LED dancers
+              dancers.forEach(d => {
+                d.position.y = Math.abs(Math.sin(elapsed * 8 + d.userData.phase)) * 0.16;
+                d.userData.rightArm.rotation.z = Math.sin(elapsed * 9 + d.userData.phase) * 0.7;
+              });
+
+              if (extraAnim) extraAnim(elapsed);
+              if (f.userData.pulse > 0) f.userData.pulse = Math.max(0, f.userData.pulse - dt * 2.5);
+            } else {
+              f.visible = false;
+            }
+          });
+
+          if (activeFloat) {
+            floatLight1.position.set(activeFloat.position.x, 4.5, -4);
+            floatLight1.color.copy(activeFloat.userData.baseColor);
+            floatLight1.intensity = 2.4 + activeFloat.userData.pulse * 2.5;
+          }
+
+          // Finale Fireworks (74s ~ 90s)
+          if (state.paradeTime >= 74 && state.paradeTime <= 90) {
+            fireworkTimer -= simDt;
+            if (fireworkTimer <= 0) {
+              launchFirework();
+              fireworkTimer = 1.1 + Math.random() * 0.7;
+            }
+          }
+
+          if (state.paradeTime >= PARADE_DURATION) {
+            setStage('EXIT_WALK');
+          }
+        }
+
+        // Audience NPCs
+        const waveSpd = state.feverActive ? 10 : 6;
+        audienceNPCs.forEach(npc => {
+          npc.userData.rightArm.rotation.z = Math.sin(elapsed * waveSpd + npc.userData.phase) * 0.55;
+        });
+
+        // First-Person LED Lightstick
+        if (state.stickSwing > 0) state.stickSwing = Math.max(0, state.stickSwing - dt * 4.2);
+        const idleSway = Math.sin(elapsed * 6.28) * 0.08;
+        stickGroup.rotation.z = 0.15 + idleSway + Math.sin(state.stickSwing * Math.PI) * 0.75;
+        stickGroup.rotation.x = 0.18 - Math.sin(state.stickSwing * Math.PI) * 0.45;
+        stickHalo.scale.setScalar(0.42 + state.stickSwing * 0.45);
+        if (state.feverActive) stickBladeMat.color.setHSL((elapsed * 0.8) % 1, 1, 0.6);
+        else stickBladeMat.color.setHex(0x38f2ff);
+
+        // Cheer Particles
+        for (let i = cheerParticles.length - 1; i >= 0; i--) {
+          const sp = cheerParticles[i];
+          sp.position.addScaledVector(sp.userData.vel, dt);
+          sp.userData.vel.y -= 4.5 * dt;
+          sp.userData.life -= dt * 1.1;
+          sp.material.opacity = Math.max(0, sp.userData.life);
+          if (sp.userData.life <= 0) {
+            scene.remove(sp);sp.material.dispose();
+            cheerParticles.splice(i, 1);
+          }
+        }
+
+        // Firework Bursts
+        if (fireworkLight.intensity > 0) fireworkLight.intensity = Math.max(0, fireworkLight.intensity - dt * 4.5);
+        for (let i = fireworkBursts.length - 1; i >= 0; i--) {
+          const fw = fireworkBursts[i];
+          const posAttr = fw.pts.geometry.attributes.position;
+          for (let j = 0; j < fw.vels.length; j++) {
+            fw.vels[j].y -= 3.2 * dt;
+            posAttr.setXYZ(
+              j,
+              posAttr.getX(j) + fw.vels[j].x * dt,
+              posAttr.getY(j) + fw.vels[j].y * dt,
+              posAttr.getZ(j) + fw.vels[j].z * dt
+            );
+          }
+          posAttr.needsUpdate = true;
+          fw.life -= dt;
+          fw.pts.material.opacity = Math.max(0, fw.life / 1.6);
+          if (fw.life <= 0) {
+            scene.remove(fw.pts);
+            fw.pts.geometry.dispose();
+            fw.pts.material.dispose();
+            fireworkBursts.splice(i, 1);
+          }
+        }
+
+        camera.position.copy(state.playerPos);
+        camera.rotation.order = 'YXZ';
+        camera.rotation.y = state.yaw;
+        camera.rotation.x = state.pitch;
+
+        const walking=state.stage==='ENTER_AND_SPOT'||state.stage==='EXIT_WALK';
+        tour.follow(camera,walking,state.playerPos,state.yaw,dt);
+        stickGroup.visible=state.stage==='PARADE_SHOW';
+        stickGroup.position.x=Math.min(.42,.33*camera.aspect);
+        if(renderer)renderer.render(scene,camera);
+        else tour.flat.drawParade(camera,state,floats,audienceNPCs,castNPC,elapsed);
+      }
+      animate();
+    })();
+  </script>
 </body>
 </html>
