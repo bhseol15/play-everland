@@ -153,7 +153,7 @@
   <div class="big">에버랜드</div>
   <div class="sub">🌤️ 오전 9시 개장 · 한 번 탈 때마다 1시간이 흘러요!</div>
   <button class="btn primary" id="btnStart">입장하기</button>
-  <div class="ver">v7.4 · 구역을 선택하고 놀이기구를 만나보세요</div>
+  <div class="ver">v7.5 · 구역을 선택하고 놀이기구를 만나보세요</div>
 </div>
 
 <script>
@@ -282,7 +282,7 @@ const RIDES = [
   { id:'carousel',  name:'회전목마', tag:'클래식', color:'#ffd766', x:700, y:150, w:110, h:100, icon:'carousel',
     desc:'알록달록 말을 타고 빙글빙글, 모두가 사랑하는 클래식 기구.', thrill:1, wait:'10분', type:'힐링' },
   { id:'ferris',    name:'관람차', tag:'클래식', color:'#ff9d76', x:899, y:190, w:105, h:105, icon:'ferris',
-    desc:'하늘 높이 올라 에버랜드 전경을 한눈에! 밤에는 야경이 최고.', thrill:1, wait:'15분', type:'힐링' },
+    desc:'우주관람차를 타고 포시즌스 가든과 야간 퍼레이드를 감상하세요. 촬영한 사진은 하차 후 사진첩에서 저장할 수 있어요.', thrill:1, wait:'15분', type:'힐링' },
   { id:'bumper',    name:'범퍼카', tag:'아케이드', color:'#ff7a7a', x:710, y:405, w:100, h:70, icon:'bumper',
     desc:'쿵쿵! 친구들과 부딪히며 달리는 신나는 범퍼카.', thrill:2, wait:'15분', type:'아케이드' },
   { id:'snack-global', name:'글로벌페어 간식 코너', mapLabel:'간식 코너', tag:'🥨 먹거리', color:'#c45724', x:725, y:545, w:80, h:65, icon:'snack',
@@ -830,7 +830,7 @@ function launchGame(r){
   document.getElementById('gameTitle').textContent = `${r.name}`;
   const f = document.getElementById('gameFrame');
   lastRound = 0;
-  f.classList.toggle('ownLighting', ['amazon','carousel','bumper','panda','texpress'].includes(r.id));
+  f.classList.toggle('ownLighting', ['amazon','carousel','bumper','panda','texpress','ferris'].includes(r.id));
   f.onload = () => sendParkTime('EVERLAND_START');
   f.src = `${gamePath(r)}?v=${Date.now()}&phase=${park.phase}`;
   document.getElementById('gameWrap').classList.add('open');

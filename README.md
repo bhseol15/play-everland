@@ -8,9 +8,9 @@
 |---|---|
 | 3D 점수형 | [해피 범퍼카](games/bumper/) · C 또는 시점 버튼으로 운전석/추적 모드 전환 |
 | 3D 포토 투어 | [판다월드](games/panda/) · 앨범에서 관람을 종료하면 점수와 등급이 지도에 표시됩니다. |
-| 3D 체험형 | [T익스프레스](games/texpress/) · [아마존 익스프레스](games/amazon/) · [회전목마](games/carousel/) |
+| 3D 체험형 | [T익스프레스](games/texpress/) · [아마존 익스프레스](games/amazon/) · [회전목마](games/carousel/) · [우주관람차](games/ferris/) |
 | 간식 모으기 | [글로벌페어](games/snack-global/) `snack-global` · [매직랜드](games/snack-magic/) `snack-magic` · [주토피아](games/snack-zootopia/) `snack-zootopia` |
-| 연결 테스트용 풍선 게임 | 사파리 월드 `safari` · 로스트밸리 `lostvalley` · 허리케인 `hurricane` · 관람차 `ferris` · 굿즈 샵 `shop` · 퍼레이드 `parade` |
+| 연결 테스트용 풍선 게임 | 사파리 월드 `safari` · 로스트밸리 `lostvalley` · 허리케인 `hurricane` · 굿즈 샵 `shop` · 퍼레이드 `parade` |
 
 ## 외부에서 개발한 게임 교체하기
 
@@ -28,7 +28,7 @@
 
 ## 실행과 연동
 
-프로젝트 루트에서 `python3 -m http.server 8000`을 실행하고 브라우저로 `http://localhost:8000/`에 접속합니다. 3D 모드에는 CDN(Three.js) 접속과 WebGL이 필요합니다. 아마존, 회전목마, 판다월드는 Tailwind CSS도 사용합니다. 범퍼카는 3D를 지원하지 않는 환경에서 기존 2D 모드로 실행됩니다.
+프로젝트 루트에서 `python3 -m http.server 8000`을 실행하고 브라우저로 `http://localhost:8000/`에 접속합니다. 3D 모드에는 CDN(Three.js) 접속과 WebGL이 필요합니다. 아마존, 회전목마, 판다월드, 우주관람차는 Tailwind CSS도 사용합니다. 우주관람차는 WebGL이 없으면 간편 2D 모드로 실행됩니다. 범퍼카는 3D를 지원하지 않는 환경에서 기존 2D 모드로 실행됩니다.
 
 - 지도에서 **입장하기 → 구역 → 기구 → 게임 시작 → 그만하기**를 확인합니다. 게임만 열려면 `games/<id>/index.html`로 접속합니다.
 - 지도는 iframe 로드 후 `{type:'EVERLAND_START', ride, name}`을 보냅니다. 체험형은 점수가 없어도 상단 그만하기로 돌아올 수 있습니다.
