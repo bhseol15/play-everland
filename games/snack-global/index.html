@@ -3,10 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>에버랜드 쿠키앤캔디 젤리 가게 체험</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;600;700;900&display=swap" rel="stylesheet" />
+  <title>글로벌페어 쿠키앤캔디 · Play Everland</title>
+  <link rel="icon" href="data:,">
   <style>
     * {
       box-sizing: border-box;
@@ -346,7 +344,8 @@
     #title-overlay {
       display: flex;
       z-index: 50;
-      background: radial-gradient(circle at top, rgba(255, 133, 179, 0.85), rgba(45, 22, 72, 0.94));
+      background: linear-gradient(transparent 55%,#18283855);
+      backdrop-filter:none;align-items:flex-end;
     }
 
     .modal-card {
@@ -611,7 +610,33 @@
       border: 2px solid #fff; border-radius: 999px; padding: 12px 18px; font: inherit; font-weight: 800;
       background: rgba(255, 94, 156, .85); color: #fff; user-select: none;
     }
-    body.tasting #run-btn { visibility: hidden; }
+    body.tasting #run-btn, body.tasting .controls-hint { visibility: hidden; }
+    #title-overlay .modal-card { background:#fff9e9; border-color:white; padding:14px 20px; max-width:400px; box-shadow:0 8px 26px #24384b44; }
+    #title-overlay .modal-title { color:#293850; margin:0; font:bold 25px sans-serif; }
+    #title-overlay .brand-badge { background:#ffbe38; color:#293850; font:bold 12px sans-serif; margin-bottom:6px; }
+    #title-overlay .modal-subtitle { margin:6px 0 12px; line-height:1.5; font-size:14px; color:#43596b; }
+    #btn-start-game,.action-btn,.primary-btn { background:#087b72; color:#fff; box-shadow:0 4px #075d5a; }
+    #btn-start-game { font:bold 17px sans-serif; padding:13px; }
+    #btn-start-game:disabled { opacity:.6; }
+    .modal-card { border-color:#ffbe38; }
+    .icon-btn.active,.mission-step-badge,#run-btn { background:#087b72; color:white; box-shadow:none; }
+    body:not(.first) .crosshair,[hidden],body.tasting #travel { display:none!important; }
+    #travel { align-self:flex-start; }
+    #destination { border:0; background:transparent; color:#293850; max-width:155px; font:bold 13px sans-serif; }
+    #go { background:#ffbe38; color:#293850; }
+    #cta-pin { position:absolute; border:2px solid #118680; border-radius:18px; padding:4px 10px; background:#fff9e9; color:#124e50; font:bold 13px sans-serif; transform:translate(-50%,-100%); white-space:nowrap; }
+    @media(max-width:920px){.controls-hint{display:none}#run-btn{bottom:24px}.hud-bottom-center{bottom:148px}}
+    @media(max-width:640px){
+      #toast-container{top:198px}.icon-btn{font-size:11px;padding:7px 4px}
+      #btn-sound-toggle{font-size:0}#btn-sound-toggle:first-letter{font-size:15px}
+      #btn-sound-toggle{display:block}
+      .hud-bottom-center{width:95%;bottom:126px}.target-info-card{font-size:12px}
+    }
+    @media(max-height:510px){
+      #title-overlay{justify-content:flex-start}#title-overlay .modal-card{max-width:275px}
+      #toast-container{top:auto;bottom:6px;width:max-content;max-width:72vw}.toast-msg{font-size:12px;padding:5px 10px}
+      .hud-bottom-center{bottom:40px}.hud-top-left{max-width:45vw}.controls-hint{display:none}
+    }
   </style>
 </head>
 <body>
@@ -634,6 +659,10 @@
         <span class="bag-pill-stat" id="bag-summary">용기 미선택 · 0개 (0g)</span>
         <span class="bag-pill-stat bag-pill-price" id="bag-price">0원</span>
       </div>
+      <div class="control-group" id="travel">
+        <select id="destination" aria-label="이동할 곳"></select>
+        <button id="go" class="icon-btn">바로 이동</button>
+      </div>
     </div>
 
     <!-- Top Right: Lighting & Sound -->
@@ -644,10 +673,12 @@
         <button class="icon-btn" id="btn-light-night">🌙 야간</button>
       </div>
       <div class="control-group">
+        <button class="icon-btn" id="btn-view">1인칭 · C</button>
         <button class="icon-btn" id="btn-sound-toggle">🔊 소리 켜짐</button>
       </div>
     </div>
 
+    <div id="cta-pin" hidden></div>
     <!-- Center Crosshair -->
     <div class="crosshair"></div>
 
@@ -682,19 +713,10 @@
   <!-- Title Overlay -->
   <div class="overlay" id="title-overlay">
     <div class="modal-card">
-      <div class="brand-badge">EVERLAND · WEENY BEENY</div>
-      <h1 class="modal-title">쿠키앤캔디 젤리 가게 체험 🍬</h1>
-      <p class="modal-subtitle">
-        에버랜드 인기 젤리 매장에서 원하는 젤리를 직접 골라 담고,<br />
-        저울 결제와 야외 벤치 시식까지 풀 코스로 즐겨보세요!
-      </p>
-      <div class="guide-box">
-        <b>🎮 조작 방법</b><br />
-        • <b>PC:</b> WASD/방향키 이동 · 화면 드래그로 둘러보기 · E키 상호작용<br />
-        • <b>모바일:</b> 왼쪽 조이스틱 이동 · 화면 드래그 시점 회전 · 하단 버튼 터치<br />
-        • <b>가격:</b> 100g당 2,900원 (예산 무제한 자유 픽앤믹스!)
-      </div>
-      <button class="primary-btn" id="btn-start-game">매장 입장하기 🚪</button>
+      <div class="brand-badge">GLOBAL FAIR</div>
+      <h1 class="modal-title">쿠키앤캔디 젤리 가게</h1>
+      <p class="modal-subtitle">아홉 가지 젤리를 골라 담고 광장에서 맛보세요.<br>바닥을 누르거나 방향키로 이동 · E로 사용</p>
+      <button class="primary-btn" id="btn-start-game" disabled>매장 입장하기</button>
     </div>
   </div>
 
@@ -834,9 +856,10 @@
     </div>
   </div>
 
-  <script src="../snack-lite.js"></script>
+
   <script type="module">
     import { create, THREE } from '../../engine/everland-engine.js';
+    import { plaza } from '../../engine/playground/plaza.js';
 
     // =========================================================================
     // 1. GAME DATA & STATE
@@ -1007,6 +1030,7 @@
         bagSummary.textContent = `${state.selectedContainer} · ${remaining}개 (${state.totalWeight}g)`;
       }
       bagPrice.textContent = `${state.totalPrice.toLocaleString()}원`;
+      updateTravel();
     }
 
     function getGroupedBag() {
@@ -1026,22 +1050,36 @@
     // 4. THREE.JS SCENE SETUP & PROCEDURAL TEXTURES
     // =========================================================================
     const canvas = document.getElementById('game-canvas');
-    function jellyView() {
+    function updateTravel() {
+      const select=document.getElementById('destination');
+      const selected=select.value;
       const choices = [];
       function add(label, x, z) {
-        choices.push({label, go: () => world.place({x, z})});
+        choices.push({label,x,z});
       }
-      if (state.stage === 1) add('용기 코너', 4.8, 5);
+      if (state.stage === 1) add('용기 코너', 4.8, 5.22);
       if (state.stage === 2) {
         for (const {name, pos:[x,,z]} of JELLY_CATALOG) {
           const side = Math.abs(x) > 5;
           add(name, side ? x - Math.sign(x)*1.4 : x, side ? z : z+1.4);
         }
-        if (state.bag.length) add('계산대', -4.8, 5.1);
+        if (state.bag.length) add('계산대', -3.45, 5.1);
       }
       if (state.stage === 4 && !state.sitting) add('야외 벤치', -4, 12.6);
       if (state.stage === 5) add('쓰레기통', -1.2, 12.6);
-      return {title:'쿠키앤캔디 · 젤리 가게', mode:state.lightingMode, choices};
+      if (state.stage===3 && !state.queueing) add('계산대',-3.45,5.1);
+      document.getElementById('travel').hidden=!choices.length;
+      select.replaceChildren(...choices.map(o=>new Option(o.label,o.label)));
+      if (choices.some(o=>o.label===selected)) select.value=selected;
+      if (state.stage===2 && state.bag.length) select.value='계산대';
+      document.getElementById('go').onclick=()=>{
+        const dest=choices[select.selectedIndex];
+        if(!dest || state.sitting || state.queueing || !world.place(dest))return;
+        const side=Math.abs(dest.x)>4 && dest.z<1;
+        view.yaw=side ? -Math.sign(dest.x)*Math.PI/2 : 0;
+        world.player.angle=view.yaw+Math.PI;
+        if(!view.first)view.yaw=0;
+      };
     }
     // 렌더러·카메라·루프·입력·충돌·상호작용은 엔진이 담당한다.
     let ready = false;
@@ -1061,13 +1099,12 @@
       onLoss: lost => { if (lost) showToast('그래픽 연결을 복구하는 중입니다.'); }
     });
     const { scene, world, view } = game;
-    view.first = true;
-    view.pitch = 0;
     const renderer = view.renderer;
-    if (renderer) {
-      renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    function fitView(){
+      view.ortho.zoom=state.started ? 1 : (view.w>view.h ? .77 : .85);
+      view.ortho.updateProjectionMatrix();
     }
+    window.addEventListener('resize',fitView,{signal:game.signal});
     const camera = view.pov;
     camera.fov = 65;
     camera.updateProjectionMatrix();
@@ -1126,23 +1163,18 @@
       return new THREE.CanvasTexture(c);
     }
 
-    // Lighting Setup (엔진의 조명을 매장 색으로 조정)
-    const hemiLight = view.hemi;
-    const sunLight = view.sun;
-    sunLight.position.set(10, 18, 12);
-    sunLight.castShadow = true;
-    sunLight.shadow.mapSize.set(1024, 1024);
+    // Keep Playground's phase palette. Only the shop has fill lights.
 
-    const storeLight1 = new THREE.PointLight(0xfff0d4, 0.9, 18);
+    const storeLight1 = new THREE.PointLight(0xfff0d4, 0, 11);
     storeLight1.position.set(-3, 3.8, -1);
     scene.add(storeLight1);
 
-    const storeLight2 = new THREE.PointLight(0xffe4f2, 0.9, 18);
+    const storeLight2 = new THREE.PointLight(0xffe4f2, 0, 11);
     storeLight2.position.set(3, 3.8, -1);
     scene.add(storeLight2);
 
-    const streetLampLights = [];
-    const streetLampBulbs = [];
+    const models=plaza(scene);
+    const {hero,guide,roots,lamps}=models;
 
     // =========================================================================
     // 5. WORLD BUILDING & COLLISION BOXES
@@ -1152,10 +1184,10 @@
     // --- Indoor Store Floor & Ceiling ---
     const storeFloor = new THREE.Mesh(
       new THREE.PlaneGeometry(16, 13),
-      new THREE.MeshStandardMaterial({ map: makeCheckerTexture('#fff8fa', '#ffe0ec'), roughness: 0.5 })
+      new THREE.MeshLambertMaterial({ map: makeCheckerTexture('#f4dfbc', '#ecc6ac') })
     );
     storeFloor.rotation.x = -Math.PI / 2;
-    storeFloor.position.set(0, 0, -0.5);
+    storeFloor.position.set(0, .04, -0.5);
     storeFloor.receiveShadow = true;
     scene.add(storeFloor);
 
@@ -1168,7 +1200,7 @@
     scene.add(ceiling);
 
     // --- Store Walls ---
-    const stripeMat = new THREE.MeshStandardMaterial({ map: makeStripeTexture('#ffd6e7', '#fff4f8', 16) });
+    const stripeMat = new THREE.MeshLambertMaterial({ map: makeStripeTexture('#e89f9c', '#ffe1c6', 16) });
     const glassMat = new THREE.MeshStandardMaterial({ color: 0xdbeafe, transparent: true, opacity: 0.35, roughness: 0.1 });
 
     // Back wall (z = -7)
@@ -1209,89 +1241,86 @@
     scene.add(doorHeader);
 
     const neonSignMat = new THREE.MeshStandardMaterial({
-      map: makeSignTexture('COOKIE & CANDY', 'EVERLAND WEENY BEENY', '#ff2e7a', '#ffffff', '#fde047'),
-      emissive: 0xff4d8d,
+      map: makeSignTexture('COOKIE & CANDY', 'GLOBAL FAIR', '#11665e', '#fff3d5', '#ffbe38'),
+      emissive: 0x07342d,
       emissiveIntensity: 0.45
     });
     const neonSign = new THREE.Mesh(new THREE.BoxGeometry(7.2, 1.5, 0.25), neonSignMat);
-    neonSign.position.set(0, 4.35, 6.4);
+    neonSign.position.set(0, 5.1, 6.76);
     scene.add(neonSign);
 
-    // --- Outdoor Plaza ---
-    const plazaFloor = new THREE.Mesh(
-      new THREE.PlaneGeometry(36, 22),
-      new THREE.MeshStandardMaterial({ color: 0xe2d5c3, roughness: 0.85 })
-    );
-    plazaFloor.rotation.x = -Math.PI / 2;
-    plazaFloor.position.set(0, -0.02, 15);
-    plazaFloor.receiveShadow = true;
-    scene.add(plazaFloor);
-
-    // Grass border outside plaza
-    const grass = new THREE.Mesh(
-      new THREE.PlaneGeometry(80, 60),
-      new THREE.MeshStandardMaterial({ color: 0x74c365, roughness: 0.95 })
-    );
-    grass.rotation.x = -Math.PI / 2;
-    grass.position.set(0, -0.05, 10);
-    scene.add(grass);
-
-    // Decorative Trees
-    function createTree(x, z) {
-      const g = new THREE.Group();
-      const trunk = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.22, 0.3, 1.6, 8),
-        new THREE.MeshStandardMaterial({ color: 0x7c4a2d })
-      );
-      trunk.position.y = 0.8;
-      g.add(trunk);
-      const leaves = new THREE.Mesh(
-        new THREE.ConeGeometry(1.3, 2.8, 8),
-        new THREE.MeshStandardMaterial({ color: 0x2e8b57 })
-      );
-      leaves.position.y = 2.6;
-      g.add(leaves);
-      g.position.set(x, 0, z);
-      scene.add(g);
-      addCollider(x, z, 0.9, 0.9);
+    // Reuse the actual Playground park, not a second set of lookalike meshes.
+    const parkBench=roots.find(g=>g.name==='bench');
+    const flowerBeds=[[-10.5,6.5],[-8,13.7],[9.3,9.5],[5,9.2],[6,15.7],[-7.5,9.2]];
+    const posts=[[-6.6,8],[6.6,8],[-7,13.4],[7,13.4],[-6.8,17.7],[6.8,17.7]];
+    for(const g of roots){
+      if(['steps','wall','shop','parcel','wheel'].includes(g.name)){g.visible=false;continue;}
+      if(g.name==='ground')g.position.z=10.5;
+      if(g.name==='tree'){
+        g.position.z+=10.5;
+        const {x,z}=g.position;
+        if(Math.abs(x)<9 && z<8 && z>-9)g.visible=false;
+        else addCollider(x,z,.72,.72);
+      }
+      if(g.name==='lamp'||g.name==='flowers'){
+        const lamp=g.name==='lamp', [x,z]=(lamp?posts:flowerBeds).shift();
+        g.position.set(x,0,z);g.rotation.y=0;
+        addCollider(x,z,lamp ? .42 : 3.6,lamp ? .42 : 1);
+      }
+      if(g.name==='fountain'){g.position.set(2.5,0,16);addCollider(2.5,16,4.3,4.3);}
     }
-    createTree(-10, 9);
-    createTree(10, 9);
-    createTree(-9.5, 16);
-    createTree(9.5, 16);
 
-    // Street Lamps
-    function createStreetLamp(x, z) {
-      const g = new THREE.Group();
-      const pole = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.08, 0.1, 4.0, 8),
-        new THREE.MeshStandardMaterial({ color: 0x334155 })
-      );
-      pole.position.y = 2.0;
-      g.add(pole);
-      const bulbMat = new THREE.MeshStandardMaterial({
-        color: 0xfff8dc,
-        emissive: 0xffd166,
-        emissiveIntensity: 0.1
-      });
-      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 12), bulbMat);
-      bulb.position.y = 4.1;
-      g.add(bulb);
-      streetLampBulbs.push(bulbMat);
-
-      const pt = new THREE.PointLight(0xffd166, 0, 12);
-      pt.position.set(x, 4.0, z);
-      scene.add(pt);
-      streetLampLights.push(pt);
-
-      g.position.set(x, 0, z);
-      scene.add(g);
-      addCollider(x, z, 0.4, 0.4);
+    // A walk-in version of the mint shop: scalloped awning, cookie medallions,
+    // candy-striped posts. Hide only the camera-facing shell when shopping.
+    const facade=new THREE.Group();scene.add(facade);
+    const cream=0xfff3d5, red=0xed625a, mint=0x24ad9e, gold=0xffbe38;
+    const paints=new Map();
+    function detail(geo,color,x,y,z){
+      if(!paints.has(color))paints.set(color,new THREE.MeshLambertMaterial({color}));
+      const m=new THREE.Mesh(geo,paints.get(color));m.position.set(x,y,z);facade.add(m);return m;
     }
-    createStreetLamp(-6.5, 8.5);
-    createStreetLamp(6.5, 8.5);
-    createStreetLamp(-6.5, 14.5);
-    createStreetLamp(6.5, 14.5);
+    const box=(w,h,d,c,x,y,z)=>detail(new THREE.BoxGeometry(w,h,d),c,x,y,z);
+    box(16.9,.38,13.9,mint,0,4.63,-.5);
+    box(16.5,.23,13.5,gold,0,4.93,-.5);
+    box(16.1,.45,13.1,red,0,5.21,-.5);
+    box(15.1,.24,12.1,0xff8b76,0,5.55,-.5);
+    // Roof shingles and a wrapped candy crest, visible from the plaza.
+    for(let i=-7;i<=7;i++) box(.1,.12,12,0xe86f62,i,5.69,-.5);
+    const sweet=detail(new THREE.SphereGeometry(1,18,12),cream,0,5.9,2.4);
+    sweet.scale.set(1.52,.53,1.15);
+    for(const s of [-1,1]){
+      detail(new THREE.CylinderGeometry(.94,.2,1,6),mint,s*1.86,5.92,2.4).rotation.z=-s*Math.PI/2;
+      const stripe=detail(new THREE.TorusGeometry(.93,.2,8,32),red,s*.55,5.94,2.4);
+      stripe.rotation.y=Math.PI/2;stripe.scale.set(1,.52,1);
+    }
+    for(const [radius,y,c] of [[2.45,.051,mint],[2.34,.055,cream],[2.1,.059,0xf5cb91]]){
+      const disc=new THREE.Mesh(new THREE.CircleGeometry(radius,48),new THREE.MeshLambertMaterial({color:c}));
+      disc.rotation.x=-Math.PI/2;disc.position.set(0,y,-.65);scene.add(disc);
+    }
+    const rug=new THREE.Mesh(new THREE.PlaneGeometry(3,1.08),new THREE.MeshBasicMaterial({map:makeSignTexture('PICK & MIX','100g · 2,900원','#167d73','#fff3d5','#fff3d5')}));
+    rug.rotation.x=-Math.PI/2;rug.position.set(0,.065,-.65);scene.add(rug);
+    doorHeader.material.color.setHex(mint);
+    for(let i=-10;i<=10;i++){
+      const c=i%2?red:cream;
+      box(.804,.16,1.55,c,i*.8,3.86,6.6).rotation.x=.33;
+      detail(new THREE.CylinderGeometry(.4,.4,.16,16),c,i*.8,3.54,7.31).rotation.x=Math.PI/2;
+    }
+    for(const s of [-1,1]){
+      box(5.8,1,.35,mint,s*5.1,.5,6.18);
+      box(5.8,.16,.42,gold,s*5.1,1.05,6.2);
+      for(const x of [2.12,7.98])for(let i=0;i<9;i++)box(.36,.42,.42,i%2?cream:red,s*x,.21+i*.42,6.21);
+      detail(new THREE.CylinderGeometry(.69,.69,.22,20),0xd89048,s*4.37,5.15,6.7).rotation.x=Math.PI/2;
+      for(const [x,y] of [[0,0],[.32,.26],[-.28,.32],[.16,-.35],[-.34,-.2]])
+        detail(new THREE.SphereGeometry(.095,8,6),0x7a4831,s*(4.37+x),5.15+y,6.83);
+    }
+    function cutaway(open){
+      const angle=view.yaw;
+      facade.visible=ceiling.visible=doorHeader.visible=neonSign.visible=!open;
+      frontLeft.visible=frontRight.visible=!open || Math.cos(angle)<-.1;
+      backWall.visible=!open || Math.cos(angle)>-.15;
+      leftWall.visible=!open || Math.sin(angle)>-.15;
+      rightWall.visible=!open || Math.sin(angle)<.15;
+    }
 
     // --- Container & Tool Station (용기 코너) ---
     const containerStationPos = new THREE.Vector3(4.8, 0, 3.8);
@@ -1523,19 +1552,9 @@
       terminal.position.set(0.45, 1.12, 0.15);
       g.add(terminal);
 
-      // Cast Member NPC behind counter
-      const castBody = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.26, 0.3, 0.9, 12),
-        new THREE.MeshStandardMaterial({ color: 0xff4d8d })
-      );
-      castBody.position.set(0, 1.15, -0.75);
-      g.add(castBody);
-      const castHead = new THREE.Mesh(
-        new THREE.SphereGeometry(0.24, 14, 14),
-        new THREE.MeshStandardMaterial({ color: 0xffdfc4 })
-      );
-      castHead.position.set(0, 1.82, -0.75);
-      g.add(castHead);
+      guide.g.position.set(checkoutPos.x,0,2.9);
+      guide.g.rotation.y=.12;
+      addCollider(checkoutPos.x,2.9,.77,.77);
 
       const sign = new THREE.Mesh(
         new THREE.PlaneGeometry(2.0, 0.7),
@@ -1550,55 +1569,16 @@
     }
 
     // Queue NPC ahead of player
-    const queueNPC = new THREE.Group();
-    {
-      const body = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.24, 0.28, 0.95, 12),
-        new THREE.MeshStandardMaterial({ color: 0x38bdf8 })
-      );
-      body.position.y = 0.75;
-      queueNPC.add(body);
-      const head = new THREE.Mesh(
-        new THREE.SphereGeometry(0.23, 14, 14),
-        new THREE.MeshStandardMaterial({ color: 0xffe0bd })
-      );
-      head.position.y = 1.48;
-      queueNPC.add(head);
-      queueNPC.position.set(-4.6, 0, 5.1);
-      scene.add(queueNPC);
-    }
+    const queueNPC=guide.g.clone();
+    queueNPC.position.set(-4.6,0,5.1);
+    queueNPC.scale.setScalar(.86);queueNPC.rotation.y=Math.PI;
+    scene.add(queueNPC);
     let npcLeaving = false;
 
     // --- Outdoor Bench (야외 벤치) ---
     const benchPos = new THREE.Vector3(-4.0, 0, 11.5);
-    {
-      const g = new THREE.Group();
-      const woodMat = new THREE.MeshStandardMaterial({ color: 0xb45309 });
-      const seat = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.14, 0.65), woodMat);
-      seat.position.y = 0.5;
-      g.add(seat);
-      const back = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.55, 0.12), woodMat);
-      back.position.set(0, 0.85, -0.28);
-      g.add(back);
-      const legMat = new THREE.MeshStandardMaterial({ color: 0x334155 });
-      const legL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.5, 0.55), legMat);
-      legL.position.set(-0.9, 0.25, 0);
-      g.add(legL);
-      const legR = legL.clone();
-      legR.position.x = 0.9;
-      g.add(legR);
-
-      const sign = new THREE.Mesh(
-        new THREE.PlaneGeometry(1.7, 0.55),
-        new THREE.MeshBasicMaterial({ map: makeSignTexture('야외 벤치', '시식 구역', '#d97706'), side: THREE.DoubleSide })
-      );
-      sign.position.set(0, 1.75, 0);
-      g.add(sign);
-
-      g.position.copy(benchPos);
-      scene.add(g);
-      addCollider(benchPos.x, benchPos.z, 2.2, 0.8);
-    }
+    parkBench.position.copy(benchPos);
+    addCollider(benchPos.x,benchPos.z,3.32,.98);
 
     // --- Trash Bin (쓰레기통) ---
     const trashPos = new THREE.Vector3(-1.2, 0, 11.5);
@@ -1726,7 +1706,6 @@
     // =========================================================================
     // 7. ENGINE TARGETS (이동·시점·충돌·입력은 Everland Engine이 담당)
     // =========================================================================
-    const player = world.player;
 
     const near = (type, pos, range, enabled, extra = {}) =>
       world.add({ id: type, x: pos.x, z: pos.z, range, enabled, onUse: () => triggerAction({ type }), ...extra });
@@ -1736,8 +1715,8 @@
       enabled: () => state.stage === 2, onUse: () => triggerAction({ type: 'jelly', data: item })
     }));
     near('checkout', checkoutPos, 2.9, () => state.stage === 3 || (state.stage === 2 && state.bag.length > 0));
-    near('bench', { x: benchPos.x, z: benchPos.z + 0.55 }, 2.2, () => state.stage === 4, {
-      seat: { height: 0.41, angle: 0, exits: [{ x: benchPos.x, z: benchPos.z + 1.1 }], onUse: () => eatOneJelly() },
+    near('bench', benchPos, 2.2, () => state.stage === 4, {
+      seat: { height: 0.65, angle: 0, exits: [{ x: benchPos.x, z: benchPos.z + 1.1 }], onUse: () => eatOneJelly() },
       onStand: () => afterStand()
     });
     near('trash', trashPos, 2.4, () => state.stage === 5);
@@ -1811,6 +1790,7 @@
 
     function startQueueWait() {
       state.queueing = true;
+      updateTravel();
       SoundFX.ui();
       showToast('앞 손님이 계산 중이에요. 잠시만 기다려주세요! ⏳');
       setTimeout(() => {
@@ -1838,8 +1818,8 @@
       SoundFX.ui();
       state.sitting = true;
       document.body.classList.add('tasting');
-      view.yaw = Math.PI; // Look out at plaza
-      view.pitch = 0.1;
+      view.yaw = view.first ? Math.PI : 0;
+      view.pitch = view.first ? .1 : .57;
       document.getElementById('eating-panel').style.display = 'flex';
       refreshTasting();
       targetInfoEl.style.display = 'none';
@@ -1856,7 +1836,7 @@
       document.body.classList.remove('tasting');
       const done = state.eatenCount === state.bag.length;
       if (done) state.stage = 5;
-      view.pitch = 0;
+      view.pitch = view.first ? 0 : .57;
       tasting.clear();
       document.getElementById('eating-panel').style.display = 'none';
       updateHUD();
@@ -1909,8 +1889,8 @@
 
     function resetGame() {
       game.reset();
-      view.first = true;
-      view.pitch = 0;
+      world.player.angle=Math.PI;
+      syncView();
       document.body.classList.remove('tasting');
       tasting.clear();
       state.stage = 1;
@@ -1942,33 +1922,43 @@
       document.getElementById('btn-light-sunset').classList.toggle('active', mode === 'sunset');
       document.getElementById('btn-light-night').classList.toggle('active', mode === 'night');
 
-      if (mode === 'day') {
-        scene.background.setHex(0x87ceeb);
-        scene.fog.color.setHex(0x87ceeb);
-        hemiLight.intensity = 0.85;
-        sunLight.color.setHex(0xfff5e4);
-        sunLight.intensity = 0.9;
-        neonSignMat.emissiveIntensity = 0.4;
-        streetLampLights.forEach(l => (l.intensity = 0));
-        streetLampBulbs.forEach(b => (b.emissiveIntensity = 0.1));
-      } else if (mode === 'sunset') {
-        scene.background.setHex(0xff9e6d);
-        scene.fog.color.setHex(0xff9e6d);
-        hemiLight.intensity = 0.65;
-        sunLight.color.setHex(0xff7b3b);
-        sunLight.intensity = 0.75;
-        neonSignMat.emissiveIntensity = 0.85;
-        streetLampLights.forEach(l => (l.intensity = 0.6));
-        streetLampBulbs.forEach(b => (b.emissiveIntensity = 0.6));
-      } else {
-        scene.background.setHex(0x13162e);
-        scene.fog.color.setHex(0x13162e);
-        hemiLight.intensity = 0.35;
-        sunLight.color.setHex(0x6366f1);
-        sunLight.intensity = 0.25;
-        neonSignMat.emissiveIntensity = 1.4;
-        streetLampLights.forEach(l => (l.intensity = 1.6));
-        streetLampBulbs.forEach(b => (b.emissiveIntensity = 1.2));
+      storeLight1.intensity=storeLight2.intensity=mode==='night' ? .28 : 0;
+      neonSignMat.emissiveIntensity=mode==='day' ? .15 : .85;
+      lamps.forEach(m=>m.color.setHex(mode==='night'?0xffdd72:0xfffbe3));
+      document.getElementById('btn-light-day').parentElement.hidden=window.parent!==window;
+    }
+
+    const viewButton=document.getElementById('btn-view');
+    function syncView(){
+      viewButton.hidden=!renderer;
+      viewButton.textContent=view.first?'3인칭 · C':'1인칭 · C';
+      document.body.classList.toggle('first',view.first);
+      const anchor=view.first?camera:hero.body;
+      anchor.add(heldGroup,tasting);
+      if(view.first)heldGroup.position.set(.13,-.205,-.58);
+      else {
+        heldGroup.position.set(.41,.63,.39);heldGroup.scale.setScalar(2.25);
+        tasting.position.set(-.64,1.16,.51);tasting.scale.setScalar(3);
+      }
+      if(view.first)tasting.scale.setScalar(1);
+    }
+    function toggleView(){
+      if(!renderer || state.activeModal)return;
+      view.toggle();syncView();
+      if(state.sitting)view.yaw=view.first?Math.PI:0;
+    }
+    viewButton.onclick=toggleView;
+    window.addEventListener('keydown',e=>{
+      if(!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.code==='KeyC')toggleView();
+    },{signal:game.signal});
+    function updatePin(){
+      const pin=document.getElementById('cta-pin');
+      const pos=view.project(beacon.position.x,beacon.position.y,beacon.position.z);
+      pin.hidden=view.first||!beacon.visible||state.sitting||pos.y<45||pos.x<60||pos.x>view.w-60;
+      if(!pin.hidden){
+        const labels=['','용기 코너',state.bag.length?'계산대':'젤리 진열대','계산대','야외 벤치','쓰레기통'];
+        pin.textContent=labels[state.stage]+' ▾';
+        pin.style.left=pos.x+'px';pin.style.top=pos.y+'px';
       }
     }
 
@@ -1979,6 +1969,7 @@
       SoundFX.init();
       SoundFX.ui();
       state.started = true;
+      fitView();world.player.angle=Math.PI;
       closeAllModals();
       document.getElementById('hud').style.display = 'block';
       updateHUD();
@@ -2077,7 +2068,7 @@
       SoundFX.pay();
       setTimeout(() => SoundFX.receipt(), 280);
       state.stage = 4;
-      if (game.park.linked) game.park.ride();
+      game.park.ride();
       closeAllModals();
       updateHUD();
       updateBeaconTarget();
@@ -2100,9 +2091,9 @@
     });
 
     // Lighting & Sound Buttons
-    document.getElementById('btn-light-day').addEventListener('click', () => { SoundFX.ui(); setLightingMode('day'); });
-    document.getElementById('btn-light-sunset').addEventListener('click', () => { SoundFX.ui(); setLightingMode('sunset'); });
-    document.getElementById('btn-light-night').addEventListener('click', () => { SoundFX.ui(); setLightingMode('night'); });
+    for(const phase of ['day','sunset','night']){
+      document.getElementById('btn-light-'+phase).onclick=()=>{SoundFX.ui();game.park.setPhase(phase);};
+    }
 
     document.getElementById('btn-sound-toggle').addEventListener('click', () => {
       state.muted = !state.muted;
@@ -2114,6 +2105,17 @@
     // 11. FRAME UPDATE (렌더 루프는 엔진 하나만 사용)
     // =========================================================================
     game.update = (dt, t) => {
+      const p=world.player;
+      const moving=game.stats.moving;
+      cutaway(!view.first && p.z<8.1);
+      hero.g.visible=!view.first;
+      hero.g.position.set(p.x,p.y,p.z);hero.g.rotation.y=p.angle;
+      hero.body.position.y=moving ? Math.abs(Math.sin(t*10))*.095 : .015*Math.sin(t*3);
+      hero.feet.forEach((foot,i)=>{ foot.position.z=state.sitting ? .32 : moving ? .24*Math.sin(t*10+i*Math.PI) : .06; });
+      guide.body.rotation.y=.3*Math.sin(t*1.4);guide.body.position.y=.032*Math.sin(t*3);
+      models.drops.forEach(([o,curve],i)=>o.position.copy(curve.getPoint((i*.33+t*.76)%1)));
+      if(!state.started)return;
+      updatePin();
       // Animate Guide Beacon
       if (beacon.visible) {
         beacon.rotation.y += dt * 2.2;
@@ -2122,48 +2124,68 @@
 
       // Animate Queue NPC leaving
       if (npcLeaving && queueNPC.visible) {
-        queueNPC.position.x += (0 - queueNPC.position.x) * dt * 2.2;
-        queueNPC.position.z += dt * 3.2;
+        if(queueNPC.position.x < -1.25){
+          queueNPC.rotation.y=Math.PI/2;
+          queueNPC.position.x+=dt*4.4;
+        }else{
+          queueNPC.rotation.y=0;
+          queueNPC.position.z+=dt*3.2;
+        }
         if (queueNPC.position.z > 13) queueNPC.visible = false;
       }
 
-      // 기존 눈높이(서서 1.65m) 유지
-      if (!state.sitting) camera.position.y = player.y + 1.65;
-
-      const cupScale = Math.min(1, camera.aspect * 1.25);
-      heldGroup.scale.setScalar(cupScale);
-      heldGroup.position.x = Math.min(.29, camera.aspect * .155);
-      heldGroup.position.y = state.sitting ? -.13 : -.205 + (game.stats.moving ? Math.sin(t * 10) * .012 : 0);
-      if (state.sitting) {
-        tasting.position.set(0, .085 + .007*Math.sin(t*2), -.53);
-        tasting.rotation.set(-.14, .45*Math.sin(t*1.4), .08);
+      if(view.first){
+        if(!state.sitting)camera.position.y=p.y+1.65;
+        heldGroup.scale.setScalar(Math.min(1,camera.aspect*1.25));
+        heldGroup.position.x=Math.min(.29,camera.aspect*.155);
+        heldGroup.position.y=state.sitting ? -.13 : -.205+(moving?Math.sin(t*10)*.012:0);
+        if(state.sitting)tasting.position.set(0,.085+.007*Math.sin(t*2),-.53);
       }
-
-      if (state.started) updateProximity();
+      if(state.sitting)tasting.rotation.set(-.14,.45*Math.sin(t*1.4),.08);
+      updateProximity();
     };
 
-    if (!view.renderer) {
-      // 간편 2D: snack-lite.js를 엔진의 캔버스 위에 CSS 픽셀 좌표로 그린다.
-      const proxy = {
-        style: canvas.style,
-        getContext: type => (type === '2d' ? view.ctx : null),
-        get width() { return view.w; }, set width(v) {},
-        get height() { return view.h; }, set height(v) {},
-        getBoundingClientRect: () => canvas.getBoundingClientRect(),
-        addEventListener: (type, fn) => canvas.addEventListener(type, fn, { signal: game.signal })
-      };
-      const lite = snackRenderer({ canvas: proxy }, jellyView);
-      let layout;
-      game.drawFlat = () => {
-        if (layout !== view.layout) { layout = view.layout; lite.setSize(view.w, view.h); }
-        lite.render();
+    // The two static backgrounds are rendered from this very scene at pitch .57.
+    // World coordinates, the eight-direction hero and all shopping logic stay live.
+    async function flatShop(){
+      const {default:frames}=await import('../../engine/playground/frames.js');
+      const [outside,inside,atlas]=await Promise.all(['./outside.webp','./inside.webp','../../engine/playground/plaza.webp'].map(async src=>{
+        const image=new Image();image.src=src;await image.decode();return image;
+      }));
+      const heroIndex=roots.indexOf(hero.g), guestIndex=roots.indexOf(guide.g);
+      return ctx=>{
+        const p=world.player,s=view.scale*view.ortho.zoom;
+        const center=view.project(0,0,6);
+        ctx.fillStyle='#8ecb84';ctx.fillRect(0,0,view.w,view.h);
+        ctx.drawImage(facade.visible?outside:inside,center.x-24*s,center.y-18*s,48*s,36*s);
+        function sprite(index,g,scale){
+          const {x,y}=view.project(g.position.x,g.position.y,g.position.z);
+          const [sx,sy,w,h,ox,oy,unit]=frames[index];
+          ctx.drawImage(atlas,sx,sy,w,h,x+ox*scale,y+oy*scale,w*scale/unit,h*scale/unit);
+        }
+        if(queueNPC.visible&&!facade.visible)sprite(guestIndex,queueNPC,s*.86);
+        sprite(heroIndex+(Math.round(p.angle*4/Math.PI)%8+8)%8,hero.g,s);
+        if(state.hasContainer){
+          const a=view.project(p.x+.44,p.y+.55,p.z);
+          ctx.font=`${s*.58}px sans-serif`;ctx.textAlign='center';ctx.fillText(state.selectedContainer==='투명 컵'?'🥤':'🛍️',a.x,a.y);
+        }
+        ctx.fillStyle={morning:'#fff1a308',day:'#d3faff12',sunset:'#ed664751',night:'#0f22587a'}[game.park.time.phase];
+        ctx.fillRect(0,0,view.w,view.h);
       };
     }
-
-    setLightingMode(lightFor(game.park.time.phase));
-    ready = true;
-    game.pause(true); // 시작 화면이 열린 상태
-    game.start();
+    const start=document.getElementById('btn-start-game');
+    async function boot(){
+      if(!renderer){
+        game.drawFlat=await flatShop();
+        start.textContent='간편 2D로 입장하기';
+        document.querySelector('.controls-hint').textContent='방향키 이동 · E로 사용 · 바로 이동으로 진열대 선택';
+      }
+      fitView();syncView();
+      setLightingMode(lightFor(game.park.time.phase));
+      ready=true;
+      game.start();start.disabled=false;
+    }
+    boot().catch(error=>{console.error(error);start.textContent='매장을 불러오지 못했어요. 새로고침해 주세요.';});
   </script>
 </body>
 </html>
