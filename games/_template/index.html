@@ -70,6 +70,7 @@ let score=0, time=10, timer=null;
 const target = document.getElementById('target');
 
 function startGame(){
+  if (EVERLAND.inHub) parent.postMessage({type:'EVERLAND_RIDE',round:1}, '*');
   score=0; time=10; updateHud(); moveTarget(); show('scrPlay');
   clearInterval(timer);
   timer = setInterval(()=>{ time--; updateHud(); if(time<=0){ clearInterval(timer); finish(); } }, 1000);

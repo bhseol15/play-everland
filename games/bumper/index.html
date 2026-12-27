@@ -242,6 +242,12 @@
   /* ===== ④⑤⑥⑦ 본 경기장 (#scrPlay) ===== */
   #scrPlay{padding:0;background:#cfeeda;overflow:hidden}
   #gameCanvas{display:block;width:100%;height:100%;touch-action:none}
+  #gameCanvas,#queueCanvas{transition:filter .65s}
+  body[data-phase=morning] canvas{filter:sepia(.12)}
+  body[data-phase=sunset] .screen:not(#scrPlay){background:linear-gradient(#ffa97a,#ffe4ab)}
+  body[data-phase=sunset] canvas{filter:sepia(.4) saturate(1.45)}
+  body[data-phase=night] .screen:not(#scrPlay){background:linear-gradient(#18204a,#544984)}
+  body[data-phase=night] canvas{filter:brightness(.78) saturate(1.3) hue-rotate(20deg)}
 
   #hud{
     position:fixed;top:12px;left:12px;right:12px;
@@ -671,7 +677,10 @@ const EVERLAND = {
   },
   quit(){ if (this.inHub) parent.postMessage({ type:'EVERLAND_QUIT' }, '*'); else show('scrStart'); }
 };
-window.addEventListener('message', e => { if (e.data && e.data.type === 'EVERLAND_START') { /* e.data.ride, e.data.name */ } });
+document.body.dataset.phase = new URLSearchParams(location.search).get('phase') || 'morning';
+window.addEventListener('message', e => {
+  if (e.source === parent && e.origin === location.origin && ['EVERLAND_START','EVERLAND_TIME'].includes(e.data?.type)) document.body.dataset.phase = e.data.phase;
+});
 
 function show(id){
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
@@ -1892,6 +1901,7 @@ function startCountdownAndDrive(){
       } else {
         SFX.playChime(7);
         playPhase = 'drive';
+        if (EVERLAND.inHub) parent.postMessage({type:'EVERLAND_RIDE',round:1}, '*');
         document.getElementById('touchControls').classList.add('driving');
         document.getElementById('pcHint').classList.add('show');
         setTimeout(() => goEl.classList.remove('show'), 800);

@@ -1365,6 +1365,24 @@
         const raftLight = new THREE.PointLight(0xfef08a, 0.85, 18);
         scene.add(raftLight);
 
+        let parkRound = 0;
+        const lighting = {
+          morning:[0x568f83,0xffedbf,0.95,0.95], day:[0x0c4a3e,0xfffbeb,0.95,1.05],
+          sunset:[0xb66451,0xffad64,0.8,0.87], night:[0x091534,0xa3beff,0.46,0.39]
+        };
+        let outdoor;
+        function applyParkLight(phase){
+          outdoor = Object.hasOwn(lighting,phase) ? lighting[phase] : lighting.morning;
+          scene.background.setHex(outdoor[0]); scene.fog.color.setHex(outdoor[0]);
+          sunLight.color.setHex(outdoor[1]);
+          hemiLight.intensity = outdoor[2]; sunLight.intensity = outdoor[3];
+          raftLight.intensity = phase === 'night' ? 1.5 : 0.85;
+        }
+        applyParkLight(new URLSearchParams(location.search).get('phase'));
+        window.addEventListener('message', e=>{
+          if(e.source === parent && e.origin === location.origin && ['EVERLAND_START','EVERLAND_TIME'].includes(e.data?.type)) applyParkLight(e.data.phase);
+        });
+
         // =====================================================================
         // 5. CLOSED-LOOP 3D TRACK (580m SCALE) & ELEVATED ROTATING STATION
         // =====================================================================
@@ -2324,10 +2342,12 @@
         }
 
         function startRide() {
+          if (gameState.stage === 'riding') return;
           sound.initFromGesture();
           sound.playClick();
           hideAllStages();
           gameState.stage = 'riding';
+          if (parent !== window) parent.postMessage({type:'EVERLAND_RIDE',round:++parkRound}, '*');
           gameState.rideTime = 0;
           gameState.fleetMasterT = 0.01;
           gameState.currentZoneIdx = -1;
@@ -2918,8 +2938,8 @@
               }
 
               const inCave = zIdx === 2;
-              hemiLight.intensity = inCave ? 0.25 : 0.95;
-              sunLight.intensity = inCave ? 0.15 : 1.05;
+              hemiLight.intensity = inCave ? 0.25 : outdoor[2];
+              sunLight.intensity = inCave ? 0.15 : outdoor[3];
               scene.fog.density = inCave ? 0.028 : 0.0085;
 
               const surge = 1 + Math.sin(now * 0.002) * 0.08;
@@ -3047,8 +3067,8 @@
 
           // STAGE: DISEMBARK
           else if (gameState.stage === 'disembark') {
-            hemiLight.intensity = 0.95;
-            sunLight.intensity = 1.05;
+            hemiLight.intensity = outdoor[2];
+            sunLight.intensity = outdoor[3];
             scene.fog.density = 0.0085;
             camera.position.set(0, 10.1, 6.2);
             setCameraLookAtLevel(0, 8.5, 0);

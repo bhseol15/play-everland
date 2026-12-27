@@ -704,7 +704,10 @@
 
     const RIDE_DURATION = 120; // 2분
     let currentState = STATE.TITLE;
-    let isNight = true;
+    const inPark = window.parent !== window;
+    let parkRound = 0;
+    let parkPhase = new URLSearchParams(location.search).get('phase') || 'morning';
+    let isNight = parkPhase === 'night';
     let speedMultiplier = 1;
     let rideTimeRemaining = RIDE_DURATION;
     let happinessPoints = 0;
@@ -1024,7 +1027,13 @@
       buildDistantLandmarks();
       buildCarousel();
       buildNPCs();
-      applyTimeOfDay(isNight);
+      applyParkPhase(parkPhase);
+      if (inPark) {
+        dom.btnTimeToggle.style.display = 'none'; // 지도 시계를 사용하며 단독 실행에서만 수동 전환
+        window.addEventListener('message', e=>{
+          if(e.source === parent && e.origin === location.origin && ['EVERLAND_START','EVERLAND_TIME'].includes(e.data?.type)) applyParkPhase(e.data.phase);
+        });
+      }
 
       window.addEventListener('resize', onWindowResize);
     }
@@ -1748,6 +1757,19 @@
       scene.add(castNPC);
     }
 
+    function applyParkPhase(phase){
+      parkPhase = phase;
+      applyTimeOfDay(phase === 'night');
+      if (phase === 'morning' || phase === 'sunset') {
+        const sunset = phase === 'sunset';
+        scene.background.setHex(sunset ? 0xff996c : 0xffe4ac);
+        scene.fog.color.setHex(sunset ? 0xffb08e : 0xffefca);
+        dirLight.color.setHex(sunset ? 0xffaa65 : 0xffe2ae);
+        hemiLight.intensity = sunset ? 0.75 : 1.05;
+        ptLight1.intensity = ptLight2.intensity = sunset ? 1.2 : 0.5;
+      }
+    }
+
     function applyTimeOfDay(night) {
       isNight = night;
       if (night) {
@@ -1942,7 +1964,9 @@
     }
 
     function startRidePhase() {
+      if (currentState === STATE.RIDE) return;
       currentState = STATE.RIDE;
+      if (inPark) parent.postMessage({type:'EVERLAND_RIDE',round:++parkRound}, '*');
       rideTimeRemaining = RIDE_DURATION;
       speedMultiplier = 1;
       happinessPoints = 20;
@@ -2102,7 +2126,7 @@
       try {
         renderer.render(scene, camera);
         const dataUrl = renderer.domElement.toDataURL('image/jpeg', 0.85);
-        const timeStr = isNight ? '황금빛 밤의 캐로셀' : '화창한 낮의 캐로셀';
+        const timeStr = isNight ? '황금빛 밤의 캐로셀' : parkPhase === 'sunset' ? '노을빛 캐로셀' : parkPhase === 'morning' ? '아침 햇살의 캐로셀' : '화창한 낮의 캐로셀';
         capturedPhotos.push({
           dataUrl,
           caption: `#${capturedPhotos.length + 1} ${timeStr}`
@@ -2122,7 +2146,7 @@
       document.getElementById('btn-start').addEventListener('click', startQueuePhase);
 
       dom.btnTimeToggle.addEventListener('click', () => {
-        applyTimeOfDay(!isNight);
+        applyParkPhase(isNight ? 'day' : 'night');
         showToast(isNight ? '🌙 황금빛 야간 모드로 전환했습니다.' : '☀️ 화창한 낮 모드로 전환했습니다.');
       });
 

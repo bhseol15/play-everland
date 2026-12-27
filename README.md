@@ -18,6 +18,12 @@
 
 등록된 ID는 자동 연결됩니다. **새 기구**를 추가할 때는 지도 `index.html`의 `RIDES`에 같은 ID와 위치, 아이콘도 등록하세요.
 
+## 공원 시계
+
+- 지도에 새로 입장하면 09:00입니다. 실제 운행 또는 예제 시작마다 1시간씩 흐릅니다. 대기·이동·단순 퇴장에는 시간이 들지 않습니다. 21:00 다음 탑승은 다음 날 09:00입니다.
+- 지도는 `EVERLAND_START`와 시각 변경 시 `EVERLAND_TIME`에 `day`, `hour`, `phase`(morning/day/sunset/night)를 보냅니다. 초기 배경은 URL의 `phase`로도 설정할 수 있습니다.
+- **실제 출발 시** `parent.postMessage({type:'EVERLAND_RIDE', round:1}, '*')`를 보냅니다. 같은 iframe에서 다시 탈 때마다 round를 1씩 올립니다. 종료 점수는 별도로 보냅니다. 출발 이벤트가 없는 구형 점수 게임은 종료 시 한 번 반영됩니다.
+
 ## 실행과 연동
 
 프로젝트 루트에서 `python3 -m http.server 8000`을 실행하고 브라우저로 `http://localhost:8000/`에 접속합니다. 3D 체험형 두 게임은 외부 CDN(Tailwind CSS, Three.js) 접속과 WebGL 지원이 필요합니다.
