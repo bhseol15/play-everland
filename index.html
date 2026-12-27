@@ -295,7 +295,7 @@ const RIDES = [
   { id:'hurricane', name:'허리케인', tag:'회전 어트랙션', color:'#7ec8ff', x:830, y:370, w:110, h:90, icon:'hurricane',
     desc:'거대한 추가 360도로 돌아가는 어지러운 스릴 머신!', thrill:4, wait:'20분', type:'스릴' },
   { id:'carousel',  name:'회전목마', tag:'클래식', color:'#ffd766', x:700, y:150, w:110, h:100, icon:'carousel',
-    desc:'알록달록 말을 타고 빙글빙글, 모두가 사랑하는 클래식 기구.', thrill:1, wait:'10분', type:'힐링' },
+    desc:'노란 모자 곰과 말이나 마차를 골라 타세요. 왈츠가 흐르는 2분 동안 광장을 돌며 기념사진을 남길 수 있어요.', thrill:1, wait:'10분', type:'힐링' },
   { id:'ferris',    name:'관람차', tag:'클래식', color:'#ff9d76', x:899, y:190, w:105, h:105, icon:'ferris',
     desc:'우주관람차를 타고 포시즌스 가든과 야간 퍼레이드를 감상하세요. 촬영한 사진은 하차 후 사진첩에서 저장할 수 있어요.', thrill:1, wait:'15분', type:'힐링' },
   { id:'bumper',    name:'범퍼카', tag:'아케이드', color:'#ff7a7a', x:710, y:405, w:100, h:70, icon:'bumper',
@@ -839,7 +839,7 @@ async function checkGame(r){
 }
 function getBest(id){
   // 체험형 매장의 예전 점수는 삭제하지 않고 숨긴다.
-  if (id==='shop' || id.startsWith('snack-')) return null;
+  if (id==='shop' || id==='carousel' || id.startsWith('snack-')) return null;
   const v = localStorage.getItem('everland.best.'+id);
   return v==null ? null : Number(v);
 }

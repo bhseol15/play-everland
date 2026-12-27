@@ -4,7 +4,7 @@ import {View} from './core/view.js';
 import {controls} from './core/controls.js';
 import {connectPark} from './core/park.js';
 export {THREE,World};
-export const version='1.1.0';
+export const version='1.2.0';
 
 // One instance per game. Game-specific models, rules and UI are supplied by the caller.
 export function create({canvas,id,stick,run,onBack,onMiss,onLoss,...options}){
@@ -22,6 +22,7 @@ export function create({canvas,id,stick,run,onBack,onMiss,onLoss,...options}){
   }
   const input=controls({canvas,stick,run,signal,action:act,look:(x,y)=>{if(!paused)view.look(x,y);},tap:(x,y)=>{
     if(paused||world.seat)return;
+    if(options.onTap?.(x,y)===true)return;
     if(view.first){if(options.tapToUse!==false)act();return;}
     const q=view.ground(x,y);if(q && world.free(q)){world.destination=q;stuck=0;}
   }});

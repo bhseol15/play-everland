@@ -126,11 +126,12 @@ export function plaza(scene){
   }
   function lampMaterial(){const m=new T.MeshBasicMaterial({color:cream});lamps.push(m);return m;}
   function buddy(name,x,z,coat,hat,fur){
-    const g=root(name,x,z);shadow(g,0,0,.61,.39);
+    const g=root(name,x,z);shadow(g,0,0,.61,.39).name='shadow';
     const body=group(g);const feet=[];
     for(const s of [-1,1]){
-      feet.push(orb(body,s*.205,.16,.06,.182,.19,.255,navy));
-      orb(body,s*.416,.65,.045,.151,.265,.159,fur);
+      const foot=orb(body,s*.205,.16,.06,.182,.19,.255,navy);
+      foot.name=s<0?'rightFoot':'leftFoot';feet.push(foot);
+      orb(body,s*.416,.65,.045,.151,.265,.159,fur).name=s<0?'rightArm':'leftArm';
       orb(body,s*.414,1.62,0,.22,.23,.165,fur);orb(body,s*.414,1.62,.09,.136,.14,.101,0xde826c);
     }
     const jacket=orb(body,0,.65,0,.45,.51,.35,coat);orb(body,0,1.302,0,.618,.535,.52,fur);
