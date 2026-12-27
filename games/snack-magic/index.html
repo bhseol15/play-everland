@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>에버랜드 간식 매점 3D 체험</title>
+  <title>매직랜드 간식 매점 · Play Everland</title>
+  <link rel="icon" href="data:,">
   <style>
     /* ===== Reset & Base ===== */
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -22,7 +23,7 @@
     /* ===== Strict Z-Index Layers ===== */
     #game-canvas {
       position: fixed; inset: 0; width: 100%; height: 100%;
-      display: block; z-index: 1; cursor: grab;
+      display: block; z-index: 1; cursor: grab; touch-action: none;
     }
     #game-canvas:active { cursor: grabbing; }
 
@@ -46,9 +47,8 @@
     .modal-overlay.bottom-sheet .modal-card { pointer-events: auto; }
     #screen-start {
       position: fixed; inset: 0; z-index: 50;
-      display: flex; align-items: center; justify-content: center;
-      padding: 16px; background: radial-gradient(circle at center, rgba(15,23,42,0.35), rgba(15,23,42,0.78));
-      backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+      display: flex; justify-content: center;
+      padding: 16px; align-items: flex-end; background: linear-gradient(transparent 55%, #142b4144);
     }
 
     /* ===== Glass & Cards ===== */
@@ -312,6 +312,10 @@
       transition: opacity 0.25s ease; white-space: nowrap; max-width: 90vw; overflow: hidden; text-overflow: ellipsis;
     }
     #toast.show { opacity: 1; }
+    #hud.seated :is(.walk-pad,.cam-pad,.mission-actions) { display:none; }
+    @media(max-width:600px) and (min-height:520px){
+      #hud.seated ~ #toast { top:164px; font-size:13px; }
+    }
     #freeze-overlay {
       position: fixed; inset: 0; pointer-events: none; opacity: 0;
       background: radial-gradient(circle, transparent 40%, rgba(56, 189, 248, 0.72) 100%);
@@ -344,6 +348,31 @@
       .mission-box { max-width: 225px; padding: 9px 11px; }
       .mission-title { font-size: 13px; }
       .menu-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+    }
+    #hud { visibility:hidden; }
+    #screen-start .start-card { background:#fff9e9; border:3px solid white; color:#293850; padding:16px 20px; max-height:95%; overflow:auto; }
+    .start-title { font-size:24px; margin:6px 0; }
+    .start-sub { color:#455b69; margin-bottom:12px; }
+    #btn-start { background:#087b72; box-shadow:0 4px #075d5a; }
+    #btn-view { padding:9px 13px; border-radius:14px; color:white; font-weight:800; }
+    #btn-run:active { background:#ffbe38; color:#293850; }
+    #btn-run, #joystick-zone, .dpad-btn, .cam-btn { touch-action:none; }
+    #pin { position:absolute; transform:translate(-50%,-100%); padding:5px 11px; background:#fff9e9; color:#124e50; border:2px solid #118680; border-radius:15px; font-size:13px; font-weight:900; white-space:nowrap; }
+    @media(max-width:600px){
+      .time-group { flex-direction:column; }
+      .modal-header { flex-wrap:wrap; row-gap:6px; }
+      .modal-header button { white-space:nowrap; }
+      .eat-card .modal-header>div:last-child { margin-left:auto; }
+      #pager-hud { top:159px; width:175px; }
+      #action-prompt { bottom:172px; }
+      .walk-pad { left:5px; bottom:6px; }
+    }
+    @media(max-height:500px){
+      #screen-start { justify-content:flex-start; }
+      #screen-start .start-card { width:285px; }
+      .start-sub { font-size:12px; }
+      #action-prompt { bottom:16px; }
+      #pager-hud { top:56px; width:185px; }
     }
   </style>
 </head>
@@ -390,6 +419,7 @@
       <button id="btn-skip-pager" type="button" class="mini-btn" style="width:100%;">⚡ 바로 완성</button>
     </div>
 
+    <div id="pin" hidden></div>
     <!-- Context Action Button -->
     <div id="action-prompt">
       <button id="btn-action" type="button">
@@ -411,7 +441,8 @@
 
     <!-- Bottom-Right Camera Turn & Run Pad -->
     <div class="cam-pad">
-      <button id="btn-run" type="button" class="glass-dark">🏃 달리기: OFF</button>
+      <button id="btn-view" type="button" class="glass-dark">1인칭 · C</button>
+      <button id="btn-run" type="button" class="glass-dark">🏃 꾹 달리기</button>
       <div class="cam-row">
         <button id="btn-turn-l" type="button" class="cam-btn glass-dark">↺</button>
         <button id="btn-turn-r" type="button" class="cam-btn glass-dark">↻</button>
@@ -536,30 +567,16 @@
   <!-- Start Screen (z-index: 50) -->
   <div id="screen-start">
     <div class="start-card glass-dark">
-      <span class="badge" style="background:#fbbf24;color:#0f172a;">EVERLAND 3D MINI GAME</span>
-      <h1 class="start-title">🍿 에버랜드 간식 매점 체험</h1>
-      <p class="start-sub">
-        회전목마와 대관람차가 보이는 3D 광장을 직접 걸어 다니며<br />
-        줄서기부터 주문·결제·먹방·분리수거까지 즐겨보세요!
-      </p>
-      <div class="feature-pills">
-        <span>🚶 1인칭 3D 보행</span>
-        <span>🎡 회전목마 &amp; 대관람차</span>
-        <span>🥨 츄러스 김 &amp; 바삭 소리</span>
-        <span>📸 3D 인증샷 저장</span>
-      </div>
+      <span class="badge" style="background:#ffbe38;color:#293850;">MAGIC LAND</span>
+      <h1 class="start-title">매직랜드 간식 매점</h1>
+      <p class="start-sub">노란 모자를 쓴 곰과 함께 간식을 주문해 보세요.<br>바닥을 누르거나 방향키로 이동 · E로 사용</p>
       <button id="btn-start" type="button" class="btn-primary">🍿 체험 시작하기</button>
     </div>
   </div>
 
-  <!-- Three.js r128 with automatic CDN fallback -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"
-          onerror="var s=document.createElement('script');s.src='https://unpkg.com/three@0.128.0/build/three.min.js';document.head.appendChild(s);"></script>
-
-  <script src="../snack-lite.js"></script>
-  <script>
-  (function () {
-    'use strict';
+  <script type="module">
+    import {create, THREE} from '../../engine/everland-engine.js';
+    import {plaza} from '../../engine/playground/plaza.js';
 
     /* ============================================================
      * 1. MENU DATA & GAME STATE
@@ -588,19 +605,7 @@
       lastSlushTime: 0,
       recycleList: [],
       photoDataUrl: null,
-      timeMode: 'day',
       muted: false
-    };
-
-    const player = {
-      x: 0, z: 16, yaw: 0, pitch: -0.04,
-      speed: 6.2, runMult: 1.65, bob: 0, stepAcc: 0
-    };
-
-    const input = {
-      keys: {}, joyX: 0, joyY: 0, joyActive: false,
-      up: false, down: false, left: false, right: false,
-      turnL: false, turnR: false, runToggle: false
     };
 
     const $ = (id) => document.getElementById(id);
@@ -730,14 +735,14 @@
     /* ============================================================
      * 4. MISSION TARGETS & PHASE FLOW
      * ============================================================ */
-    function getTarget() {
-      switch (state.phase) {
-        case 'QUEUE':      return { x: -2.2, z: 7.8, r: 3.4, icon: '🧍', label: '줄 서기', step: 'STEP 1 / 7 · 줄서기', title: '매점 앞 대기 줄로 이동하세요' };
-        case 'ORDER':      return { x: -1.5, z: 4.5, r: 3.6, icon: '🍿', label: '카운터 주문하기', step: 'STEP 2 / 7 · 주문 & 결제', title: '카운터에서 간식을 주문하세요' };
-        case 'PICKUP':     return { x: 2.2,  z: 4.5, r: 3.6, icon: '🍽️', label: '트레이 받기', step: 'STEP 3 / 7 · 진동벨 픽업', title: state.pagerReady ? '픽업대에서 간식을 받으세요!' : '조리 대기 중 (자유 산책 가능)' };
-        case 'WALK_BENCH': return { x: 6.5,  z: 9.2, r: 3.8, icon: '🪑', label: '벤치에 앉기', step: 'STEP 4 / 7 · 벤치 이동', title: '트레이를 들고 벤치로 이동하세요' };
-        case 'EAT':        return { x: 6.5,  z: 9.2, r: 3.8, icon: '😋', label: '벤치에 다시 앉기', step: 'STEP 5 / 7 · 간식 먹방', title: '벤치에서 맛있게 간식을 드세요' };
-        case 'RECYCLE':    return { x: -7.5, z: 7.5, r: 3.8, icon: '♻️', label: '분리수거하기', step: 'STEP 6 / 7 · 분리수거', title: '분리수거대로 이동해 정리하세요' };
+    function getTarget(phase=state.phase) {
+      switch (phase) {
+        case 'QUEUE':      return { x: -1.6, z: 2.8, r: 2.1, icon: '🧍', label: '줄 서기', step: 'STEP 1 / 7 · 줄서기', title: '매점 앞 대기 줄로 이동하세요' };
+        case 'ORDER':      return { x: -1.4, z: -1, r: 2.3, icon: '🍿', label: '카운터 주문하기', step: 'STEP 2 / 7 · 주문 & 결제', title: '카운터에서 간식을 주문하세요' };
+        case 'PICKUP':     return { x: 1.6, z: -1, r: 2.3, icon: '🍽️', label: '트레이 받기', step: 'STEP 3 / 7 · 진동벨 픽업', title: state.pagerReady ? '픽업대에서 간식을 받으세요!' : '조리 대기 중 (자유 산책 가능)' };
+        case 'WALK_BENCH': return { ...benchSpot, icon: '🪑', label: '벤치에 앉기', step: 'STEP 4 / 7 · 벤치 이동', title: '트레이를 들고 벤치로 이동하세요' };
+        case 'EAT':        return { ...benchSpot, icon: '😋', label: '벤치에 다시 앉기', step: 'STEP 5 / 7 · 간식 먹방', title: '벤치에서 맛있게 간식을 드세요' };
+        case 'RECYCLE':    return { x: -5.4, z: 1.1, r: 2.5, icon: '♻️', label: '분리수거하기', step: 'STEP 6 / 7 · 분리수거', title: '분리수거대로 이동해 정리하세요' };
         case 'FINISH':     return { x: 0,    z: 10,  r: 0,   icon: '🎉', label: '', step: 'STEP 7 / 7 · 체험 완료', title: '추억 영수증을 확인하세요!' };
         default:           return { x: 0,    z: 0,   r: 0,   icon: '🌳', label: '', step: 'FREE ROAM · 자유 산책', title: '회전목마와 대관람차를 구경해 보세요!' };
       }
@@ -785,7 +790,7 @@
         showToast('🎡 광장을 자유롭게 산책해 보세요!');
       }
 
-      updateWaypoint3D();
+      syncInput();
       updateDistanceHUD();
     }
 
@@ -970,6 +975,7 @@
       }
       renderRecycleUI();
       $('modal-recycle').style.display = 'flex';
+      syncInput();
     }
 
     function renderRecycleUI() {
@@ -1020,13 +1026,18 @@
       $('btn-start').addEventListener('click', () => {
         sfx.init(); sfx.click();
         $('screen-start').style.display = 'none';
+        $('hud').style.visibility = 'visible';
+        world.player.angle = Math.PI;
         setPhase('QUEUE');
       });
 
       $('btn-teleport').addEventListener('click', () => {
         sfx.click();
         const t = getTarget();
-        player.x = t.x; player.z = t.z + 2; player.yaw = 0;
+        if (!t.r || isBlockingModalOpen()) return;
+        if (!world.place({x:t.x,z:t.z+1.45})) return showToast('이동할 공간이 없어요.');
+        world.player.angle = Math.PI;
+        view.yaw = 0;
         showToast('🚀 목표 지점으로 이동했어요!');
       });
 
@@ -1038,28 +1049,39 @@
 
       $('btn-skip-pager').addEventListener('click', () => { sfx.click(); finishPager(); });
 
-      $('btn-action').addEventListener('click', () => {
+      $('btn-action').addEventListener('click', () => game.act());
+      function useTarget() {
         sfx.click();
         if (state.phase === 'QUEUE') setPhase('ORDER');
-        else if (state.phase === 'ORDER') { renderMenuGrid(); $('modal-order').style.display = 'flex'; }
+        else if (state.phase === 'ORDER') setPhase('ORDER');
         else if (state.phase === 'PICKUP') {
           if (!state.pagerReady) { showToast('⏳ 아직 조리 중이에요! 잠시만 기다려주세요.'); return; }
           initEatList();
           showToast('🍽️ 트레이를 받았어요! 벤치로 걸어가 앉으세요.');
           setPhase('WALK_BENCH');
         } else if (state.phase === 'WALK_BENCH' || state.phase === 'EAT') {
-          // Face the carousel & Ferris wheel for a great bench view
-          player.x = 6.5; player.z = 9.0; player.yaw = 0.28; player.pitch = 0.04;
+          view.yaw = view.first ? .32 : 0;
           setPhase('EAT');
         } else if (state.phase === 'RECYCLE') {
           openRecycleModal();
         }
-      });
+      }
+      for (const id of ['QUEUE','ORDER','PICKUP','WALK_BENCH','EAT','RECYCLE']) {
+        const target = getTarget(id);
+        world.add({id, x:target.x, z:target.z, range:target.r, enabled:()=>state.phase===id,
+          seat: ['WALK_BENCH','EAT'].includes(id) ? {height:.65, exits:[{x:benchSpot.x,z:benchSpot.z+1.45}], onUse:()=>{}} : null,
+          onUse:useTarget, onStand:()=>{
+            $('modal-eat').style.display='none';
+            view.yaw = view.first ? Math.PI : 0;
+            syncInput();
+          }});
+      }
 
       document.querySelectorAll('.close-walk-btn[data-close]').forEach(btn => {
         btn.addEventListener('click', () => {
           sfx.click();
           $(btn.dataset.close).style.display = 'none';
+          syncInput();
         });
       });
 
@@ -1090,7 +1112,7 @@
       $('btn-tap-pay').addEventListener('click', () => {
         if (state.phase !== 'ORDER') return;
         sfx.pay();
-        if (parent !== window) parent.postMessage({type:'EVERLAND_RIDE', round:++parkRound}, location.origin === 'null' ? '*' : location.origin);
+        game.park.ride();
         showToast('💳 결제 완료! 진동벨을 받았습니다.');
         setPhase('PICKUP');
       });
@@ -1108,10 +1130,7 @@
       $('btn-bite').addEventListener('click', handleBite);
 
       function leaveBench() {
-        $('modal-eat').style.display = 'none';
-        player.z = 11.4;
-        player.yaw = Math.PI;
-        player.pitch = 0;
+        world.stand();
       }
       $('btn-stand-up').addEventListener('click', () => {
         sfx.click();
@@ -1124,12 +1143,10 @@
         $('camera-flash').style.opacity = '0.9';
         setTimeout(() => $('camera-flash').style.opacity = '0', 220);
         try {
-          if (threeReady && renderer) {
-            renderer.render(scene, camera);
-            state.photoDataUrl = renderer.domElement.toDataURL('image/png');
-            showToast('📸 회전목마·대관람차 배경 인증샷 저장 완료!');
-          }
-        } catch (e) { showToast('📸 인증샷을 찍었어요!'); }
+          view.renderer?.render(scene, view.camera);
+          state.photoDataUrl = canvas.toDataURL('image/png');
+          showToast('📸 인증샷을 찍었어요! 영수증에서 저장할 수 있어요.');
+        } catch (e) { showToast('사진을 찍지 못했어요. 다시 시도해 주세요.'); }
       });
 
       $('btn-go-recycle').addEventListener('click', () => {
@@ -1169,7 +1186,9 @@
         sfx.click();
         state.cart = { churro: 1, slush: 1 };
         state.photoDataUrl = null;
-        player.x = 0; player.z = 16; player.yaw = 0; player.pitch = -0.04;
+        game.reset();
+        world.player.angle = Math.PI;
+        $('btn-view').textContent = '1인칭 · C';
         setPhase('QUEUE');
       });
 
@@ -1177,7 +1196,7 @@
       document.querySelectorAll('.tool-btn[data-time]').forEach(btn => {
         btn.addEventListener('click', () => {
           sfx.click();
-          applyLighting(btn.dataset.time);
+          game.park.setPhase(btn.dataset.time);
         });
       });
 
@@ -1186,82 +1205,187 @@
         $('btn-mute').textContent = state.muted ? '🔇' : '🔊';
       });
 
-      // Keyboard controls
-      window.addEventListener('keydown', (e) => {
-        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
-        input.keys[e.code] = true;
-        if (e.code === 'Escape' && $('modal-eat').style.display === 'flex') $('btn-stand-up').click();
-        if ((e.code === 'KeyF' || e.code === 'Space') && $('action-prompt').style.display === 'block') {
-          $('btn-action').click();
-        }
-      });
-      window.addEventListener('keyup', (e) => { input.keys[e.code] = false; });
-
-      // Virtual Joystick (Mouse & Touch)
-      const zone = $('joystick-zone'), knob = $('joystick-knob'), maxR = 24;
-      const moveJoy = (cx, cy) => {
-        const r = zone.getBoundingClientRect();
-        let dx = cx - (r.left + r.width / 2), dy = cy - (r.top + r.height / 2);
-        const d = Math.hypot(dx, dy);
-        if (d > maxR) { dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
-        input.joyX = dx / maxR; input.joyY = dy / maxR;
-        knob.style.transform = `translate(${dx}px, ${dy}px)`;
-      };
-      const endJoy = () => { input.joyActive = false; input.joyX = 0; input.joyY = 0; knob.style.transform = ''; };
-      zone.addEventListener('pointerdown', (e) => { e.stopPropagation(); input.joyActive = true; zone.setPointerCapture(e.pointerId); moveJoy(e.clientX, e.clientY); });
-      zone.addEventListener('pointermove', (e) => { if (input.joyActive) moveJoy(e.clientX, e.clientY); });
-      zone.addEventListener('pointerup', endJoy);
-      zone.addEventListener('pointercancel', endJoy);
-
-      // Holdable D-pad & Turn Buttons
-      const bindHold = (id, key) => {
-        const el = $(id);
-        const down = (e) => { e.preventDefault(); e.stopPropagation(); input[key] = true; el.classList.add('pressed'); };
-        const up = () => { input[key] = false; el.classList.remove('pressed'); };
-        el.addEventListener('pointerdown', down);
-        el.addEventListener('pointerup', up);
-        el.addEventListener('pointerleave', up);
-        el.addEventListener('pointercancel', up);
-      };
-      bindHold('btn-up', 'up'); bindHold('btn-down', 'down');
-      bindHold('btn-left', 'left'); bindHold('btn-right', 'right');
-      bindHold('btn-turn-l', 'turnL'); bindHold('btn-turn-r', 'turnR');
-
-      $('btn-run').addEventListener('click', () => {
-        sfx.click();
-        input.runToggle = !input.runToggle;
-        $('btn-run').textContent = input.runToggle ? '🏃 달리기: ON' : '🏃 달리기: OFF';
-        $('btn-run').classList.toggle('on', input.runToggle);
-      });
-    }
-
-    /* ============================================================
-     * 8. THREE.JS 3D WORLD (Carousel, Ferris Wheel, Steam, Tray)
-     * ============================================================ */
-    let threeReady = false, scene, camera, renderer, clock;
-    let sunLight, hemiLight, nightLights = [];
-    let carouselSpinGroup, carouselHorses = [], ferrisWheelGroup, ferrisGondolas = [];
-    let queueNpcs = [], waypointMesh, trayGroup;
-    let steamTex, steamParticles = [];
-
-    const COLLIDERS = [
-      [-5.2, 5.2, -2.6, 2.8],   // Snack Stand
-      [5.0, 8.2, 8.8, 10.6],    // Bench 1
-      [-10.0, -7.0, 10.2, 12.0],// Bench 2
-      [9.4, 11.6, 1.0, 4.0],    // Bench 3
-      [-9.2, -5.8, 5.8, 7.2]    // Recycling station
-    ];
-
-    function collides(nx, nz) {
-      if (nx < -32 || nx > 32 || nz < -32 || nz > 28) return true;
-      const p = 0.45;
-      for (let i = 0; i < COLLIDERS.length; i++) {
-        const [x1, x2, z1, z2] = COLLIDERS[i];
-        if (nx > x1 - p && nx < x2 + p && nz > z1 - p && nz < z2 + p) return true;
+      $('btn-view').onclick = toggleView;
+      window.addEventListener('keydown', e=>{
+        if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || isBlockingModalOpen()) return;
+        if (e.code==='KeyC') toggleView();
+        if (e.code==='KeyF') game.act();
+      }, {signal:game.signal});
+      for (const id of ['up','down','left','right','turn-l','turn-r']) {
+        const b=$('btn-'+id);
+        b.onpointerdown=e=>{b.setPointerCapture(e.pointerId); held.add(id);};
+        b.onlostpointercapture=()=>held.delete(id);
       }
-      return false;
+      window.addEventListener('blur',()=>held.clear(),{signal:game.signal});
     }
 
+    // The engine owns input, simulation, lighting and both cameras. The eating sheet
+    // keeps the loop running: a seated bear cannot walk, but Esc can stand it up.
+    const canvas=$('game-canvas'), held=new Set();
+    const benchSpot={x:4,z:3.6,r:2.35};
+    const game=create({id:'snack-magic',canvas,stick:$('joystick-zone'),run:$('btn-run'),
+      spawn:{x:0,z:5.7},bounds:[-9,9,-2.32,9],flat:new URLSearchParams(location.search).get('flat')==='1',
+      onTime:({phase})=>{
+        for(const b of document.querySelectorAll('[data-time]')){
+          b.classList.toggle('active',b.dataset.time===phase);
+          b.hidden=window.parent!==window;
+        }
+      },onLoss:lost=>showToast(lost?'그래픽 연결이 끊어졌어요. 복구 중입니다.':'화면이 복구됐어요.')});
+    const {scene,world,view}=game;
+    // Fit the skyline in landscape; keep the sprites readable on phones.
+    function framePlaza(){
+      view.ortho.zoom=canvas.clientWidth>canvas.clientHeight ? .75 : .91;
+      view.ortho.updateProjectionMatrix();
+    }
+    framePlaza();
+    window.addEventListener('resize',framePlaza,{signal:game.signal});
+    const models=plaza(scene), {roots,hero,guide,spin,cabins,lamps}=models;
+    const named=name=>roots.find(g=>g.name===name);
+    const shop=named('shop'), wheel=named('wheel'), bench=named('bench');
+    const trayGroup=new THREE.Group(), steamTex=view.renderer?createSteamTexture():null;
+    let steamParticles=[], steamAcc=0, lastStep=0;
+    scene.add(view.pov);
+    game.signal.addEventListener('abort',()=>{
+      clearInterval(state.queueTimer); clearInterval(state.pagerTimer);
+      steamTex?.dispose(); sfx.ctx?.close();
+    });
+    function syncInput(){
+      held.clear(); world.destination=null;
+      $('hud').classList.toggle('seated',!!world.seat);
+      game.pause(isBlockingModalOpen() && !world.seat);
+      $('btn-teleport').disabled=isBlockingModalOpen() || !getTarget().r;
+      $('btn-teleport').hidden=!getTarget().r;
+    }
+    function toggleView(){
+      if (!view.renderer || isBlockingModalOpen()) return;
+      view.toggle();
+      $('btn-view').textContent=view.first?'3인칭 · C':'1인칭 · C';
+    }
+    function updateDistanceHUD(){
+      const t=getTarget(), p=world.player, near=world.nearby();
+      const dist=Math.hypot(p.x-t.x,p.z-t.z);
+      $('hud-dist').textContent=t.r?`목표 ${dist.toFixed(1)}m`:'자유 산책 중';
+      const canUse=near && !isBlockingModalOpen();
+      $('action-prompt').style.display=canUse?'block':'none';
+      if(canUse){$('action-icon').textContent=t.icon;$('action-label').textContent=t.label;}
+      const pin=$('pin'), pos=view.project(t.x,2.45,t.z);
+      pin.hidden=!t.r || isBlockingModalOpen() || view.first || pos.y<50 || pos.x<50 || pos.x>view.w-50;
+      if(!pin.hidden){pin.textContent=t.label+' ▾';pin.style.left=pos.x+'px';pin.style.top=pos.y+'px';}
+    }
+    function pad(dt){
+      if (!held.size || isBlockingModalOpen()) return;
+      const axis=(a,b)=>Number(held.has(a))-Number(held.has(b));
+      view.look(axis('turn-l','turn-r')*dt*2,0);
+      const x=axis('right','left'), z=axis('down','up');
+      if(x||z){
+        const a=view.yaw, c=Math.cos(a), s=Math.sin(a);
+        world.destination={x:world.player.x+.16*(x*c+z*s),z:world.player.z+.16*(z*c-x*s)};
+      }
+    }
+
+    // Preserve the playground's root order: it is also the sprite atlas index.
+    for(const g of roots){
+      if(['wall','steps','fountain','parcel'].includes(g.name)) g.visible=false;
+      const {x,z}=g.position;
+      if(g.name==='tree') world.block(x,z,.55,.55);
+      if(g.name==='lamp') world.block(x,z,.4,.4);
+      if(g.name==='flowers'){
+        if(z<0 || x>8) g.visible=false;
+        else world.block(x,z,2.9,1.1);
+      }
+    }
+    shop.position.set(0,0,-4.7);shop.rotation.y=0;
+    wheel.position.set(6.45,0,-4.9);wheel.rotation.y=-.28;
+    bench.position.set(benchSpot.x,0,benchSpot.z);
+    guide.g.position.set(-.25,0,-1.65);guide.g.rotation.y=.14;
+    world.block(0,-4.55,5.3,4.65);world.block(-.25,-1.65,.6,.6);
+    world.block(benchSpot.x,benchSpot.z,3.32,.98);
+    world.block(-5.4,1.1,2.8,.92);
+    const guests=[0,1,2].map(i=>{
+      const g=guide.g.clone();g.position.set(-1.6,0,-1+i*1.23);g.rotation.y=Math.PI+.2*(i-1);
+      g.scale.setScalar(.84+i*.04);
+      const coat=new THREE.MeshLambertMaterial({color:[0x9471cd,0xed625a,0x24ad9e][i]});
+      g.traverse(m=>{if(m.material?.color.getHex()===0x216cb2)m.material=coat;});
+      scene.add(g);return g;
+    });
+    const carousel=new THREE.Group(), horses=[];
+    carousel.position.set(-6.45,0,-4.85);scene.add(carousel);
+    const palette=new Map(), ball=new THREE.SphereGeometry(1,12,8);
+    function piece(parent,geo,color,x,y,z){
+      if(!palette.has(color))palette.set(color,new THREE.MeshLambertMaterial({color}));
+      const mesh=new THREE.Mesh(geo,palette.get(color));mesh.position.set(x,y,z);parent.add(mesh);return mesh;
+    }
+    function oval(parent,c,x,y,z,w,h,d){piece(parent,ball,c,x,y,z).scale.set(w,h,d);}
+    const cream=0xfff3d5, coral=0xed625a, gold=0xffbe38, mint=0x24ad9e, navy=0x293850;
+    function buildRides(){
+      const drum=(r,h,c,y)=>piece(carousel,new THREE.CylinderGeometry(r,r,h,32),c,0,y,0);
+      drum(2.55,.32,mint,.16);drum(2.47,.12,cream,.38);drum(.44,3.2,coral,2);
+      drum(2.62,.28,gold,3.52);drum(.055,1,cream,5.15);
+      piece(carousel,new THREE.BoxGeometry(.68,.38,.07),coral,.34,5.5,0);
+      for(let i=0;i<16;i++){
+        const a=i*Math.PI/8;
+        piece(carousel,new THREE.ConeGeometry(2.7,1.42,2,1,true,a,Math.PI/8),i%2?coral:cream,0,4.35,0);
+        oval(carousel,cream,2.59*Math.sin(a),3.52,2.59*Math.cos(a),.094,.094,.094);
+        if(i%2) continue;
+        const post=new THREE.Group();carousel.add(post);post.rotation.y=a;
+        piece(post,new THREE.CylinderGeometry(.038,.038,3,8),gold,0,1.93,1.87);
+        const h=new THREE.Group();post.add(h);h.position.z=1.87;horses.push(h);
+        const c=[coral,mint,0xa18ad9,gold][i/2%4];
+        oval(h,cream,0,0,0,.52,.29,.25);oval(h,c,0,.19,0,.26,.12,.26);
+        oval(h,cream,.36,.28,0,.17,.38,.16);oval(h,cream,.47,.54,0,.29,.18,.18);
+        oval(h,c,.25,.4,0,.12,.31,.17);oval(h,c,-.49,-.09,0,.12,.32,.1);
+        for(const s of [-1,1]){
+          oval(h,navy,.49,.59,s*.162,.035,.045,.025);oval(h,cream,.39,.74,s*.08,.064,.13,.055);
+          for(const x of [-.29,.29])oval(h,cream,x,-.29,s*.125,.084,.29,.075);
+        }
+      }
+      [0x59b4da,gold,coral].forEach((c,i)=>{
+        const x=-6.34+i*.94;
+        piece(scene,new THREE.BoxGeometry(.83,1.02,.8),c,x,.55,1.1);
+        piece(scene,new THREE.BoxGeometry(.91,.16,.89),cream,x,1.13,1.1);
+        piece(scene,new THREE.BoxGeometry(.54,.17,.035),navy,x,.87,1.51);
+      });
+    }
+    function updateTray(dt){
+      if(!state.holdingTray)return;
+      const parent=view.first?view.pov:hero.body;
+      if(trayGroup.parent!==parent)parent.add(trayGroup);
+      if(view.first)trayGroup.position.set(0,-.34,-.68);
+      else trayGroup.position.set(0,.71,.69);
+      trayGroup.scale.setScalar(view.first?1:1.68);
+      if(state.eatList.some(it=>it.menu.id==='churro'&&it.bites&&it.hot)){
+        steamAcc+=dt;if(steamAcc>.22){steamAcc=0;burstChurroSteam(1);}
+      }
+      steamParticles=steamParticles.filter(p=>{
+        p.life+=dt;p.sprite.position.y+=p.vy*dt;
+        p.sprite.scale.setScalar(.08+.14*p.life/p.maxLife);
+        p.sprite.material.opacity=.7*(1-p.life/p.maxLife);
+        if(p.life<p.maxLife)return true;
+        trayGroup.remove(p.sprite);p.sprite.material.dispose();return false;
+      });
+    }
+    game.update=(dt,t)=>{
+      pad(dt);
+      const p=world.player, moving=game.stats.moving;
+      hero.g.visible=!view.first;hero.g.position.set(p.x,p.y,p.z);hero.g.rotation.y=p.angle;
+      hero.body.position.y=moving?Math.abs(Math.sin(t*10))*.095:.015*Math.sin(t*3);
+      hero.feet.forEach((foot,i)=>{foot.position.z=world.seat?.32:moving?.24*Math.sin(t*10+i*Math.PI):.06;});
+      guide.body.rotation.y=.3*Math.sin(t*1.4);guide.body.position.y=.032*Math.sin(t*3);
+      guests.forEach((g,i)=>{
+        g.visible=['START','QUEUE'].includes(state.phase)&&i>=state.queueStep;
+        g.position.y=.03*Math.sin(3*t+i);
+      });
+      if(view.renderer){
+        spin.rotation.z=.13*t;cabins.forEach(g=>g.rotation.z=-.13*t);
+        carousel.rotation.y=.45*t;horses.forEach((g,i)=>g.position.y=1.51+.21*Math.sin(2.6*t+i));
+        lamps.forEach(m=>m.color.setHex(game.park.time.phase==='night'?0xffdd72:0xfffbe3));
+        updateTray(dt);
+      }
+      if(state.phase==='START')return;
+      if(moving && t-lastStep>.38){lastStep=t;sfx.step();}
+      $('hud-walk').textContent=world.seat?'착석':moving?'이동 중':'정지';
+      updateDistanceHUD();
+    };
     function createSteamTexture() {
       const c = document.createElement('canvas'); c.width = 64; c.height = 64;
       const ctx = c.getContext('2d');
@@ -1274,7 +1398,7 @@
     }
 
     function burstChurroSteam(count = 6) {
-      if (!threeReady || !trayGroup || !steamTex) return;
+      if (!view.renderer || !trayGroup.visible) return;
       for (let i = 0; i < count; i++) {
         const mat = new THREE.SpriteMaterial({ map: steamTex, transparent: true, opacity: 0.7, depthWrite: false });
         const sp = new THREE.Sprite(mat);
@@ -1286,8 +1410,12 @@
     }
 
     function rebuildTray3D() {
-      if (!threeReady || !trayGroup) return;
-      while (trayGroup.children.length > 0) trayGroup.remove(trayGroup.children[0]);
+      if (!view.renderer) return;
+      for (const part of [...trayGroup.children]) {
+        trayGroup.remove(part);
+        if (!part.isSprite) part.geometry.dispose();
+        part.material.dispose();
+      }
       steamParticles = [];
       trayGroup.visible = state.holdingTray;
       if (!state.holdingTray) return;
@@ -1299,7 +1427,7 @@
       trayGroup.add(tray);
 
       const items = state.eatList.length ? state.eatList : MENUS.filter(m => state.cart[m.id] > 0).map(m => ({ menu: m, bites: 4, maxBites: 4 }));
-      items.forEach((it, idx) => {
+      items.filter(it=>it.bites>0).slice(0,6).forEach((it, idx) => {
         if (it.bites <= 0) return;
         const scale = 0.45 + 0.55 * (it.bites / it.maxBites);
         const x = -0.18 + (idx % 3) * 0.18;
@@ -1314,384 +1442,62 @@
       });
     }
 
-    function buildCarousel() {
-      const root = new THREE.Group();
-      const cream = new THREE.MeshStandardMaterial({ color: 0xfffbeb, roughness: 0.5 });
-      const gold  = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.4, roughness: 0.3 });
-      const red   = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.4 });
 
-      const base1 = new THREE.Mesh(new THREE.CylinderGeometry(6.8, 7.2, 0.6, 24), cream); base1.position.y = 0.3;
-      const base2 = new THREE.Mesh(new THREE.CylinderGeometry(6.2, 6.4, 0.4, 24), gold);  base2.position.y = 0.8;
-      root.add(base1, base2);
-
-      carouselSpinGroup = new THREE.Group();
-      carouselSpinGroup.position.y = 1.0;
-      root.add(carouselSpinGroup);
-
-      const centerCol = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.6, 4.8, 16), cream); centerCol.position.y = 2.4;
-      carouselSpinGroup.add(centerCol);
-
-      // Conical striped roof
-      const roof = new THREE.Mesh(new THREE.ConeGeometry(7.2, 3.2, 16), red); roof.position.y = 6.3;
-      const trim = new THREE.Mesh(new THREE.CylinderGeometry(7.1, 7.1, 0.45, 24), gold); trim.position.y = 4.65;
-      const spire = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1.8, 8), gold); spire.position.y = 8.6;
-      carouselSpinGroup.add(roof, trim, spire);
-
-      // 10 bobbing horses
-      const horseColors = [0xf43f5e, 0x38bdf8, 0xfbbf24, 0xa855f7, 0x10b981];
-      carouselHorses = [];
-      for (let i = 0; i < 10; i++) {
-        const ang = (i / 10) * Math.PI * 2;
-        const r = 4.6;
-        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 4.6, 6), gold);
-        pole.position.set(Math.cos(ang) * r, 2.3, Math.sin(ang) * r);
-        carouselSpinGroup.add(pole);
-
-        const h = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.7, 1.3), new THREE.MeshStandardMaterial({ color: horseColors[i % 5] }));
-        h.position.set(Math.cos(ang) * r, 1.6, Math.sin(ang) * r);
-        h.rotation.y = -ang;
-        carouselSpinGroup.add(h);
-        carouselHorses.push({ mesh: h, phase: i * 0.9 });
+    // Flat mode follows the same player and targets. Composite the Playground
+    // sprites in depth order, with local artwork for the carousel and bins.
+    async function flatScene(){
+      const {default:frames}=await import('../../engine/playground/frames.js');
+      const img=new Image(), extras=new Image();
+      img.src='../../engine/playground/plaza.webp';extras.src='./plaza-extras.webp';
+      await Promise.all([img.decode(),extras.decode()]);
+      if(frames.length!==roots.length+7)throw Error('광장 이미지 버전을 확인해 주세요.');
+      const layers=roots.map((g,i)=>({g,i}));
+      // Local atlas: 512px per 8m, anchor (4m,7m). Match the new shop and wheel angles.
+      const bins={position:{x:-5.4,y:0,z:1.1},visible:true};
+      const atlas=[carousel,bins,...guests,shop,wheel];
+      for(const g of [carousel,bins,...guests])layers.push({g});
+      for(const l of layers)l.frame=atlas.indexOf(l.g);
+      layers.sort((a,b)=>(a.g.name==='ground'?-100:a.g.position.z)-(b.g.name==='ground'?-100:b.g.position.z));
+      const playerLayer=layers.splice(layers.findIndex(l=>l.g===hero.g),1)[0];
+      return ctx=>{
+        const s=view.scale*view.ortho.zoom;
+        ctx.fillStyle='#94c980';ctx.fillRect(0,0,view.w,view.h);
+        ctx.textAlign='center';ctx.textBaseline='bottom';
+        function draw({g,i,frame}){
+          if(!g.visible)return;
+          const p=g.position,{x,y}=view.project(p.x,p.y,p.z);
+          if(frame>=0){ctx.drawImage(extras,512*frame,0,512,512,x-4*s,y-7*s,8*s,8*s);return;}
+          if(g===hero.g)i+=(Math.round(world.player.angle*4/Math.PI)%8+8)%8;
+          const [sx,sy,w,h,ox,oy,unit]=frames[i];
+          ctx.drawImage(img,sx,sy,w,h,x+ox*s,y+oy*s,w*s/unit,h*s/unit);
+          if(g===hero.g && state.holdingTray){ctx.font=`${.65*s}px sans-serif`;ctx.fillText('🍿',x+.45*s,y-.14*s);}
+        }
+        let drawn=false;
+        for(const l of layers){
+          if(!drawn && l.g.name!=='ground' && l.g.position.z>world.player.z){draw(playerLayer);drawn=true;}
+          draw(l);
+        }
+        if(!drawn)draw(playerLayer);
+        ctx.fillStyle={morning:'#fff1a308',day:'#d3faff12',sunset:'#ed664751',night:'#0f225894'}[game.park.time.phase];
+        ctx.fillRect(0,0,view.w,view.h);
+      };
+    }
+    async function boot(){
+      $('btn-start').disabled=true;
+      if(view.renderer)buildRides();
+      else {
+        $('btn-view').hidden=true;document.querySelector('.cam-row').style.display='none';
+        $('btn-start').textContent='간편 2D로 시작하기';
+        game.drawFlat=await flatScene();
       }
-      return root;
-    }
-
-    function buildFerrisWheel() {
-      const root = new THREE.Group();
-      const steel = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.5, roughness: 0.35 });
-      const legGeo = new THREE.CylinderGeometry(0.32, 0.45, 16, 8);
-      [[-4.5, 0.28], [4.5, -0.28]].forEach(([xOff, rotZ]) => {
-        const legF = new THREE.Mesh(legGeo, steel); legF.position.set(xOff, 7.6, 2.0); legF.rotation.z = rotZ;
-        const legB = new THREE.Mesh(legGeo, steel); legB.position.set(xOff, 7.6, -2.0); legB.rotation.z = rotZ;
-        root.add(legF, legB);
-      });
-
-      ferrisWheelGroup = new THREE.Group();
-      ferrisWheelGroup.position.set(0, 15.2, 0);
-      root.add(ferrisWheelGroup);
-
-      const rimMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0x38bdf8, emissiveIntensity: 0.35 });
-      [-1.1, 1.1].forEach(z => {
-        const rim = new THREE.Mesh(new THREE.TorusGeometry(11.5, 0.24, 10, 40), rimMat);
-        rim.position.z = z;
-        ferrisWheelGroup.add(rim);
-      });
-
-      const gondolaColors = [0xf43f5e, 0xfbbf24, 0x38bdf8, 0x10b981, 0xa855f7, 0xf97316];
-      ferrisGondolas = [];
-      for (let i = 0; i < 16; i++) {
-        const ang = (i / 16) * Math.PI * 2;
-        const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 23, 6), steel);
-        spoke.rotation.z = ang;
-        ferrisWheelGroup.add(spoke);
-
-        const g = new THREE.Mesh(
-          new THREE.BoxGeometry(1.5, 1.6, 1.6),
-          new THREE.MeshStandardMaterial({ color: gondolaColors[i % 6], emissive: gondolaColors[i % 6], emissiveIntensity: 0.18 })
-        );
-        g.position.set(Math.cos(ang) * 11.5, Math.sin(ang) * 11.5, 0);
-        ferrisWheelGroup.add(g);
-        ferrisGondolas.push(g);
-      }
-      return root;
-    }
-
-    let parkRound = 0;
-    function syncPark(phase) {
-      applyLighting(['sunset', 'night'].includes(phase) ? phase : 'day');
-    }
-    window.addEventListener('message', ({source, origin, data}) => {
-      if (parent === window || source !== parent || origin !== location.origin) return;
-      if (data?.type === 'EVERLAND_START' || data?.type === 'EVERLAND_TIME') syncPark(data.phase);
-    });
-    function applyLighting(mode) {
-      document.querySelectorAll('.tool-btn[data-time]').forEach(b => b.classList.toggle('active', b.dataset.time === mode));
-      state.timeMode = mode;
-      if (!threeReady) return;
-      if (mode === 'day') {
-        scene.background = new THREE.Color(0x87ceeb);
-        scene.fog = new THREE.Fog(0x87ceeb, 38, 125);
-        sunLight.color.setHex(0xfffbeb); sunLight.intensity = 1.15;
-        hemiLight.intensity = 0.85;
-        nightLights.forEach(l => l.intensity = 0);
-      } else if (mode === 'sunset') {
-        scene.background = new THREE.Color(0xf97316);
-        scene.fog = new THREE.Fog(0xfb923c, 35, 120);
-        sunLight.color.setHex(0xfdba74); sunLight.intensity = 1.0;
-        hemiLight.intensity = 0.6;
-        nightLights.forEach(l => l.intensity = 0.9);
-      } else {
-        scene.background = new THREE.Color(0x0f172a);
-        scene.fog = new THREE.Fog(0x0f172a, 30, 115);
-        sunLight.color.setHex(0x93c5fd); sunLight.intensity = 0.35;
-        hemiLight.intensity = 0.3;
-        nightLights.forEach(l => l.intensity = 1.8);
-      }
-    }
-
-    function updateWaypoint3D() {
-      if (!threeReady || !waypointMesh) return;
-      const t = getTarget();
-      waypointMesh.visible = (t.r > 0);
-      waypointMesh.position.set(t.x, 2.4, t.z);
-    }
-
-    function updateDistanceHUD() {
-      const t = getTarget();
-      const dist = Math.hypot(player.x - t.x, player.z - t.z);
-      $('hud-dist').textContent = t.r > 0 ? `목표 ${dist.toFixed(1)}m` : '자유 산책 중';
-
-      if (t.r > 0 && !isBlockingModalOpen() && dist <= t.r) {
-        $('action-prompt').style.display = 'block';
-        $('action-icon').textContent = t.icon;
-        $('action-label').textContent = t.label;
-      } else {
-        $('action-prompt').style.display = 'none';
-      }
-    }
-
-    function initThree() {
-      try {
-        if (typeof THREE === 'undefined') return;
-        const canvas = $('game-canvas');
-        const options = {canvas, antialias:true, preserveDrawingBuffer:true};
-        renderer = window.snackRenderer ? snackRenderer(options, () => {
-          const t = getTarget();
-          const choices = t.r && !isBlockingModalOpen() ? [{label:t.label, go:() => $('btn-teleport').click()}] : [];
-          return {title:'매직랜드 · 간식 매점', mode:state.timeMode, choices};
-        }) : new THREE.WebGLRenderer(options);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-        renderer.setSize(window.innerWidth, window.innerHeight);
-
-        scene = new THREE.Scene();
-        camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.1, 160);
-        scene.add(camera);
-
-        // First-person tray attached to camera
-        trayGroup = new THREE.Group();
-        trayGroup.position.set(0, -0.34, -0.68);
-        trayGroup.visible = false;
-        camera.add(trayGroup);
-
-        steamTex = createSteamTexture();
-
-        hemiLight = new THREE.HemisphereLight(0xffffff, 0x334155, 0.85);
-        scene.add(hemiLight);
-        sunLight = new THREE.DirectionalLight(0xfffbeb, 1.15);
-        sunLight.position.set(22, 36, 20);
-        scene.add(sunLight);
-
-        // Ground & Plaza
-        const grass = new THREE.Mesh(new THREE.PlaneGeometry(180, 180), new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.95 }));
-        grass.rotation.x = -Math.PI / 2; scene.add(grass);
-        const plaza = new THREE.Mesh(new THREE.PlaneGeometry(34, 34), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.85 }));
-        plaza.rotation.x = -Math.PI / 2; plaza.position.set(0, 0.02, 5); scene.add(plaza);
-
-        // Snack Stand Building
-        const stand = new THREE.Group();
-        const body = new THREE.Mesh(new THREE.BoxGeometry(9.6, 3.8, 4.6), new THREE.MeshStandardMaterial({ color: 0xfef3c7 }));
-        body.position.y = 1.9; stand.add(body);
-        const roof = new THREE.Mesh(new THREE.BoxGeometry(10.6, 0.9, 5.4), new THREE.MeshStandardMaterial({ color: 0xe11d48 }));
-        roof.position.y = 4.25; stand.add(roof);
-        const counter = new THREE.Mesh(new THREE.BoxGeometry(8.8, 1.1, 0.9), new THREE.MeshStandardMaterial({ color: 0x92400e }));
-        counter.position.set(0, 0.55, 2.55); stand.add(counter);
-        const sign = new THREE.Mesh(new THREE.BoxGeometry(5.6, 1.0, 0.2), new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xf59e0b, emissiveIntensity: 0.35 }));
-        sign.position.set(0, 3.3, 2.4); stand.add(sign);
-        scene.add(stand);
-
-        // Cast NPC behind counter
-        const cast = new THREE.Group();
-        const cb = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 1.0, 12), new THREE.MeshStandardMaterial({ color: 0xf43f5e })); cb.position.y = 1.0;
-        const ch = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 12), new THREE.MeshStandardMaterial({ color: 0xfde68a })); ch.position.y = 1.72;
-        cast.add(cb, ch); cast.position.set(-1.5, 0, 1.8); scene.add(cast);
-
-        // 3 Queue NPCs
-        const npcColors = [0x3b82f6, 0x10b981, 0xa855f7];
-        queueNpcs = [];
-        for (let i = 0; i < 3; i++) {
-          const g = new THREE.Group();
-          const b = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 1.05, 10), new THREE.MeshStandardMaterial({ color: npcColors[i] })); b.position.y = 0.85;
-          const h = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 10), new THREE.MeshStandardMaterial({ color: 0xfde68a })); h.position.y = 1.62;
-          g.add(b, h); g.position.set(-2.2, 0, 4.6 + i * 1.15);
-          scene.add(g); queueNpcs.push(g);
-        }
-
-        // 3 Benches
-        const wood = new THREE.MeshStandardMaterial({ color: 0xb45309 });
-        [[6.6, 9.7, -0.35], [-8.5, 11.2, 0.35], [10.5, 2.5, -1.2]].forEach(([bx, bz, ry]) => {
-          const b = new THREE.Group();
-          const seat = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.16, 0.8), wood); seat.position.y = 0.55;
-          const back = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.65, 0.14), wood); back.position.set(0, 0.95, -0.35);
-          b.add(seat, back); b.position.set(bx, 0, bz); b.rotation.y = ry; scene.add(b);
-        });
-
-        // 3-Bin Recycling Station
-        [[0x38bdf8, -8.5], [0xfbbf24, -7.5], [0xfb7185, -6.5]].forEach(([col, x]) => {
-          const bin = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.2, 0.85), new THREE.MeshStandardMaterial({ color: col }));
-          bin.position.set(x, 0.6, 6.5); scene.add(bin);
-        });
-
-        // Lamp Posts
-        [[-10, 4], [10, 8], [-4, 14], [4, 14]].forEach(([lx, lz]) => {
-          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 4.2, 8), new THREE.MeshStandardMaterial({ color: 0x334155 }));
-          pole.position.set(lx, 2.1, lz); scene.add(pole);
-          const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 10), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
-          bulb.position.set(lx, 4.25, lz); scene.add(bulb);
-          const pl = new THREE.PointLight(0xfef08a, 0, 16);
-          pl.position.set(lx, 4.1, lz); scene.add(pl); nightLights.push(pl);
-        });
-
-        // Landmarks: Carousel (Left-Back) & Ferris Wheel (Right-Back)
-        const carousel = buildCarousel(); carousel.position.set(-22, 0, -20); scene.add(carousel);
-        const ferris = buildFerrisWheel(); ferris.position.set(24, 0, -32); ferris.rotation.y = -0.32; scene.add(ferris);
-
-        // Floating Waypoint Marker
-        waypointMesh = new THREE.Mesh(
-          new THREE.OctahedronGeometry(0.45, 0),
-          new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x059669, emissiveIntensity: 0.6 })
-        );
-        scene.add(waypointMesh);
-
-        // Canvas-only Camera Drag (never blocks UI buttons)
-        let dragging = false, lastX = 0, lastY = 0;
-        canvas.addEventListener('pointerdown', (e) => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
-        window.addEventListener('pointermove', (e) => {
-          if (!dragging || isBlockingModalOpen()) return;
-          player.yaw -= (e.clientX - lastX) * 0.0045;
-          player.pitch = Math.max(-0.55, Math.min(0.55, player.pitch - (e.clientY - lastY) * 0.0035));
-          lastX = e.clientX; lastY = e.clientY;
-        });
-        window.addEventListener('pointerup', () => { dragging = false; });
-
-        window.addEventListener('resize', () => {
-          camera.aspect = window.innerWidth / window.innerHeight;
-          camera.updateProjectionMatrix();
-          renderer.setSize(window.innerWidth, window.innerHeight);
-        });
-
-        clock = new THREE.Clock();
-        threeReady = true;
-        syncPark(new URLSearchParams(location.search).get('phase'));
-        updateWaypoint3D();
-        animate();
-      } catch (e) {
-        console.warn('3D init skipped:', e);
-      }
-    }
-
-    let steamAcc = 0;
-    function animate() {
-      requestAnimationFrame(animate);
-      try {
-        if (!threeReady) return;
-        const dt = Math.min(clock.getDelta(), 0.05);
-        const t = clock.elapsedTime;
-
-        // Animate Carousel & Ferris Wheel
-        if (carouselSpinGroup) {
-          carouselSpinGroup.rotation.y += 0.45 * dt;
-          carouselHorses.forEach(h => { h.mesh.position.y = 1.6 + Math.sin(t * 2.6 + h.phase) * 0.42; });
-        }
-        if (ferrisWheelGroup) {
-          ferrisWheelGroup.rotation.z += 0.14 * dt;
-          ferrisGondolas.forEach(g => { g.rotation.z = -ferrisWheelGroup.rotation.z; });
-        }
-        if (waypointMesh && waypointMesh.visible) {
-          waypointMesh.rotation.y += 2.2 * dt;
-          waypointMesh.position.y = 2.4 + Math.sin(t * 3.5) * 0.28;
-        }
-
-        // Queue NPCs gentle idle / step out
-        queueNpcs.forEach((npc, i) => {
-          npc.visible = (state.phase === 'QUEUE' && i >= state.queueStep);
-          npc.position.y = Math.abs(Math.sin(t * 3 + i)) * 0.06;
-        });
-
-        // Continuous Churros steam while holding tray with churros
-        const hasChurro = state.holdingTray && (state.cart.churro > 0);
-        if (hasChurro) {
-          steamAcc += dt;
-          if (steamAcc > 0.22) { steamAcc = 0; burstChurroSteam(1); }
-        }
-        for (let i = steamParticles.length - 1; i >= 0; i--) {
-          const p = steamParticles[i];
-          p.life += dt;
-          p.sprite.position.y += p.vy * dt;
-          const s = 0.08 + (p.life / p.maxLife) * 0.14;
-          p.sprite.scale.set(s, s, s);
-          p.sprite.material.opacity = Math.max(0, 0.7 * (1 - p.life / p.maxLife));
-          if (p.life >= p.maxLife) {
-            trayGroup.remove(p.sprite);
-            steamParticles.splice(i, 1);
-          }
-        }
-
-        // Start screen gentle orbit
-        if (state.phase === 'START') {
-          camera.position.set(Math.sin(t * 0.18) * 14, 4.5, 16 + Math.cos(t * 0.18) * 4);
-          camera.lookAt(0, 3.2, -8);
-          renderer.render(scene, camera);
-          return;
-        }
-
-        // First-Person Walking
-        let moving = false, running = false;
-        if (!isBlockingModalOpen()) {
-          if (input.keys['KeyQ'] || input.turnL) player.yaw += 1.9 * dt;
-          if (input.keys['KeyE'] || input.turnR) player.yaw -= 1.9 * dt;
-
-          let f = 0, s = 0;
-          if (input.keys['KeyW'] || input.keys['ArrowUp'] || input.up)       f += 1;
-          if (input.keys['KeyS'] || input.keys['ArrowDown'] || input.down)   f -= 1;
-          if (input.keys['KeyA'] || input.keys['ArrowLeft'] || input.left)   s -= 1;
-          if (input.keys['KeyD'] || input.keys['ArrowRight'] || input.right) s += 1;
-          if (Math.abs(input.joyX) > 0.08 || Math.abs(input.joyY) > 0.08) { s += input.joyX; f -= input.joyY; }
-
-          const mag = Math.hypot(f, s);
-          if (mag > 0.05) {
-            moving = true;
-            running = !!(input.keys['ShiftLeft'] || input.keys['ShiftRight'] || input.runToggle);
-            const spd = player.speed * (running ? player.runMult : 1) * dt;
-            const nf = f / Math.max(1, mag), ns = s / Math.max(1, mag);
-            const sinY = Math.sin(player.yaw), cosY = Math.cos(player.yaw);
-            const dx = (-sinY * nf + cosY * ns) * spd;
-            const dz = (-cosY * nf - sinY * ns) * spd;
-            if (!collides(player.x + dx, player.z)) player.x += dx;
-            if (!collides(player.x, player.z + dz)) player.z += dz;
-
-            player.bob += dt * (running ? 14 : 9);
-            player.stepAcc += spd;
-            if (player.stepAcc > 1.5) { player.stepAcc = 0; sfx.step(); }
-          }
-        }
-
-        $('hud-walk').textContent = moving ? (running ? '🏃 달리는 중' : '🚶 걷는 중') : '🧍 정지';
-
-        const eyeY = (state.phase === 'EAT' && $('modal-eat').style.display === 'flex')
-          ? 1.25 : 1.72 + (moving ? Math.sin(player.bob) * 0.06 : 0);
-        camera.position.set(player.x, eyeY, player.z);
-        camera.rotation.order = 'YXZ';
-        camera.rotation.y = player.yaw;
-        camera.rotation.x = player.pitch;
-
-        updateDistanceHUD();
-        renderer.render(scene, camera);
-      } catch (e) {
-        threeReady = false;
-        console.error('3D rendering failed:', e);
-        showToast('3D 화면을 표시할 수 없어요. WebGL 설정을 확인해 주세요.');
-      }
-    }
-
-    /* ============================================================
-     * 9. BOOTSTRAP
-     * ============================================================ */
-    document.addEventListener('DOMContentLoaded', () => {
       bindUI();
-      if (typeof THREE !== 'undefined') initThree();
-      else window.addEventListener('load', initThree);
+      $('btn-start').disabled=false;
+      game.start();
+    }
+    boot().catch(error=>{
+      console.error(error);
+      $('btn-start').textContent='광장을 불러오지 못했어요. 새로고침해 주세요.';
     });
-  })();
   </script>
 </body>
 </html>

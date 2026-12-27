@@ -34,7 +34,7 @@
 
 ## 실행과 연동
 
-프로젝트 루트에서 `python3 -m http.server 8000`을 실행하고 브라우저로 `http://localhost:8000/`에 접속합니다. 3D 모드에는 CDN(Three.js) 접속과 WebGL이 필요합니다. 아마존, 회전목마, 판다월드, 우주관람차, 주토피아 판다 스낵바는 Tailwind CSS도 사용합니다. 우주관람차와 간식 코너 3곳은 WebGL이 없으면 간편 2D 모드로 실행됩니다. 간식 코너의 2D 모드는 `games/snack-lite.js`와 Three.js가 필요하며, 화면의 목적지를 눌러 이동합니다. 사진에는 3D 풍경 대신 2D 화면이 담깁니다. 범퍼카는 3D를 지원하지 않는 환경에서 기존 2D 모드로 실행됩니다.
+프로젝트 루트에서 `python3 -m http.server 8000`을 실행하고 브라우저로 `http://localhost:8000/`에 접속합니다. 3D 모드에는 WebGL이 필요합니다. 글로벌페어와 매직랜드 매점은 `engine/`에 포함된 Three.js를 쓰며, 나머지 3D 게임은 CDN에 접속합니다. 아마존, 회전목마, 판다월드, 우주관람차, 주토피아 판다 스낵바는 Tailwind CSS도 사용합니다. 우주관람차와 간식 코너 3곳은 WebGL이 없으면 간편 2D 모드로 실행됩니다. 글로벌페어와 주토피아의 간편 모드는 `games/snack-lite.js`를 사용합니다. 매직랜드 매점은 `engine/playground/`의 곰 캐릭터와 광장을 두 모드에서 공유합니다. `games/snack-magic/plaza-extras.webp`도 함께 배포하세요. `?flat=1`로 2D를 강제할 수 있습니다. 사진에는 3D 풍경 대신 2D 화면이 담깁니다. 범퍼카는 3D를 지원하지 않는 환경에서 기존 2D 모드로 실행됩니다.
 
 - 지도에서 **입장하기 → 구역 → 기구 → 게임 시작 → 그만하기**를 확인합니다. 게임만 열려면 `games/<id>/index.html`로 접속합니다.
 - 지도는 iframe 로드 후 `{type:'EVERLAND_START', ride, name}`을 보냅니다. 체험형은 점수가 없어도 상단 그만하기로 돌아올 수 있습니다.
