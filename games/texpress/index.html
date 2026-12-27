@@ -424,7 +424,7 @@
           <button class="tod-option" data-title-tod="night">🌙 야간</button>
         </div>
         <div class="feature-list">
-          황금색 링을 따라 승강장으로 가세요. 좌석을 고르고 안전 점검을 마치면 출발합니다.<br /><b>이동</b>
+          입구 왼쪽에서 직원에게 키를 확인받고 계단을 올라가세요. 안전바가 잠기면 직원이 확인한 뒤 출발합니다.<br /><b>이동</b>
           WASD · 조이스틱　<b>시점</b> 드래그 · Q/R<br /><b>행동</b> E · 화면 버튼　<b>빠른 이동</b> 목적지로
           바로 이동
         </div>
@@ -565,6 +565,7 @@
             a = V(),
             b = V();
           function project(item) {
+            if (item.sign && item.normal.dot(camera.position.clone().sub(item.a).normalize()) < 0.25) return;
             a.copy(item.a).applyMatrix4(view);
             b.copy(item.b).applyMatrix4(view);
             if (a.z > -0.12 && b.z > -0.12) return;
@@ -584,10 +585,10 @@
               Math.max(y, v) < -width
             )
               return;
-            list.push({ x, y, u, v, depth, width, item });
+            list.push({ x, y, u, v, depth: item.pad ? depth * 0.4 : depth, width, item });
           }
           scenery.forEach(project);
-          for (const group of [...trainCars, guide])
+          for (const group of [...trainCars, guide, greeter, operator])
             group.traverseVisible((m) => {
               if (!m.isMesh) return;
               const mat = m.matrixWorld
@@ -601,7 +602,9 @@
                         m.geometry.parameters.depth,
                       ),
                 );
-              project(segment(mat, m.material.color));
+              const item = segment(mat, m.material.color);
+              if (m.userData.pad) item.pad = true;
+              project(item);
             });
           if (ring.visible)
             project({ a: ring.position, b: beacon.position, width: 0.36, color: '#ffda24', marker: true });
@@ -621,6 +624,13 @@
               ctx.beginPath();
               ctx.arc(u, v, width / 2, 0, TAU);
               ctx.fill();
+            } else if (item.pad) {
+              ctx.lineCap = 'round';
+              ctx.moveTo(x,y); ctx.lineTo(u,v);
+              ctx.strokeStyle = '#1d2635'; ctx.stroke();
+              ctx.lineWidth = width * 0.32;
+              ctx.strokeStyle = '#ffbc38'; ctx.stroke();
+              ctx.lineCap = 'butt';
             } else if (item.tree) {
               const base = item.width > 30 ? (y + v) / 2 : v;
               ctx.moveTo(x, y);
@@ -779,12 +789,23 @@
             new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(side, normal, dir)),
           );
         }
+        // Station and rails share an elevation. Ride telemetry stays relative to the station.
+        const stairCount = 14, rise = 0.18, deck = stairCount * rise;
+        const foot = -17, landing = -11, tread = (landing - foot) / stairCount;
+        const upLane = 8, downLane = -3;
+        const onStairs = (z) => Math.min(Math.abs(z - upLane), Math.abs(z - downLane)) < 1.3;
+        function floorAt(x,z) {
+          if (x >= landing && x <= -1.2 && z >= -5 && z <= 16) return deck;
+          if (x >= foot && x < landing && onStairs(z)) return (1 + Math.floor((x - foot) / tread)) * rise;
+          return 0;
+        }
         function frame(s) {
           const u = THREE.MathUtils.euclideanModulo(s, length) / length,
             t = u * count,
             i = Math.floor(t);
           const q = rotations[i].clone().slerp(rotations[i + 1], t - i),
             p = track.getPointAt(u);
+          p.y += deck;
           return { p, q, at: (x, y, z = 0) => V(x, y, z).applyQuaternion(q).add(p) };
         }
         // Batch the wooden lattice, rails and trees by geometry rather than drawing each beam separately.
@@ -852,17 +873,18 @@
           );
         }
         const stops = [
-          [-13, 18, '키 측정대', '키 확인 · 130 cm 이상'],
-          [-13, 13, '대기열 입구', '줄 서기'],
-          [-20, 13, '우든 대기열 1/3', '다음 줄로'],
-          [-20, 8, '우든 대기열 2/3', '다음 줄로'],
-          [-8, 8, '승강장 입구', '승강장 입장'],
+          [-16.65, 18.4, '입구 왼쪽 · 키 측정대', '직원에게 키 확인받기 · 130 cm 이상'],
+          [-13, 15.2, '입구', '대기줄 들어가기'],
+          [-20, 13, '우든 대기열', '계단 쪽으로 이동'],
+          [-18.5, upLane, '탑승 계단 앞', '계단 오르기 준비'],
+          [-9.8, upLane, '탑승 계단', '승강장 입장'],
           [-8, 1, '보관 선반', '가방 · 휴대폰 · 안경 보관'],
           [-2, 1, '탑승장', '좌석 선택'],
           [-8, 1, '보관 선반', '소지품 회수'],
-          [-15, -6, '포토존', '탑승 사진 확인'],
+          [-9.8, downLane, '하차 계단 앞', '출구로 이동'],
+          [-18.6, downLane, '포토존', '탑승 사진 확인'],
         ];
-        function sign(x, z, text, color = '#892f1c', w = 4, y = 3) {
+        function sign(x, z, text, color = '#892f1c', w = 4, y = 3, base = 0, angle = 0) {
           const c = document.createElement('canvas');
           c.width = 512;
           c.height = 128;
@@ -880,31 +902,58 @@
             new THREE.PlaneGeometry(w, w / 4),
             new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), side: THREE.DoubleSide }),
           );
-          board.position.set(x, y, z);
+          board.position.set(x, y + base, z);
+          board.rotation.y = angle;
           scene.add(board);
           if (!renderer)
-            scenery.push({ a: board.position, b: board.position, width: w, sign: c, color: '#fff' });
-          for (const s of [-1, 1]) block(V(x + s * w * 0.45, y / 2, z - 0.12), V(0.16, y, 0.16), wood);
+            scenery.push({ a: board.position, b: board.position, width: w, sign: c, color: '#fff', normal:V(Math.sin(angle),0,Math.cos(angle)) });
+          for (const s of [-1, 1]) {
+            const dx = s * w * 0.45;
+            block(V(x + dx * Math.cos(angle), base + y / 2, z - dx * Math.sin(angle) - 0.12), V(0.14, y, 0.14), wood);
+          }
         }
         sign(-13, 17, 'T-EXPRESS', '#9c2719', 6, 3.6);
-        sign(-15, -7, 'PHOTO', '#176455');
-        sign(-8, 0, '보관 선반', '#21574d');
-        sign(-3.7, -4, '승강장');
-        for (let i = 0; i < 4; i++) block(V(-8, i * 0.53, -0.4), V(3, 0.12, 0.7), oak);
-        for (const x of [-9.45, -8, -6.55]) block(V(x, 0.85, -0.4), V(0.1, 1.7, 0.7), wood);
-        for (let i = 0; i < 17; i++)
-          block(
-            V(-14.4, 0.05 + i * 0.1, 17.6),
-            V(i % 5 ? 0.15 : 0.3, 0.089, 0.2),
-            i % 2 ? 0xffffff : 0xc83821,
-          );
-        for (const z of [6.8, 10.6, 14.2]) {
-          const a = z === 10.6 ? -18 : -21,
-            b = z === 14.2 ? -14 : -9;
-          for (let x = a; x <= b; x += 1.5) block(V(x, 0.54, z), V(0.13, 1.15, 0.13), wood);
-          for (const y of [0.4, 0.95]) beam(V(a, y, z), V(b, y, z), 0.1, oak);
+        sign(-20, downLane, 'PHOTO', '#176455', 3.4, 2.6, 0, Math.PI / 2);
+        sign(-8, 0, '보관 선반', '#21574d', 3.3, 2.4, deck);
+        sign(-3.7, -4, '승강장', '#892f1c', 3.8, 3, deck);
+        sign(-11, upLane, '탑승장 ↑', '#176455', 3, 2.65, deck, -Math.PI / 2);
+        for (let i = 0; i < 4; i++) block(V(-8, deck + i * 0.53, -0.4), V(3, 0.12, 0.7), oak);
+        for (const x of [-9.45, -8, -6.55]) block(V(x, deck + 0.85, -0.4), V(0.1, 1.7, 0.7), wood);
+        // Height sticks and threshold crossbar sit outside the left gatepost (x = -15.7).
+        sign(-16.85, 17.1, '키 측정  130 cm', '#21574d', 1.94, 2.13);
+        for (let i = 0; i < 18; i++) {
+          block(V(-16.4, 0.05+i*0.1, 17.38), V(0.16, 0.1, 0.16), i%2 ? 0xfff7df : 0xd93220);
+          block(V(-16.52, 0.1+i*0.1, 17.48), V(i%5===4 ? 0.24 : 0.11, 0.025, 0.04), 0x242733);
         }
-        for (let i = -14; i < 21; i++) block(V(-3.2, -0.1, i * 0.6), V(4, 0.16, 0.58), oak);
+        block(V(-16.78,1.3,17.48), V(0.92,0.07,0.1),gold);
+        for (const [a,b,z] of [[-18,-11.4,10.6],[-21,-14.4,14.2]]) {
+          for (let x=a; x<=b; x+=1.5) block(V(x,0.54,z), V(0.13,1.15,0.13),wood);
+          for (const y of [0.4,0.95]) beam(V(a,y,z),V(b,y,z),0.1,oak);
+        }
+        // Planks, treads, and paired handrails share dimensions with the walking surface.
+        for (let i=0; i<42; i++) {
+          const z=-5+(i+0.5)*0.5;
+          block(V(-6.1,deck-0.1,z), V(9.8,0.2,0.49), i%2 ? 0xaf693c : oak);
+          if (i%4===0) for (const x of [-10.85,-1.5]) block(V(x,deck/2,z), V(0.25,deck,0.25),wood);
+        }
+        for (const lane of [upLane, downLane]) {
+          for (let i=0; i<stairCount; i++) {
+            const x=foot+(i+0.5)*tread, y=(i+1)*rise;
+            block(V(x,y-rise/2,lane), V(tread,rise,2.85), i%2 ? oak : 0xa75c33);
+            block(V(x-tread/2,y,lane), V(0.055,0.035,2.85),gold);
+            for (const side of [-1,1]) {
+              const z=lane+side*1.4;
+              if (i%2===0) block(V(x,(y+0.95)/2,z),V(0.11,y+0.95,0.11),wood);
+            }
+          }
+          for (const z of [lane-1.4,lane+1.4]) {
+            for (const h of [0,0.56,1.05]) beam(V(foot,h,z),V(landing,h+deck,z),0.12,wood);
+          }
+        }
+        for(const [a,b] of [[-5,-4.4],[-1.6,6.6],[9.4,16]]) {
+          for(let z=a;z<=b;z+=1.25)block(V(-10.95,deck+0.5,z), V(0.12,1,0.12),wood);
+          for(const h of [0.5,1])beam(V(landing,deck+h,a),V(landing,deck+h,b),0.12,wood);
+        }
         for (const [geo, items] of batches) {
           if (!renderer) {
             for (const [m, c] of items) {
@@ -947,6 +996,50 @@
         part(guide, 0, 1.66, 0, 0.41, 0.14, 0.4, 0x682c1e);
         for (const x of [-0.13, 0.13]) part(guide, x, 0.32, 0, 0.19, 0.64, 0.23, 0x344457);
         scene.add(guide);
+        // Red uniforms, gold name badges and a movable arm distinguish the two cast members.
+        function makeCast(x, y, z) {
+          const person = new THREE.Group(), arm = new THREE.Group();
+          const red = 0xc93522, navy = 0x192d40, skin = 0xffc496;
+          for (const side of [-1,1]) {
+            part(person, side*0.125,0.38,0,0.205,0.72,0.24,navy);
+            part(person, side*0.125,0.07,0.04,0.22,0.14,0.33,0x2a211d);
+            part(person, side*0.088,1.49,0.19,0.044,0.061,0.024,navy);
+          }
+          part(person,0,1,0,0.51,0.63,0.32,red);
+          part(person,0,1.29,0,0.41,0.07,0.36,0xfff5e5);
+          part(person,0,1.12,0.174,0.07,0.3,0.044,navy);
+          part(person,-0.15,1.15,0.18,0.13,0.077,0.03,gold);
+          part(person,0,1.49,0,0.37,0.38,0.37,skin);
+          part(person,0,1.405,0.191,0.104,0.023,0.027,0x813725);
+          part(person,0,1.7,0,0.42,0.14,0.43,red);
+          part(person,0,1.645,0.2,0.45,0.04,0.23,navy);
+          part(person,0,1.71,0.22,0.074,0.074,0.02,gold);
+          part(person,-0.33,1,0,0.15,0.48,0.18,red);
+          part(person,-0.33,0.72,0,0.16,0.16,0.17,0xfff5e5);
+          arm.position.set(0.31,1.23,0);
+          part(arm,0,-0.23,0,0.155,0.47,0.18,red);
+          part(arm,0,-0.54,0,0.17,0.19,0.18,0xfff5e5);
+          person.add(arm);
+          person.userData.arm=arm;
+          person.position.set(x,y,z);
+          scene.add(person);
+          return person;
+        }
+        const greeter = makeCast(-18.1,0,17.8);
+        const operator = makeCast(-2.25,deck,-0.65);
+        greeter.rotation.y = 0.45;
+        function updateCast(now) {
+          greeter.userData.arm.rotation.z = 2.28 + 0.3*Math.sin(now*0.004);
+          const inspecting = mode === 'check';
+          const beside = seated() && mode !== 'ride';
+          const lean = inspecting ? Math.sin(Math.PI*Math.min(1,checked/1.55)) : 0;
+          operator.position.set(beside ? -1.42 : -2.25, deck, beside ? seat*2.85-1.55 : -0.65);
+          operator.rotation.y = beside ? 0.8 : -0.6;
+          operator.rotation.z = -0.2 * lean;
+          const arm = operator.userData.arm;
+          arm.rotation.x = inspecting ? -1.35*lean : 0;
+          arm.rotation.z = inspecting ? 0.34 : 1.85 + 0.25*Math.sin(now*0.004);
+        }
         /* =========================================================================
          * 6. 6-CAR T-EXPRESS TRAIN & 1ST-PERSON COCKPIT RIG
          * ========================================================================= */
@@ -1005,10 +1098,46 @@
           }
         })();
 
-        // 1st-Person Cockpit Rig (attached to player's car during SAFETY_CHECK & RIDING)
+        // The entire lap bar pivots about two fixed hinges at the front of the selected car.
         const cockpitRig = new THREE.Group();
-        part(cockpitRig, 0, 1.01, 0.56, 1.2, 0.12, 0.14, 0x242733);
-        for (const x of [-0.55, 0.55]) part(cockpitRig, x, 0.84, 0.56, 0.09, 0.37, 0.11, 0x41434c);
+        cockpitRig.position.set(0, 0.8, 1.22);
+        for (const x of [-0.52, 0.52]) {
+          part(cockpitRig,x,0,0,0.18,0.19,0.19,0xe9a12a);
+          part(cockpitRig,x,0.48,0,0.085,0.96,0.095,0x364458);
+          part(cockpitRig,x,0.79,0,0.105,0.12,0.11,gold);
+        }
+        const pad = part(cockpitRig,0,0.96,0,1.21,0.155,0.17,0x1b2939);
+        pad.userData.pad = true;
+        part(cockpitRig,0,0.96,-0.088,0.55,0.044,0.014,gold);
+        const latch = part(cockpitRig,0,1.042,-0.04,0.15,0.035,0.065,0xff4422);
+        let barTime = 0;
+        function moveBar(t) {
+          const eased = t*t*(3-2*t);
+          cockpitRig.rotation.x = -0.025 - 1.185*eased;
+          latch.material.color.setHex(t === 1 ? 0x34eb89 : 0xff4422);
+        }
+        function animateSafety(dt) {
+          if (mode === 'lowering' || mode === 'raising') {
+            const closing = mode === 'lowering';
+            barTime += dt / (closing ? 1.4 : 0.95);
+            if (barTime >= 1 - 1e-8) barTime = 1;
+            moveBar(closing ? barTime : 1-barTime);
+            if (barTime < 1) return;
+            tone(320,0.14,55);
+            if (closing) {
+              checked=0;
+              enter('check');
+            } else {
+              player.set(-2,deck+1.6,1);
+              stop=7;
+              enter('walk');
+            }
+          } else if (mode === 'check') {
+            checked += dt;
+            yaw = -0.72 * Math.sin(Math.PI * Math.min(1,checked/1.65));
+            if (checked > 1.65) { recenterLook(); depart(); }
+          }
+        }
         let audio,
           master,
           wind,
@@ -1080,13 +1209,16 @@
           snap = '',
           checked = 0,
           steps = 0;
-        const seated = () => ['belt', 'bar', 'check', 'ride', 'arrived'].includes(mode);
+        const seated = () => ['belt', 'bar', 'lowering', 'check', 'ride', 'arrived', 'raising'].includes(mode);
+        const autoSafety = () => ['lowering','check','raising'].includes(mode);
         const seatIndex = { front: 0, middle: 2, back: 5 };
         const stageText = {
           seat: ['좌석 선택', '원하는 열을 선택하세요'],
           belt: ['안전 점검 1/3', '안전벨트 매기'],
           bar: ['안전 점검 2/3', '안전바 내리기'],
-          check: ['안전 점검 3/3', '캐스트가 안전바를 확인하고 있어요'],
+          lowering: ['안전 점검 2/3', '안전바가 내려옵니다'],
+          check: ['안전 점검 3/3', '안전바 잠금 완료 · 직원 확인 중'],
+          raising: ['하차 안내', '안전바가 올라갑니다'],
           arrived: ['승강장 도착', '안전바 올리고 하차'],
           roam: ['광장 자유 산책', '다시 줄 서기'],
         };
@@ -1100,7 +1232,10 @@
           stick.x = stick.y = 0;
           $('joystick-knob').style.transform = '';
         }
+        let climbing = false;
+        const stairRoute = () => mode === 'walk' && (stop === 4 || stop === 9);
         function enter(next) {
+          climbing = false;
           mode = next;
           keys.clear();
           resetStick();
@@ -1121,18 +1256,20 @@
                 matchMedia('(pointer:coarse)').matches),
           );
           show('walk-assist', false);
-          show('interact-prompt', !!stageText[mode] && !['check', 'seat'].includes(mode));
+          show('interact-prompt', !!stageText[mode] && !autoSafety() && mode !== 'seat');
           ring.visible = beacon.visible = walk;
-          guide.visible = walk && stop >= 1 && stop <= 4;
-          cockpitRig.visible = ['check', 'ride'].includes(mode);
+          guide.visible = walk && stop >= 1 && stop <= 3;
+          cockpitRig.visible = seated();
           trainCars.forEach((car, i) => (car.userData.riders.visible = !seated() || seat !== i));
           if (walk) {
             const [x, z, label, action] = stops[stop];
-            ring.position.set(x, 0.08, z);
-            beacon.position.set(x, 1.15, z);
+            const base = floorAt(x,z);
+            ring.position.set(x, base + 0.08, z);
+            beacon.position.set(x, base + 1.15, z);
             guide.position.set(x - 0.82, 0, z - 0.6);
             $('step').textContent = `${stop + 1} / ${stops.length} · ${label}`;
             $('task').textContent = action;
+            $('btn-warp').textContent = stairRoute() ? (stop === 4 ? '계단 자동 오르기' : '계단 자동 내려가기') : '⚡ 목적지로 바로 이동';
             actionLabel(action);
             faceObjective();
             updateDistance();
@@ -1147,21 +1284,39 @@
         function faceObjective() {
           const [x, z] = stops[stop];
           yaw = Math.atan2(x - player.x, player.z - z);
-          pitch = -0.08;
+          pitch = stairRoute() ? (stop === 4 ? 0.02 : -0.42) : -0.08;
         }
         function distance() {
-          return Math.hypot(player.x - ring.position.x, player.z - ring.position.z);
+          return Math.hypot(player.x - ring.position.x, player.z - ring.position.z, floorAt(player.x,player.z) - ring.position.y + 0.08);
         }
         function updateDistance() {
           const d = distance();
-          show('walk-assist', d > 1.65);
-          show('interact-prompt', d <= 1.65);
+          const reached = !climbing && d <= 1.65 && (stop !== 4 || player.x >= landing) &&
+            Math.abs(floorAt(player.x,player.z) + 0.08 - ring.position.y) < 0.01;
+          show('walk-assist', !climbing && !reached);
+          show('interact-prompt', reached);
+          if (stairRoute()) {
+            const n = Math.round(floorAt(player.x,player.z)/rise);
+            const done = stop === 4 ? n : stairCount-n;
+            $('task').textContent = reached ? stops[stop][3] : `${stop === 4 ? '올라가기' : '내려가기'} · ${done} / ${stairCount}단`;
+          }
           $('waypoint-dist').textContent = `📍 ${d.toFixed(1)} m`;
         }
         function warpToObjective() {
           if (mode !== 'walk') return;
           faceObjective();
-          player.set(ring.position.x - Math.sin(yaw) * 1.25, 1.6, ring.position.z + Math.cos(yaw) * 1.25);
+          if (stairRoute()) {
+            const lane = stops[stop][1];
+            if (Math.abs(player.z-lane) >= 1.3) player.x = stop===4 ? foot-1 : landing+1;
+            player.z = lane;
+            climbing = true;
+            resetStick();
+            faceObjective();
+          } else {
+            player.set(ring.position.x - Math.sin(yaw) * 1.25, 1.6, ring.position.z + Math.cos(yaw) * 1.25);
+            if (stop === 3 || stop === 8) player.set(ring.position.x, 1.6, ring.position.z);
+            player.y = 1.6 + floorAt(player.x,player.z);
+          }
           updateDistance();
         }
         function startGame() {
@@ -1178,7 +1333,7 @@
           enter('walk');
         }
         function enterFreeRoam() {
-          player.set(-15, 1.6, -4);
+          player.set(-18.6, 1.6, -3);
           yaw = 1.5;
           pitch = 0;
           enter('roam');
@@ -1187,6 +1342,7 @@
           if (mode !== 'seat') return;
           seat = seatIndex[value];
           trainCars[seat].add(cockpitRig);
+          moveBar(0);
           recenterLook();
           enter('belt');
           tone();
@@ -1194,7 +1350,8 @@
         function triggerPrimaryAction() {
           switch (mode) {
             case 'walk':
-              if (distance() > 1.65) {
+              if (climbing) return;
+              if ($('interact-prompt').hidden || distance() > 1.65) {
                 notify('황금색 링으로 이동하세요');
                 return;
               }
@@ -1203,7 +1360,7 @@
                 enter('seat');
                 return;
               }
-              if (stop === 8) {
+              if (stop === 9) {
                 $('report').textContent =
                   `${seat + 1}열 · ${snap} · 최고 ${Math.round(maxSpeed * 3.6)} km/h · ${elapsed.toFixed(1)}초 (코스 기준)`;
                 enter('result');
@@ -1211,7 +1368,7 @@
               }
               stop++;
               enter('walk');
-              if (stop === 1) notify('키 160 cm · 통과!');
+              if (stop === 1) notify('입구 직원: 160 cm 확인! 계단으로 올라가세요.');
               if (stop === 6) notify('소지품 보관 완료');
               if (stop === 8) notify('소지품 회수 완료');
               break;
@@ -1220,14 +1377,11 @@
               tone(340, 0.12, 60);
               break;
             case 'bar':
-              checked = 0;
-              enter('check');
-              tone(220, 0.3, 40);
-              break;
             case 'arrived':
-              player.set(-2, 1.6, 1);
-              stop = 7;
-              enter('walk');
+              barTime = 0;
+              recenterLook();
+              enter(mode === 'bar' ? 'lowering' : 'raising');
+              tone(180, 0.46, 85);
               break;
             case 'roam':
               replayGame();
@@ -1268,7 +1422,7 @@
           elapsed += dt;
           const s = seatDistance(),
             f = frame(s),
-            height = f.p.y,
+            height = f.p.y - deck,
             remaining = length - travel;
           // Exaggerated gravity for the fantasy course. Smooth the change to the final brakes.
           const target =
@@ -1370,6 +1524,7 @@
           };
         }
         drag(canvas, (e, dx, dy) => {
+          if (autoSafety() || climbing) return;
           yaw -= dx * 0.005;
           pitch = THREE.MathUtils.clamp(pitch - dy * 0.005, -1.42, 1.42);
         });
@@ -1391,24 +1546,43 @@
           const forward = held('w', 'arrowup') - held('s', 'arrowdown') - stick.y,
             right = held('d', 'arrowright') - held('a', 'arrowleft') + stick.x;
           const step = ((held('shift') ? 7 : 3.7) * dt) / Math.max(1, Math.hypot(forward, right));
-          player.x = THREE.MathUtils.clamp(
-            player.x + step * (Math.sin(yaw) * forward + Math.cos(yaw) * right),
-            -23,
-            -1.5,
-          );
-          player.z = THREE.MathUtils.clamp(
-            player.z + step * (-Math.cos(yaw) * forward + Math.sin(yaw) * right),
-            -16,
-            26,
-          );
+          const beforeX=player.x, beforeZ=player.z;
+          let nextX = beforeX + step * (Math.sin(yaw) * forward + Math.cos(yaw) * right);
+          let nextZ = beforeZ + step * (-Math.cos(yaw) * forward + Math.sin(yaw) * right);
+          if (climbing) {
+            const dx = ring.position.x-beforeX;
+            nextX=beforeX+THREE.MathUtils.clamp(dx,-dt*2.55,dt*2.55);
+            nextZ=ring.position.z;
+            yaw=stop===4 ? Math.PI/2 : -Math.PI/2;
+            if (Math.abs(dx)<0.08) climbing=false;
+          }
+          // Keep walkers on their current level until they enter the correct flight of steps.
+          // Do not jump over two risers on a slow frame.
+          nextX=beforeX+THREE.MathUtils.clamp(nextX-beforeX,-tread*0.92,tread*0.92);
+          if (mode === 'walk') {
+            if (stop === 0) nextZ=Math.max(17.7,nextZ);
+            if (stop === 9) nextX=Math.min(nextX,-8);
+            if (stop > 4 && stop < 9) nextX=Math.max(landing+0.15,nextX);
+            if (stairRoute()) {
+              const lane=ring.position.z;
+              nextZ=THREE.MathUtils.clamp(nextZ,lane-1.15,lane+1.15);
+            }
+          }
+          nextX=THREE.MathUtils.clamp(nextX,-23,-1.5);
+          nextZ=THREE.MathUtils.clamp(nextZ,-16,26);
+          const oldFloor=floorAt(beforeX,beforeZ);
+          if (Math.abs(floorAt(nextX,beforeZ)-oldFloor) <= rise+0.001 &&
+              !(mode==='walk' && stop<4 && floorAt(nextX,beforeZ)>0)) player.x=nextX;
+          if (floorAt(player.x,nextZ)===floorAt(player.x,beforeZ)) player.z=nextZ;
+          player.y += (1.6 + floorAt(player.x,player.z) - player.y) * (1-Math.exp(-dt*19));
           const previous = steps;
-          steps += Math.hypot(forward, right) * step;
+          steps += Math.hypot(player.x-beforeX,player.z-beforeZ);
           if (Math.floor(steps / 0.84) !== Math.floor(previous / 0.84))
             tone(player.x > -6 ? 105 : 70, 0.1, 35);
           if (mode === 'walk') {
             updateDistance();
             ring.scale.setScalar(1 + 0.08 * Math.sin(now * 0.006));
-            beacon.position.y = 1 + 0.13 * Math.sin(now * 0.004);
+            beacon.position.y = ring.position.y + 0.92 + 0.13 * Math.sin(now * 0.004);
             beacon.rotation.y = now * 0.002;
           }
           camera.position.copy(player);
@@ -1428,14 +1602,18 @@
           staticView = key;
           const dt = Math.min(0.1, (now - lastTime) / 1000);
           lastTime = now;
-          yaw += (held('r') - held('q')) * dt * 1.9;
-          if (mode === 'check' && (checked += dt) > 1.4) depart();
+          if (!autoSafety()) yaw += (held('r') - held('q')) * dt * 1.9;
+          animateSafety(dt);
+          updateCast(now);
           if (mode === 'ride') updateRide(dt);
           trainCars.forEach((car, i) => {
             const f = frame(station + travel - i * 2.85);
             car.position.copy(f.p);
             car.quaternion.copy(f.q);
           });
+          // Pull back during portrait safety checks so both the moving pad and the attendant fit.
+          const portrait = THREE.MathUtils.clamp((1.02-camera.aspect)/0.5,0,1);
+          const safetyFraming = seated() ? portrait * (mode === 'ride' ? Math.max(0,1-travel/7) : 1) : 0;
           if (mode === 'title') {
             camera.position.set(-32, 17, 9);
             camera.lookAt(-9, 18, -94);
@@ -1444,18 +1622,18 @@
             // Three r128 localToWorld reads the cached matrix from the last render.
             car.updateMatrixWorld(true);
             camera.position.copy(
-              car.localToWorld(V(0, 1.66 + Math.sin(travel * 4) * speed * 0.00038, -0.33)),
+              car.localToWorld(V(0, 1.66 + Math.sin(travel * 4) * speed * 0.00038, -0.33-0.18*safetyFraming)),
             );
             camera.quaternion
               .copy(car.quaternion)
               .multiply(
-                new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch - 0.13, Math.PI - yaw, 0, 'YXZ')),
+                new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch - (mode === 'ride' ? 0.13 : 0.26), Math.PI - yaw, 0, 'YXZ')),
               );
           } else if (mode === 'seat') {
-            camera.position.set(-4.2, 2.2, 3);
-            camera.lookAt(0, 1, -2);
+            camera.position.set(-4.2, deck+2.2, 3);
+            camera.lookAt(0, deck+1, -2);
           } else if (mode !== 'result') updateWalking(dt, now);
-          const fov = mode === 'title' ? 57 : 72 + speed * 0.77;
+          const fov = mode === 'title' ? 57 : 72 + speed * 0.77 + 35*safetyFraming;
           if (camera.fov !== fov) {
             camera.fov = fov;
             camera.updateProjectionMatrix();
