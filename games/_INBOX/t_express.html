@@ -1,0 +1,236 @@
+<!-- ... existing code ... -->
+    /* Overlays (Title & Result) */
+    .full-overlay {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at center, rgba(44, 26, 16, 0.82), rgba(10, 6, 4, 0.94));
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 200;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 18px;
+      overflow-y: auto;
+      pointer-events: auto;
+    }
+<!-- ... existing code ... -->
+    <div id="top-right-controls">
+      <div class="control-row">
+        <button class="mini-btn active" data-tod="day">☀️ 낮</button>
+        <button class="mini-btn" data-tod="sunset">🌇 노을</button>
+        <button class="mini-btn" data-tod="night">🌙 야간</button>
+        <button class="mini-btn" id="btn-mute">🔊 음향</button>
+      </div>
+      <div id="inventory-hud" class="hud-panel">
+<!-- ... existing code ... -->
+  <!-- Center Action Prompt -->
+  <div id="interact-prompt">
+    <button class="action-btn" id="main-action-btn">
+      <span id="main-action-text">상호작용</span>
+      <span class="key-hint">E</span>
+    </button>
+  </div>
+
+  <!-- Seat Selection Panel -->
+  <div id="seat-selector" class="hud-panel">
+    <div style="font-size:14px;font-weight:800;color:#fbbf24;">탑승할 좌석 구역을 선택하세요</div>
+    <div class="seat-grid">
+      <div class="seat-card" data-seat="front">
+        <h4>🚂 맨 앞 (1열)</h4>
+        <p>앞을 가리는 것 없는 탁 트인 100% 정면 우든 트랙 시야</p>
+      </div>
+      <div class="seat-card" data-seat="middle">
+        <h4>🎢 중간 (3열)</h4>
+        <p>앞선 탑승객들과 함께 달리는 균형 잡힌 클래식 시야</p>
+      </div>
+      <div class="seat-card" data-seat="back">
+        <h4>⚡ 맨 뒤 (6열)</h4>
+        <p>낙하 시 열차에 강하게 끌어당겨지는 짜릿한 체감 속도 &amp; 스릴</p>
+      </div>
+    </div>
+  </div>
+<!-- ... existing code ... -->
+    <div class="ride-actions">
+      <button class="ride-btn" id="btn-pose-hands">🙌 만세 <span class="key-hint">1</span></button>
+      <button class="ride-btn active" id="btn-pose-bar">✊ 안전바 잡기 <span class="key-hint">2</span></button>
+      <button class="ride-btn" id="btn-scream">🗣️ 환호/비명 <span class="key-hint">3</span></button>
+      <button class="ride-btn" id="btn-speed">⏩ 1x 배속 <span class="key-hint">T</span></button>
+      <button class="ride-btn" id="btn-recenter">🎯 정면 보기</button>
+    </div>
+  </div>
+
+  <!-- Mobile Joystick -->
+  <div id="joystick-zone">
+    <div id="joystick-knob"></div>
+  </div>
+
+  <!-- Walk Assist (Waypoint Distance + Optional Quick Warp) -->
+  <div id="walk-assist">
+    <div id="waypoint-dist">📍 목적지 0.0m</div>
+    <button class="mini-btn" id="btn-warp">⚡ 목적지로 바로 이동</button>
+  </div>
+<!-- ... existing code ... -->
+      <div class="tod-grid">
+        <button class="tod-option selected" data-title-tod="day">
+          <span class="emoji">☀️</span>맑은 낮
+        </button>
+        <button class="tod-option" data-title-tod="sunset">
+          <span class="emoji">🌇</span>붉은 노을
+        </button>
+        <button class="tod-option" data-title-tod="night">
+          <span class="emoji">🌙</span>야간 조명
+        </button>
+      </div>
+
+      <div class="feature-list">
+        • <b>풀 코스 절차:</b> 키 확인 → 대기열 → 선반 소지품 보관 → 좌석 선택 → 안전 점검 → 본 운행 → 하차 &amp; 포토존<br />
+        • <b>360° 자유 시점:</b> 마우스/터치 드래그로 언제든 고개를 돌려 주변과 트랙을 감상<br />
+        • <b>현장 사운드:</b> 체인 리프트, 우든 트랙 진동, 바람 소리, 안전바 체결음, 환호성
+      </div>
+
+      <button class="action-btn" id="btn-start-game" style="width:100%;justify-content:center;font-size:16px;">
+        🎢 T-EXPRESS 입장하기
+      </button>
+    </div>
+  </div>
+<!-- ... existing code ... -->
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="action-btn" id="btn-replay" style="flex:1;min-width:180px;justify-content:center;">
+          🔄 다시 탑승하기
+        </button>
+        <button class="action-btn secondary" id="btn-free-roam" style="flex:1;min-width:180px;justify-content:center;">
+          🚶 광장 자유 산책
+        </button>
+      </div>
+    </div>
+  </div>
+<!-- ... existing code ... -->
+    /* =========================================================================
+     * 6. 6-CAR T-EXPRESS TRAIN & 1ST-PERSON COCKPIT RIG
+     * ========================================================================= */
+    const CAR_COUNT = 6;
+    const CAR_SPACING_U = 0.0052;
+    const trainCars = [];
+
+    (function buildTrain() {
+      const carBodyMat = new THREE.MeshLambertMaterial({ color: 0xb91c1c });
+      const carTrimMat = new THREE.MeshLambertMaterial({ color: 0xfbbf24 });
+      const seatMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+
+      for (let i = 0; i < CAR_COUNT; i++) {
+        const car = new THREE.Group();
+
+        // Chassis & sides
+        const base = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.45, 2.3), carBodyMat);
+        base.position.y = 0.45;
+        car.add(base);
+
+        const trim = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.12, 2.34), carTrimMat);
+        trim.position.y = 0.72;
+        car.add(trim);
+
+        // Front nose bumper on lead car
+        if (i === 0) {
+          const nose = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.42, 0.55), carBodyMat);
+          nose.position.set(0, 0.48, 1.35);
+          car.add(nose);
+        }
+
+        // Seat backrest
+        const seatBack = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.72, 0.18), seatMat);
+        seatBack.position.set(0, 0.95, -0.75);
+        car.add(seatBack);
+
+        // NPC Riders inside each car (hidden for player's chosen car)
+        const riders = new THREE.Group();
+        [-0.32, 0.32].forEach((xOff, idx) => {
+          const torso = new THREE.Mesh(
+            new THREE.BoxGeometry(0.38, 0.52, 0.24),
+            new THREE.MeshLambertMaterial({ color: (i + idx) % 2 === 0 ? 0x2563eb : 0x10b981 })
+          );
+          torso.position.set(xOff, 0.96, -0.45);
+          const head = new THREE.Mesh(
+            new THREE.SphereGeometry(0.16, 8, 8),
+            new THREE.MeshLambertMaterial({ color: 0xfde68a })
+          );
+          head.position.set(xOff, 1.36, -0.45);
+          riders.add(torso, head);
+        });
+        car.add(riders);
+        car.userData.riders = riders;
+
+        scene.add(car);
+        trainCars.push(car);
+      }
+    })();
+
+    // 1st-Person Cockpit Rig (attached to player's car during SAFETY_CHECK & RIDING)
+    const cockpitRig = new THREE.Group();
+<!-- ... existing code ... -->
+    function startGame() {
+      try {
+        sound.init();
+        sound.playBell();
+      } catch (e) {}
+      document.getElementById('title-overlay').style.display = 'none';
+      if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
+        document.getElementById('joystick-zone').style.display = 'block';
+      }
+      enterHeightCheck();
+    }
+<!-- ... existing code ... -->
+      // Update 3D Waypoint Ring & Distance HUD
+      const obj = getCurrentObjective();
+      const assistEl = document.getElementById('walk-assist');
+      if (obj) {
+        waypointGroup.visible = true;
+        waypointGroup.position.copy(obj.pos);
+        const pulse = 1 + Math.sin(performance.now() * 0.006) * 0.12;
+        waypointRing.scale.set(pulse, pulse, 1);
+        const dist = Math.hypot(player.pos.x - obj.pos.x, player.pos.z - obj.pos.z);
+        document.getElementById('waypoint-dist').textContent = `📍 ${obj.label} ${dist.toFixed(1)}m`;
+        assistEl.style.display = 'flex';
+      } else {
+        waypointGroup.visible = false;
+        assistEl.style.display = 'none';
+      }
+    }
+
+    function animate(now) {
+<!-- ... existing code ... -->
+    function bindUIEvents() {
+      document.getElementById('btn-start-game').addEventListener('click', startGame);
+      document.getElementById('btn-mute').addEventListener('click', toggleMute);
+      document.getElementById('main-action-btn').addEventListener('click', triggerPrimaryAction);
+      document.getElementById('btn-pose-hands').addEventListener('click', () => setRidePose('hands'));
+      document.getElementById('btn-pose-bar').addEventListener('click', () => setRidePose('bar'));
+      document.getElementById('btn-scream').addEventListener('click', triggerScream);
+      document.getElementById('btn-speed').addEventListener('click', toggleRideSpeed);
+      document.getElementById('btn-recenter').addEventListener('click', recenterLook);
+      document.getElementById('btn-warp').addEventListener('click', warpToObjective);
+      document.getElementById('btn-replay').addEventListener('click', replayGame);
+      document.getElementById('btn-free-roam').addEventListener('click', enterFreeRoam);
+
+      document.querySelectorAll('[data-tod]').forEach(btn => {
+        btn.addEventListener('click', () => setTimeOfDay(btn.dataset.tod));
+      });
+      document.querySelectorAll('[data-title-tod]').forEach(btn => {
+        btn.addEventListener('click', () => selectTitleTod(btn.dataset.titleTod));
+      });
+      document.querySelectorAll('.seat-card[data-seat]').forEach(card => {
+        card.addEventListener('click', () => boardSeat(card.dataset.seat));
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      bindUIEvents();
+    });
+
+    window.onload = function () {
+      lastTime = performance.now();
+      requestAnimationFrame(animate);
+    };
+  </script>
+</body>
+</html>
