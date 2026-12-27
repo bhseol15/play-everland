@@ -109,17 +109,17 @@
 </div>
 
 <!-- 소개 화면 -->
-<div id="intro">
+<div id="intro" role="dialog" aria-modal="true" aria-labelledby="introName" aria-describedby="introDesc">
   <div class="card">
-    <div class="art" id="introArt"></div>
+    <div class="art" id="introArt" aria-hidden="true"></div>
     <div class="body">
-      <span class="tag" id="introTag"></span>
+      <div class="passLine"><span id="introZone"></span><span id="introTag"></span></div>
       <h2 id="introName"></h2>
       <p id="introDesc"></p>
       <div class="meta" id="introMeta"></div>
       <div class="btns">
-        <button class="btn ghost" id="btnBack">🗺️ 지도로 돌아가기</button>
-        <button class="btn primary" id="btnPlay">🎮 게임 시작</button>
+        <button class="btn ghost" id="btnBack">지도 보기</button>
+        <button class="btn primary" id="btnPlay">게임 시작</button>
       </div>
     </div>
   </div>
@@ -722,7 +722,7 @@ function drawPlayer(){
   ctx.restore();
 }
 
-/* ---------- 소개 화면 (플랫 SVG 일러스트) ---------- */
+/* 지도 WebP를 읽을 수 없을 때만 쓰는 대체 그림 */
 const ART = {
   coaster:`<svg viewBox="0 0 520 240"><rect width="520" height="240" fill="#dff3ff"/><circle cx="420" cy="60" r="30" fill="#ffd766"/><ellipse cx="100" cy="70" rx="50" ry="20" fill="#fff"/><ellipse cx="300" cy="50" rx="40" ry="16" fill="#fff"/>
     <rect y="190" width="520" height="50" fill="#bfe8a3"/><path d="M0 170 C80 170 100 60 180 60 S260 170 340 170 S430 60 520 110" stroke="#8d6744" stroke-width="10" fill="none"/>
@@ -773,26 +773,30 @@ const ART = {
 };
 
 function openIntro(r){
-  document.getElementById('introArt').innerHTML = ART[r.icon];
-  document.getElementById('introArt').style.background = r.color;
-  const tag = document.getElementById('introTag'); tag.textContent = r.tag; tag.style.background = r.color;
-  document.getElementById('introName').textContent = r.name;
+  const zone=zoneOf(r);
+  showPostcard(r,zone,park.phase);
+  const zoneLabel=document.getElementById('introZone');
+  zoneLabel.textContent=zone.name;
+  zoneLabel.style.backgroundColor=districts[zone.id].color;
+  document.getElementById('introTag').textContent=r.icon==='snack'?'간식 코너':r.tag;
+  document.getElementById('introName').textContent=nameOf(r);
   document.getElementById('introDesc').textContent = r.desc;
-  const stars = r.thrill>0 ? '★'.repeat(r.thrill)+'☆'.repeat(5-r.thrill) : '없음';
+  const stars = r.thrill ? `<span class="thrill" role="img" aria-label="5단계 중 ${r.thrill}단계">${'★'.repeat(r.thrill)}<span>${'★'.repeat(5-r.thrill)}</span></span>` : '없음';
   const best = getBest(r.id);
   document.getElementById('introMeta').innerHTML =
-    `<div><b>스릴</b>${stars}</div><div><b>대기시간</b>${r.wait}</div><div><b>종류</b>${r.type}</div>` +
-    (best!=null ? `<div><b>최고 점수</b>🏆 ${best.toLocaleString()}</div>` : '');
+    `<div><b>스릴</b>${stars}</div><div><b>대기 시간</b>${r.wait==='-'?'바로 입장':r.wait}</div><div><b>종류</b>${r.type}</div>` +
+    (best!=null ? `<div><b>최고 점수</b>${best.toLocaleString()}점</div>` : '');
   const play = document.getElementById('btnPlay');
   currentRide = r;
   play.disabled = true; play.textContent = '연결 확인 중…';
   checkGame(r).then(ok => {
     if (currentRide !== r) return;
     play.disabled = !ok;
-    play.textContent = ok ? '🎮 게임 시작' : '🎮 게임 시작 (준비중)';
+    play.textContent = ok ? '게임 시작' : '준비 중';
   });
   document.getElementById('app').inert=true;
   document.getElementById('intro').classList.add('open');
+  document.querySelector('#intro .card').scrollTop=0;
   document.getElementById('btnBack').focus({preventScroll:true});
 }
 
@@ -906,6 +910,7 @@ document.getElementById('btnOverview').addEventListener('click', ()=>{ exitZone(
 
 </script>
 <script src="park/map.js"></script>
+<script src="park/intro.js"></script>
 <script>
 /* ---------- 루프 ---------- */
 function loop(){
