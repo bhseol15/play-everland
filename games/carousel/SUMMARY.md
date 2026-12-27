@@ -1,6 +1,14 @@
 # 🎠 에버랜드 로얄 쥬빌리 캐로셀 미니게임 개발 요약 (v1)
 
-- **대상 프로젝트**: `play-everland` (`games/carousel.html`)
+## 수정 이력
+
+- 2026-12-27 · `games/carousel/index.html`로 이동. 체험형으로 점수 전송 없이 지도 상단의 ‘그만하기’로 복귀.
+- 2026-12-27 · 회전목마 v1 등록 (`7e0c5df`).
+- 2026-12-06 · 연결용 예제 등록 (`e7db415`).
+
+## 개발 기록
+
+- **대상 프로젝트**: `play-everland` (`games/carousel/index.html`)
 - **구현 형태**: 단일 HTML 파일 기반 1인칭 3D 웹 체험 미니게임 (Three.js r128 + Tailwind CSS + Web Audio API)
 - **핵심 컨셉**: 대기열 줄서기부터 말/마차 선택, 안전벨트 착용, 캐스트 안전 점검, 2분간 클래식 왈츠 운행, 하차 및 추억 리포트까지 실제 회전목마 탑승 과정을 생생하게 구현한 **탑승객 리얼 체험형**
 
@@ -71,6 +79,6 @@
 
 ## 4. 기술 스택 및 구조
 
-- **파일**: `carousel.html` (단일 파일, 외부 이미지 에셋 없이 프로시저럴 캔버스 텍스처 및 3D 프리미티브 조합)
+- **파일**: `index.html` (단일 파일, 외부 이미지 에셋 없이 프로시저럴 캔버스 텍스처 및 3D 프리미티브 조합)
 - **라이브러리**: Three.js `r128`, Tailwind CSS (CDN), Google Fonts (`Gowun Batang`, `Noto Sans KR`)
 - **오디오**: Web Audio API (`CarouselAudio` 클래스), Web Speech API (`speechSynthesis`)

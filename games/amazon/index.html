@@ -275,7 +275,7 @@
   <!-- STAGE 1: TITLE SCREEN                                                 -->
   <!-- ===================================================================== -->
   <div id="stage-title" class="fixed inset-0 z-40 flex items-center justify-center p-4 bg-gradient-to-b from-emerald-950/65 via-teal-950/55 to-black/75">
-    <a href="../index.html" class="fixed top-4 left-4 z-50 glass-panel hover:bg-emerald-900/80 text-emerald-100 text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition">
+    <a href="../../index.html" onclick="if (window.parent !== window) { parent.postMessage({type:'EVERLAND_QUIT'}, '*'); return false; }" class="fixed top-4 left-4 z-50 glass-panel hover:bg-emerald-900/80 text-emerald-100 text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition">
       <span>←</span>
       <span>에버랜드 홈</span>
     </a>

@@ -1,4 +1,12 @@
-# 🌴 에버랜드 아마존 익스프레스 3D (`games/amazon.html`) 작업 내역
+# 🌴 아마존 익스프레스 3D · v1
+
+## 수정 이력
+
+- 2026-12-27 · `games/amazon/index.html`로 이동. ‘에버랜드 홈’은 지도 안에서 `EVERLAND_QUIT`을 보내고 단독 실행 시 루트로 이동. 체험형으로 점수 전송 없음.
+- 2026-12-27 · 3D 게임 v1 등록 (`7e0c5df`).
+- 2026-12-06 · 연결용 예제 등록 (`d1fa031`).
+
+## 개발 기록
 
 `play-everland` 프로젝트의 일환으로 제작된 **1인칭 3D 아마존 익스프레스 체험 미니게임**의 기획 및 구현 기록입니다.
 
@@ -53,7 +61,7 @@
 
 ## 3. 주요 기술 스택 및 안정화 내역
 
-* **단일 HTML 파일 구조**: `games/amazon.html` 내부에 HTML, Tailwind CSS, 커스텀 CSS, Three.js r128 및 게임 로직을 모두 통합.
+* **단일 HTML 파일 구조**: `games/amazon/index.html` 내부에 HTML, Tailwind CSS, 커스텀 CSS, Three.js r128 및 게임 로직을 모두 통합.
 * **Three.js r128 호환성 & 폴백 로더**: 기본 CDN(`cdnjs`) 실패 시 자동 폴백 CDN(`unpkg`)을 불러오며, r128에서 안전하게 지원하는 기본 지오메트리만 사용.
 * **수평 고정 카메라(Horizon Lock)**: `camera`를 보트 자식이 아닌 `scene` 직속으로 배치하고 각 좌석의 `seatAnchor.getWorldPosition()`으로 눈 위치를 추적. `camera.rotation.order = 'YXZ'` 및 매 프레임 `camera.rotation.z = 0` 강제 유지로 화면 기울어짐 원천 차단.
 * **안전한 오디오/TTS 및 DOM 처리**: Web Audio API(`AudioContext`)와 `window.speechSynthesis` 호출을 모두 `try/catch`로 감싸 브라우저 정책이나 미지원 환경에서도 오류 없이 동작하도록 처리.
