@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>테스트 광장 · Everland Engine</title><link rel="icon" href="data:,"><link rel="stylesheet" href="ui.css"></head>
+<body>
+<canvas id="park" aria-label="테스트 광장. 방향키나 WASD로 이동하고 E로 상호작용합니다."></canvas>
+<canvas id="lines" aria-hidden="true"></canvas>
+<header>
+  <div class="brand card"><svg class="mark" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="14" fill="#008c7f"/><g stroke="white" stroke-width="2.3" fill="none" stroke-linecap="round"><circle cx="22" cy="19" r="12"/><path d="M15 35l7-16 7 16M11 35h22M22 7v12l-11 5m22 0-11-5"/></g><g fill="#ffdc67"><circle cx="22" cy="7" r="3.3"/><circle cx="11" cy="24" r="3.3"/><circle cx="33" cy="24" r="3.3"/><circle cx="22" cy="19" r="3.3"/></g></svg><div><small>EVERLAND ENGINE <b>1.0</b></small><h1>테스트 광장</h1></div></div>
+  <div class="toptools">
+    <div class="card clock"><button id="time" title="공원 시계 1시간 진행"><i data-icon="sun"></i><span>09:00</span></button><select aria-label="시간대" id="phase"><option value="morning">아침</option><option value="day">낮</option><option value="sunset">노을</option><option value="night">밤</option></select></div>
+    <button class="card square" id="gear" title="엔진 설정" aria-label="엔진 설정"><i data-icon="sliders"></i></button>
+  </div>
+</header>
+<div id="meters"><button id="perf"><em></em><b id="api">준비 중</b><span id="fps">– FPS</span></button><output id="coords" hidden></output></div>
+<div id="pins"></div><div id="aim" hidden>+</div>
+<div id="tools" class="card">
+  <button id="cam" title="1인칭 / 3인칭 (C)" aria-label="시점 전환"><i data-icon="eye"></i></button>
+  <button id="debug" title="충돌 영역과 좌표 (B)" aria-label="충돌 영역" aria-pressed="false"><i data-icon="box"></i></button>
+  <button id="reset" title="처음 위치로 (T)" aria-label="초기화"><i data-icon="reset"></i></button>
+  <button id="help" title="조작 안내" aria-label="조작 안내"><i data-icon="help"></i></button>
+</div>
+<div id="toast" role="status" hidden></div>
+<div id="stick" aria-label="이동 조이스틱"><div></div></div>
+<div id="actions"><button id="run" aria-label="누르고 달리기"><i data-icon="fast"></i>달리기</button><button id="use"><i data-icon="hand"></i><span>사용</span></button></div>
+<footer>
+  <div id="hint">표지판을 눌러 바로 이동하세요</div>
+  <div class="card dock"><div id="shortcuts"></div><button id="check"><i data-icon="check"></i><span>자동 점검</span></button></div>
+</footer>
+<dialog id="sheet"><div class="sheetTitle"><h2 id="heading"></h2><button id="close" aria-label="닫기"><i data-icon="close"></i></button></div><div id="content"></div></dialog>
+<div id="loading">광장을 준비하고 있어요…</div>
+<script type="module" src="main.js"></script>
+</body></html>
