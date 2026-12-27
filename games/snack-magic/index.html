@@ -1107,10 +1107,15 @@
 
       $('btn-bite').addEventListener('click', handleBite);
 
+      function leaveBench() {
+        $('modal-eat').style.display = 'none';
+        player.z = 11.4;
+        player.yaw = Math.PI;
+        player.pitch = 0;
+      }
       $('btn-stand-up').addEventListener('click', () => {
         sfx.click();
-        $('modal-eat').style.display = 'none';
-        player.z = 11.3;
+        leaveBench();
         showToast('🚶 벤치에서 일어났어요! 자유롭게 걸어보세요.');
       });
 
@@ -1129,7 +1134,7 @@
 
       $('btn-go-recycle').addEventListener('click', () => {
         sfx.click();
-        player.z = 11.3;
+        leaveBench();
         state.recycleList = state.eatList.map(it => it.menu);
         setPhase('RECYCLE');
       });
@@ -1185,6 +1190,7 @@
       window.addEventListener('keydown', (e) => {
         if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
         input.keys[e.code] = true;
+        if (e.code === 'Escape' && $('modal-eat').style.display === 'flex') $('btn-stand-up').click();
         if ((e.code === 'KeyF' || e.code === 'Space') && $('action-prompt').style.display === 'block') {
           $('btn-action').click();
         }

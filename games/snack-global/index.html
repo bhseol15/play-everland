@@ -230,8 +230,11 @@
       transform: scale(0.95);
     }
 
+    body.tasting .crosshair, body.tasting #joystick-zone { visibility: hidden; }
+    body.tasting .hud-bottom-center { bottom: 18px; }
     /* Eating Panel (Stage 4) */
     #eating-panel {
+      width: min(310px, 90vw);
       display: none;
       flex-direction: column;
       align-items: center;
@@ -650,7 +653,10 @@
       <div id="eating-panel">
         <div class="eating-title">🪑 야외 벤치 시식 타임!</div>
         <div class="eating-count" id="eating-count">남은 젤리: 0개</div>
-        <button class="primary-btn" id="btn-eat-jelly" style="padding: 11px 26px; font-size: 18px;">젤리 먹기 🍬</button>
+        <div style="display:flex;gap:8px;white-space:nowrap">
+          <button class="primary-btn" id="btn-eat-jelly" style="padding:11px;font-size:16px">젤리 먹기 🍬</button>
+          <button class="secondary-btn" id="btn-stand-up" style="padding:11px;font-size:16px">일어나기 🚶</button>
+        </div>
       </div>
     </div>
 
@@ -934,7 +940,7 @@
       const el = document.createElement('div');
       el.className = 'toast-msg';
       el.textContent = msg;
-      container.appendChild(el);
+      container.replaceChildren(el);
       setTimeout(() => el.remove(), 2300);
     }
 
@@ -1311,6 +1317,107 @@
       addCollider(containerStationPos.x, containerStationPos.z, 2.6, 1.2);
     }
 
+    // 같은 종류는 진열대·용기·시식용 확대 모델이 한 지오메트리를 공유한다.
+    // 여러 조각의 정점과 색을 합쳐 젤리 한 개당 한 번만 그린다.
+    function jellyGeometry(item) {
+      const points = [], normals = [], colors = [];
+      function part(geo, tint) {
+        const {position, normal} = geo.attributes;
+        for (let i=0; i<(geo.index || position).count; i++) {
+          const j = geo.index ? geo.index.getX(i) : i;
+          const x = position.getX(j), y = position.getY(j), z = position.getZ(j);
+          points.push(x,y,z);
+          normals.push(normal.getX(j), normal.getY(j), normal.getZ(j));
+          const color = typeof tint === 'function' ? tint(x,y,z) : tint;
+          colors.push((color >> 16)/255, ((color >> 8)&255)/255, (color&255)/255);
+        }
+        geo.dispose();
+      }
+      function oval(x,y,z,w,h,d,color,angle=0) {
+        part(new THREE.SphereGeometry(1,14,10).scale(w,h,d).rotateZ(angle).translate(x,y,z), color);
+      }
+      function strand(path, radius, color) {
+        const curve = new THREE.CatmullRomCurve3(path.map(p=>new THREE.Vector3(...p)));
+        part(new THREE.TubeGeometry(curve,32,radius,10,false),color);
+        for (const p of [path[0],path[path.length-1]]) oval(...p,radius,radius,radius,color);
+      }
+      const pink = item.color;
+      switch(item.shape) {
+        case 'bear':
+          oval(0,-.27,0,.54,.63,.37,pink);
+          oval(0,.41,0,.64,.52,.38,pink);
+          for (const s of [-1,1]) {
+            oval(s*.45,.82,0,.23,.23,.17,pink);
+            oval(s*.48,-.15,.1,.21,.33,.2,pink,s*.52);
+            oval(s*.34,-.76,.1,.28,.26,.27,pink);
+            oval(s*.23,.5,.36,.065,.08,.05,0x4d1529);
+          }
+          oval(0,.27,.35,.25,.17,.1,0xffb897);
+          oval(0,.33,.45,.09,.065,.05,0x6b2030);
+          break;
+        case 'peach': {
+          const blush = (x,y) => y>.4 ? 0xff5679 : y>-.35 ? 0xff9a82 : 0xffcd83;
+          for (const s of [-1,1]) oval(.31*s,-.05,0,.56,.79,.55,blush,-s*.28);
+          oval(.22,.77,0,.4,.14,.1,0x69ba58,.48);
+          break;
+        }
+        case 'cola': {
+          const profile=[[0,-1],[.36,-1],[.42,-.89],[.41,-.55],[.32,-.11],[.39,.21],[.21,.56],[.2,.85],[.25,.9],[.25,1],[0,1]];
+          part(new THREE.LatheGeometry(profile.map(p=>new THREE.Vector2(...p)),22), (x,y)=>y>.22?0xffdc9a:0x863519);
+          break;
+        }
+        case 'worm':
+          strand([[-.8,-.46,0],[-.55,.17,.1],[-.12,.48,0],[.43,-.23,.1],[.88,.3,0]],.19,(x)=>x<-.24?0x4cc351:x<.38?0xffdf34:0xff4d68);
+          break;
+        case 'belt':
+          [0xff3861,0xff872c,0xffec4a,0x48cd70,0x52bdff,0x9a64e8].forEach((color,i)=>{
+            const strip=new THREE.BoxGeometry(1.9,.15,.095,24);
+            const p=strip.attributes.position;
+            for(let j=0;j<p.count;j++) p.setZ(j,p.getZ(j)+.23*Math.sin(p.getX(j)*4));
+            strip.computeVertexNormals();
+            part(strip.translate(0,(2.5-i)*.15,0),color);
+          });
+          break;
+        case 'ring':
+          part(new THREE.TorusGeometry(.67,.29,14,36),(x,y)=>y>0?0xff5983:0xffe95b);
+          for(let i=0;i<62;i++) {
+            const a=i*2.4,b=i*1.73,r=.67+.29*Math.cos(b);
+            part(new THREE.OctahedronGeometry(.034).translate(r*Math.cos(a),r*Math.sin(a),.29*Math.sin(b)),0xfff7d8);
+          }
+          break;
+        case 'egg':
+          oval(-.2,0,0,.8,.69,.22,0xfff8e5);
+          oval(.35,.06,0,.64,.8,.22,0xfff8e5);
+          oval(.06,.08,.22,.42,.42,.27,0xffae12);
+          break;
+        case 'marshmallow':
+          [0xff92ba,0xfff4d7,0x82ceff,0xfff4d7].forEach((color,i)=>{
+            strand(Array.from({length:24},(_,j)=>{
+              const a=i*Math.PI/2+j*.24;
+              return [.27*Math.cos(a),j/15-.77,.27*Math.sin(a)];
+            }),.224,color);
+          });
+          break;
+        case 'chocoball':
+          oval(-.42,.26,0,.47,.47,.47,0x682d20);
+          oval(.41,-.16,.05,.4,.7,.38,0x9d53ed,-.52);
+          break;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
+      geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+      geo.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));
+      return geo;
+    }
+    const jellyModels = new Map(JELLY_CATALOG.map(item=>[item.id, new THREE.Mesh(jellyGeometry(item),
+      new THREE.MeshPhongMaterial({vertexColors:true, shininess:item.id==='chocoball'?110:52,
+        specular:0x665050, transparent:true, opacity: item.id === 'ring' ? 0.84 : 0.96}))]));
+    function jellyPiece(item, size) {
+      const mesh=jellyModels.get(item.id).clone();
+      mesh.scale.setScalar(size);
+      return mesh;
+    }
+
     // --- 9 Classic Weeny Beeny Jelly Bins ---
     const jellyBinObjects = [];
     JELLY_CATALOG.forEach(item => {
@@ -1340,20 +1447,10 @@
       g.add(bin);
 
       // 3D Jelly Pieces inside bin
-      const pieceMat = new THREE.MeshStandardMaterial({ color: item.color, roughness: 0.3 });
       for (let i = 0; i < 14; i++) {
-        let geom;
-        if (item.shape === 'ring') geom = new THREE.TorusGeometry(0.08, 0.035, 8, 12);
-        else if (item.shape === 'belt' || item.shape === 'worm') geom = new THREE.BoxGeometry(0.18, 0.05, 0.07);
-        else geom = new THREE.SphereGeometry(0.09, 10, 10);
-
-        const p = new THREE.Mesh(geom, pieceMat);
-        p.position.set(
-          (Math.random() - 0.5) * 0.95,
-          1.0 + Math.random() * 0.38,
-          (Math.random() - 0.5) * 0.58
-        );
-        p.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
+        const p = jellyPiece(item,.12);
+        p.position.set((i%4-1.5)*.29,1.08+Math.floor(i/8)*.29, .24-Math.floor(i%8/4)*.42);
+        p.rotation.set(-.3,Math.sin(i)*.4,Math.cos(i*3)*.45);
         g.add(p);
       }
 
@@ -1563,18 +1660,33 @@
 
     // First-person Held Container & Jellies
     const heldGroup = new THREE.Group();
-    heldGroup.position.set(0.32, -0.28, -0.58);
+    heldGroup.position.set(.13, -.205, -.58);
     heldGroup.visible = false;
     camera.add(heldGroup);
 
     const heldContainerMesh = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.11, 0.09, 0.22, 14),
-      new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.45, roughness: 0.1 })
+      new THREE.CylinderGeometry(0.11, 0.09, 0.22, 24, 1, true),
+      new THREE.MeshStandardMaterial({ color: 0xffd7ed, transparent: true, opacity: .24, roughness: .1, depthWrite:false })
     );
+    heldContainerMesh.renderOrder = 2;
     heldGroup.add(heldContainerMesh);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(.11,.004,8,40),
+      new THREE.MeshPhongMaterial({color:0xff86aa,shininess:85}));
+    rim.rotation.x = Math.PI/2;
+    rim.position.y = .11;
+    heldGroup.add(rim);
 
     const heldJellyGroup = new THREE.Group();
     heldGroup.add(heldJellyGroup);
+    const tasting = new THREE.Group();
+    camera.add(tasting);
+    function refreshTasting() {
+      tasting.clear();
+      const next = state.bag[state.eatenCount];
+      if (!state.sitting || !next) return;
+      tasting.add(jellyPiece(next,.078));
+      document.getElementById('eating-count').textContent = `${next.name} · 남은 젤리 ${state.bag.length-state.eatenCount}개`;
+    }
 
     function refreshHeldVisual() {
       heldGroup.visible = state.hasContainer && state.stage < 6;
@@ -1588,13 +1700,10 @@
       const maxVisual = Math.min(remaining.length, 24);
       for (let i = 0; i < maxVisual; i++) {
         const j = remaining[i];
-        const s = new THREE.Mesh(
-          new THREE.SphereGeometry(0.028, 8, 8),
-          new THREE.MeshStandardMaterial({ color: j.color })
-        );
-        const angle = i * 2.1;
-        const r = (i % 3) * 0.025;
-        s.position.set(Math.cos(angle) * r, -0.07 + Math.floor(i / 4) * 0.028, Math.sin(angle) * r);
+        const s = jellyPiece(j,.024);
+        const angle = i * Math.PI / 2 + Math.floor(i/4)*.4;
+        s.position.set(Math.cos(angle)*.056, -.072+Math.floor(i/4)*.032, Math.sin(angle)*.056);
+        s.rotation.set(-.35,0,Math.sin(i)*.45);
         heldJellyGroup.add(s);
       }
     }
@@ -1614,7 +1723,10 @@
 
     window.addEventListener('keydown', e => {
       keys[e.code] = true;
+      if (e.code === 'Escape' && state.sitting && !state.activeModal) standFromBench();
       if ((e.code === 'KeyE' || e.code === 'Space') && state.started && !state.activeModal) {
+        e.preventDefault();
+        if (e.repeat) return;
         if (state.sitting) {
           eatOneJelly();
         } else {
@@ -1906,14 +2018,31 @@
     function sitOnBench() {
       SoundFX.ui();
       state.sitting = true;
+      document.body.classList.add('tasting');
       player.pos.set(benchPos.x, 1.35, benchPos.z + 0.55);
       player.yaw = Math.PI; // Look out at plaza
       player.pitch = -0.1;
       document.getElementById('eating-panel').style.display = 'flex';
-      document.getElementById('eating-count').textContent = `남은 젤리: ${state.bag.length - state.eatenCount}개`;
+      refreshTasting();
       targetInfoEl.style.display = 'none';
       mainActionBtn.style.display = 'none';
       showToast('벤치에 앉았어요! 젤리를 하나씩 먹어보세요 🍬');
+    }
+
+    function standFromBench() {
+      if (!state.sitting) return;
+      state.sitting = false;
+      document.body.classList.remove('tasting');
+      heldGroup.position.y = -.205;
+      const done = state.eatenCount === state.bag.length;
+      if (done) state.stage = 5;
+      player.pos.set(benchPos.x, 1.65, benchPos.z + 1.1);
+      player.pitch = 0;
+      tasting.clear();
+      document.getElementById('eating-panel').style.display = 'none';
+      updateHUD();
+      updateBeaconTarget();
+      showToast(done ? '다 먹었어요! 빈 용기를 쓰레기통에 버려주세요 🗑️' : '다시 벤치에 앉으면 남은 젤리를 먹을 수 있어요.');
     }
 
     function eatOneJelly() {
@@ -1926,20 +2055,11 @@
       updateHUD();
 
       const left = state.bag.length - state.eatenCount;
-      document.getElementById('eating-count').textContent = `남은 젤리: ${left}개`;
+      refreshTasting();
       showToast(`${eaten.name}: ${eaten.taste}`);
-
-      if (left <= 0) {
-        setTimeout(() => {
-          state.sitting = false;
-          state.stage = 5;
-          // 벤치 충돌 영역 밖에서 일어나도록 한다.
-          player.pos.set(benchPos.x, 1.65, benchPos.z + 1.1);
-          document.getElementById('eating-panel').style.display = 'none';
-          updateHUD();
-          updateBeaconTarget();
-          showToast('모두 맛있게 먹었어요! 빈 용기를 쓰레기통에 버려주세요 🗑️');
-        }, 700);
+      if (!left) {
+        document.getElementById('eating-count').textContent = '모두 먹었어요!';
+        setTimeout(standFromBench, 700);
       }
     }
 
@@ -2049,6 +2169,7 @@
       triggerNearbyAction();
     });
 
+    document.getElementById('btn-stand-up').addEventListener('click', standFromBench);
     document.getElementById('btn-eat-jelly').addEventListener('click', () => {
       eatOneJelly();
     });
@@ -2228,10 +2349,18 @@
           if (!checkCollision(player.pos.x, player.pos.z + dz)) player.pos.z += dz;
 
           // Subtle walk bob for held container
-          heldGroup.position.y = -0.28 + Math.sin(t * 10) * 0.012;
+          heldGroup.position.y = -.205 + Math.sin(t * 10) * .012;
         }
       }
 
+      const cupScale = Math.min(1, camera.aspect * 1.25);
+      heldGroup.scale.setScalar(cupScale);
+      heldGroup.position.x = Math.min(.29, camera.aspect * .155);
+      if (state.sitting) heldGroup.position.y = -.13;
+      if (state.sitting) {
+        tasting.position.set(0, .085 + .007*Math.sin(t*2), -.53);
+        tasting.rotation.set(-.14, .45*Math.sin(t*1.4), .08);
+      }
       // Sync Camera
       camera.position.copy(player.pos);
       camera.rotation.order = 'YXZ';
