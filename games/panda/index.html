@@ -64,6 +64,29 @@
       pointer-events: auto;
     }
 
+    #start-screen, #album-grid { touch-action: pan-y; overscroll-behavior: contain; }
+    #album-grid { min-height: 0; }
+    #album-actions { flex-shrink: 0; }
+    .hub-only[hidden] { display: none !important; }
+    #btn-finish { background: #124333; color: white; }
+    #btn-finish:hover { background: #0a5940; }
+    @media(max-width: 700px), (max-height: 500px) {
+      #album-modal { padding: 6px; }
+      #album-modal > div { max-height: calc(100% - 4px); overflow-y: auto; touch-action: pan-y; }
+      #album-modal > div > div { flex-shrink: 0; }
+      #album-modal > div > div:first-child { padding: 8px 12px; gap: 6px; }
+      #album-modal h2 { font-size: 16px; line-height: 1.3; }
+      #album-modal h2 + p { display: none; }
+      #album-grid { min-height: 100px; }
+      #album-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; padding: 8px; }
+      #album-actions button { padding: 9px 3px; font-size: 12px; line-height: 1.4; min-height: 40px; word-break: keep-all; }
+      #btn-finish { grid-column: 1 / -1; }
+    }
+    @media(max-height: 500px) {
+      #album-actions { grid-template-columns: repeat(3,minmax(0,1fr)); }
+      #album-grid { flex: none; max-height: 55vh; }
+    }
+
     /* Camera Viewfinder Overlay */
     #viewfinder {
       position: fixed;
@@ -387,6 +410,7 @@
       <button id="btn-start" type="button" class="game-btn mt-5 w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-400 hover:to-green-500 text-white font-black text-lg shadow-xl border-b-4 border-green-700">
         관람 시작 🎫
       </button>
+      <button id="btn-map" hidden type="button" class="hub-only game-btn w-full mt-2 py-2 text-sm text-emerald-800 font-bold">← 관람하지 않고 지도로 돌아가기</button>
     </div>
   </div>
 
@@ -422,18 +446,17 @@
       <div id="album-grid" class="p-4 sm:p-5 overflow-y-auto custom-scroll flex-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 bg-slate-100"></div>
 
       <!-- Footer Buttons -->
-      <div class="px-5 py-3.5 bg-white border-t border-slate-200 flex flex-wrap items-center justify-between gap-2.5">
+      <div id="album-actions" class="px-5 py-3.5 bg-white border-t border-slate-200 flex flex-wrap items-center justify-center gap-2.5">
         <button id="btn-album-continue" type="button" class="game-btn px-4 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-sm">
           ← 계속 관람하기
         </button>
-        <div class="flex items-center gap-2">
           <button id="btn-download-best" type="button" class="game-btn px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold text-sm shadow">
             ⭐ 베스트 샷 저장
           </button>
           <button id="btn-restart" type="button" class="game-btn px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow">
             🔄 다시 관람하기
           </button>
-        </div>
+          <button id="btn-finish" hidden type="button" class="hub-only game-btn px-4 py-2.5 rounded-xl font-bold text-sm shadow">관람 종료 및 지도로 돌아가기</button>
       </div>
     </div>
   </div>
@@ -653,6 +676,47 @@
     let renderer = null;
     let clock = null;
     let webglReady = false;
+
+    // 단독 실행 시 지도 전용 버튼과 메시지는 사용하지 않는다.
+    const inHub = window.parent !== window;
+    const parkLights = {
+      morning: [0xc7ebff, 0xfff6e3, 0x415b68, 0.88, 0xffe8c0, 0.82, 16, 14],
+      day:     [0xbae6fd, 0xffffff, 0x334155, 0.85, 0xfffbeb, 0.90, 12, 22],
+      sunset:  [0xfda882, 0xffddc8, 0x594970, 0.78, 0xffa564, 1.02,-16, 10],
+      night:   [0x182957, 0xbad7ff, 0x39406a, 0.66, 0xb3ceff, 0.54, -8, 22]
+    };
+    let parkPhase = 'day', skyLight, sunlight, tourRound = 0, leaving = false;
+    function applyParkPhase(phase) {
+      if (!Object.prototype.hasOwnProperty.call(parkLights, phase)) return;
+      parkPhase = phase;
+      if (!skyLight || !sunlight) return;
+      const [sky, upper, ground, ambient, sun, intensity, x, y] = parkLights[phase];
+      scene.background.setHex(sky);
+      scene.fog.color.setHex(sky);
+      skyLight.color.setHex(upper);
+      skyLight.groundColor.setHex(ground);
+      skyLight.intensity = ambient;
+      sunlight.color.setHex(sun);
+      sunlight.intensity = intensity;
+      sunlight.position.set(x, y, 10);
+    }
+    applyParkPhase(new URLSearchParams(location.search).get('phase'));
+    if (inHub) {
+      document.querySelectorAll('.hub-only').forEach(el => el.hidden = false);
+      window.addEventListener('message', ({source, origin, data}) => {
+        if (source !== parent || origin !== location.origin || data?.ride !== 'panda') return;
+        if (data.type === 'EVERLAND_START' || data.type === 'EVERLAND_TIME') applyParkPhase(data.phase);
+      });
+    }
+    function sendToMap(message) {
+      if (inHub) parent.postMessage(message, location.origin === 'null' ? '*' : location.origin);
+    }
+    function beginTour() {
+      sendToMap({type:'EVERLAND_RIDE', round:++tourRound});
+    }
+    function tourRank(score) {
+      return score >= 550 ? 'S' : score >= 320 ? 'A' : score >= 140 ? 'B' : 'C';
+    }
     const pandas = [];
     const visitors = [];
 
@@ -937,11 +1001,10 @@
       container.appendChild(renderer.domElement);
 
       // Lighting
-      const hemi = new THREE.HemisphereLight(0xffffff, 0x334155, 0.85);
-      scene.add(hemi);
-      const dir = new THREE.DirectionalLight(0xfffbeb, 0.9);
-      dir.position.set(12, 22, 10);
-      scene.add(dir);
+      skyLight = new THREE.HemisphereLight();
+      sunlight = new THREE.DirectionalLight();
+      scene.add(skyLight, sunlight);
+      applyParkPhase(parkPhase);
 
       buildWorld();
       clock = new THREE.Clock();
@@ -1710,17 +1773,16 @@
     }
 
     function openAlbum() {
+      if (!state.started || state.albumOpen || leaving) return;
       state.albumOpen = true;
+      state.keys = {};
+      document.querySelector('#album-modal > div').scrollTop = 0;
       setCameraMode(false);
       document.getElementById('album-modal').classList.remove('hidden');
 
       // Total score & rank
       document.getElementById('album-total-score').textContent = `${state.totalScore}점`;
-      const overallGrade =
-        state.totalScore >= 550 ? 'S' :
-        state.totalScore >= 320 ? 'A' :
-        state.totalScore >= 140 ? 'B' : 'C';
-      document.getElementById('album-overall-grade').textContent = overallGrade;
+      document.getElementById('album-overall-grade').textContent = tourRank(state.totalScore);
 
       // Panda checklist (Active vs Resting)
       const checklistEl = document.getElementById('album-checklist');
@@ -1800,7 +1862,9 @@
     }
 
     function restartGame() {
+      if (!state.started || !state.albumOpen || leaving) return;
       state.albumOpen = false;
+      beginTour();
       state.currentZoneIdx = 0;
       state.zoneTimers = [90, 90, 90];
       state.zoneWarned = [false, false, false];
@@ -1829,8 +1893,14 @@
       const btnStart = document.getElementById('btn-start');
       if (btnStart) {
         btnStart.addEventListener('click', () => {
+          if (state.started || leaving) return;
+          if (!webglReady) {
+            btnStart.textContent = '3D 로드 실패 · WebGL과 인터넷 연결을 확인해 주세요';
+            return;
+          }
           sound.init();
           state.started = true;
+          beginTour();
           document.getElementById('start-screen').classList.add('hidden');
           document.getElementById('hud').classList.remove('hidden');
           updateHUD();
@@ -1838,6 +1908,17 @@
           showCastToast(`🐼 판다월드 입장! 오늘은 ${restingNames}가 내실에서 휴식 중입니다.`);
         });
       }
+
+      document.getElementById('btn-map').addEventListener('click', () => {
+        if (!inHub || leaving || state.started) return;
+        leaving = true;
+        sendToMap({type:'EVERLAND_QUIT'});
+      });
+      document.getElementById('btn-finish').addEventListener('click', () => {
+        if (!inHub || leaving || !state.started || !state.albumOpen) return;
+        leaving = true;
+        sendToMap({type:'EVERLAND_END', score:state.totalScore, rank:tourRank(state.totalScore)});
+      });
 
       // 2. Mute Button
       const btnMute = document.getElementById('btn-mute');

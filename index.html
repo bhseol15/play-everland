@@ -272,7 +272,7 @@ const RIDES = [
   { id:'safari',    name:'사파리 월드', tag:'동물원', color:'#ffb347', x:140, y:430, w:150, h:110, icon:'safari',
     desc:'사자, 호랑이, 곰이 사는 초원을 버스로 누비는 야생 탐험.', thrill:2, wait:'30분', type:'탐험' },
   { id:'panda',     name:'판다월드', tag:'동물원', color:'#9ad87a', x:445, y:455, w:130, h:100, icon:'panda',
-    desc:'푸바오 가족이 대나무를 먹는 모습을 가까이서 볼 수 있어요.', thrill:1, wait:'40분', type:'힐링' },
+    desc:'세 구역에서 바오 가족과 레시를 촬영해 보세요. 포토 앨범에서 관람을 종료하면 점수가 기록돼요.', thrill:1, wait:'40분', type:'포토 투어' },
   { id:'amazon',    name:'아마존 익스프레스', tag:'급류 래프팅', color:'#5ec8e8', x:200, y:560, w:150, h:105, icon:'raft',
     desc:'거센 물살을 따라 빙글빙글! 옷이 젖어도 즐거운 급류 타기.', thrill:3, wait:'25분', type:'워터' },
   { id:'lostvalley',name:'로스트밸리', tag:'정글 탐험', color:'#b79cff', x:300, y:420, w:140, h:105, icon:'jeep',
@@ -821,7 +821,7 @@ function launchGame(r){
   document.getElementById('gameTitle').textContent = `${r.name}`;
   const f = document.getElementById('gameFrame');
   lastRound = 0;
-  f.classList.toggle('ownLighting', ['amazon','carousel','bumper'].includes(r.id));
+  f.classList.toggle('ownLighting', ['amazon','carousel','bumper','panda'].includes(r.id));
   f.onload = () => sendParkTime('EVERLAND_START');
   f.src = `${gamePath(r)}?v=${Date.now()}&phase=${park.phase}`;
   document.getElementById('gameWrap').classList.add('open');
