@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>에버랜드 - 놀이기구 아케이드</title>
+<title>플레이 에버랜드 · 공원 지도</title>
+<link rel="preload" href="park/jua.woff" as="font" type="font/woff" crossorigin>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E🎡%3C/text%3E%3C/svg%3E">
 <style>
   :root{
@@ -71,14 +72,6 @@
   #result .best{font-size:13px;color:#9a9ab8;margin-bottom:18px}
   #result .rank{display:inline-block;background:var(--yellow);color:#6b4e00;font-weight:900;padding:4px 14px;border-radius:20px;font-size:14px}
 
-  /* 시작 화면 */
-  #splash{position:fixed;inset:0;background:linear-gradient(160deg,#ffe3ec,#dff3ff 50%,#e9ffe0);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:30;text-align:center;padding:20px}
-  #splash .big{font-size:52px;font-weight:900;letter-spacing:-1px;background:linear-gradient(90deg,#ff6f9c,#ffb347,#4fc3f7);-webkit-background-clip:text;background-clip:text;color:transparent}
-  #splash .sub{font-size:16px;color:#7a7a99;margin:8px 0 28px}
-  #splash .btn{flex:none;padding:16px 44px;font-size:20px}
-  #splash .deco{font-size:60px;margin-bottom:10px;animation:bounce 1.6s infinite}
-  @keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
-  .ver{position:absolute;bottom:12px;font-size:11px;color:#71718c}
   .park-clock{font-size:14px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;background:var(--clock-bg,#fff1c9);color:var(--clock-ink,#774817);padding:7px 12px;border-radius:18px}
   #stage{background:var(--sky);transition:background-color .6s}
   body[data-phase=morning]{--sky:#fff1d5}
@@ -91,21 +84,28 @@
   @media(max-width:820px){#hint{display:none}#topbar,#gameBar{padding:8px;gap:5px}.right{gap:5px}#topbar h1,#gameTitle{min-width:0}#crumb,#gameTitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0;font-size:12px}#btnOverview,#gameBar button,.park-clock{font-size:12px;padding:7px;white-space:nowrap}#topbar h1 .logo{flex:none}}
   @media(max-width:420px){#topbar h1 .logo{display:none}#crumb,#gameTitle{white-space:normal;word-break:keep-all;line-height:1.25}#toast{white-space:normal;width:max-content;max-width:95%;text-align:center;font-size:12px}}
 </style>
+<link rel="stylesheet" href="park/park.css">
 </head>
 <body>
-<div id="app">
+<div id="app" inert>
   <div id="topbar">
-    <h1><span class="logo">🎡</span><span id="crumb">에버랜드</span></h1>
+    <h1><span class="mascot" aria-hidden="true"></span><span id="crumb">에버랜드</span></h1>
     <div class="right">
       <span class="park-clock" id="mapClock" aria-live="polite"></span>
-      <div id="hint">먼저 가고 싶은 구역을 클릭하세요!</div>
+      <div id="hint">지도나 목록에서 가고 싶은 구역을 골라 보세요.</div>
       <button id="btnOverview">◀ 전체 지도</button>
     </div>
   </div>
-  <div id="stage">
-    <canvas id="map"></canvas>
-    <div id="toast"></div>
-  </div>
+  <main id="explorer">
+    <div id="stage">
+      <canvas id="map" aria-label="에버랜드 공원 지도. 아래 목적지 목록으로도 이동할 수 있어요."></canvas>
+      <div id="toast" role="status"></div>
+    </div>
+    <nav id="directory" aria-label="목적지 선택">
+      <header><h2 id="directoryTitle">어디로 갈까요?</h2><span id="total"></span></header>
+      <div id="destinations"></div>
+    </nav>
+  </main>
 </div>
 
 <!-- 소개 화면 -->
@@ -148,17 +148,24 @@
 </div>
 
 <!-- 시작 화면 -->
-<div id="splash">
-  <div class="deco">🎢</div>
-  <div class="big">에버랜드</div>
-  <div class="sub">🌤️ 오전 9시 개장 · 탑승이나 간식 결제마다 1시간이 흘러요!</div>
-  <button class="btn primary" id="btnStart">입장하기</button>
-  <div class="ver">v7.7 · 구역을 선택하고 놀이기구와 간식 코너를 만나보세요</div>
-</div>
+<section id="splash" aria-labelledby="parkName">
+  <div class="clouds" aria-hidden="true"><i></i><i></i><i></i></div>
+  <picture><source media="(max-aspect-ratio: 11/10)" srcset="park/portrait.webp"><img src="park/entrance.webp" alt="관람차 앞에서 손을 흔드는 노란 모자 곰과 빨간 모자 안내원" fetchpriority="high"></picture>
+  <svg class="flags" aria-hidden="true" viewBox="0 0 440 92" fill="none">
+    <path d="M-12 6Q180 96 444 -13" stroke="#fff8dc" stroke-width="4"/>
+    <path d="M8 15L51 30 19 66Z" fill="#fa6552"/><path d="M66 34L112 43 81 83Z" fill="#ffbc28"/><path d="M126 45L172 48 147 90Z" fill="#109d91"/><path d="M186 48L232 46 210 88Z" fill="#fff4da"/><path d="M246 44L292 37 275 83Z" fill="#fa6552"/><path d="M305 34L351 22 338 71Z" fill="#ffbc28"/><path d="M365 18L411 3 400 52Z" fill="#129989"/>
+  </svg>
+  <div class="pass">
+    <div class="passBrand">PLAY EVERLAND</div>
+    <h1 id="parkName">에버랜드</h1>
+    <div class="passInfo"><b>09:00 개장</b><span>탑승·간식 결제마다 +1시간</span></div>
+    <button id="btnStart">입장하기 <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+  </div>
+</section>
 
 <script>
 /* =========================================================
-   에버랜드 v7 - 공중 이동수단(곤돌라·리프트) 연결 / 실제 가이드맵 윤곽 지도: 구역 선택 → 줌인 → 기구 선택 → 미니게임
+   에버랜드 v8 - 공중 이동수단(곤돌라·리프트) 연결 / 실제 가이드맵 윤곽 지도: 구역 선택 → 줌인 → 기구 선택 → 미니게임
    ========================================================= */
 const W = 1000, H = 700;            // 논리 좌표계
 const canvas = document.getElementById('map');
@@ -216,7 +223,12 @@ const LIFTS = [
 ];
 const zoneById = id => ZONES.find(z=>z.id===id);
 function stationsIn(z){ const out=[]; LIFTS.forEach(L=>{ if(L.a.zone===z.id) out.push({lift:L, from:L.a, to:L.b}); if(L.b.zone===z.id) out.push({lift:L, from:L.b, to:L.a}); }); return out; }
-function hitStation(p){ if(mode!=='zone') return null; return stationsIn(currentZone).find(s => Math.hypot(p.x-s.from.x, p.y-s.from.y) < 26) || null; }
+function stationLabel(s){return s.zone==='european'&&s.x===545 ? -29 : 23;}
+function hitStation(p){
+  if(mode!=='zone')return null;
+  return stationsIn(currentZone).find(({from:s})=>Math.hypot(p.x-s.x,p.y-s.y)<22 ||
+    (Math.abs(p.x-s.x)<38 && Math.abs(p.y-s.y-stationLabel(s))<10)) || null;
+}
 
 const LANDMARKS = [
   { name:'매직트리 광장', x:612, y:430, kind:'tree' },
@@ -239,15 +251,16 @@ function zoneCam(z){
 }
 function enterZone(z){
   mode = 'zone'; currentZone = z; hover = null;
+  updateDirectory();
   Object.assign(camTarget, zoneCam(z));
   document.getElementById('crumb').textContent = `에버랜드 › ${z.name}`;
   document.getElementById('btnOverview').style.display = 'inline-block';
-  const n = stationsIn(z).length;
-  document.getElementById('hint').textContent = n ? '놀이기구 또는 🚡 탑승장을 클릭하세요!' : '놀이기구를 클릭하면 캐릭터가 걸어가요!';
+  document.getElementById('hint').textContent = '목적지를 고르면 곰이 걸어가요.';
   toast(`${z.emoji} ${z.name}에 도착! 기구를 골라보세요`, 2200);
 }
 function boardLift(st){
   mode = 'lift'; hover = null;
+  document.getElementById('destinations').inert=true;
   const to = zoneById(st.to.zone);
   const dist = Math.hypot(st.to.x-st.from.x, st.to.y-st.from.y);
   player.riding = { lift:st.lift, from:st.from, to:st.to, t:0, speed: 1/Math.max(90, dist/2.2) };
@@ -257,12 +270,14 @@ function boardLift(st){
   toast(`${st.lift.emoji} ${st.lift.name} 탑승! ${to.emoji} ${to.name}(으)로 이동 중…`, 2600);
 }
 function exitZone(){
+  clearTimeout(arrival);
   mode = 'overview'; currentZone = null; hover = null;
+  updateDirectory();
   player.target = null; player.targetZone = null; player.targetStation = null; player.moving = false;
   Object.assign(camTarget, { cx:W/2, cy:H/2, s:1 });
   document.getElementById('crumb').textContent = '에버랜드';
   document.getElementById('btnOverview').style.display = 'none';
-  document.getElementById('hint').textContent = '먼저 가고 싶은 구역을 클릭하세요!';
+  document.getElementById('hint').textContent = '지도나 목록에서 가고 싶은 구역을 골라 보세요.';
 }
 
 /* ---------- 놀이기구 데이터 ---------- */
@@ -303,10 +318,10 @@ const player = { x:612, y:625, tx:612, ty:625, speed:3.2, moving:false, target:n
 /* ---------- 캔버스 리사이즈 (반응형) ---------- */
 function resize(){
   const stage = document.getElementById('stage');
-  const pad = 12;
+  const pad = 0;
   const sw = stage.clientWidth - pad*2, sh = stage.clientHeight - pad*2;
   scale = Math.min(sw / W, sh / H);
-  const dpr = window.devicePixelRatio || 1;
+  const dpr = Math.min(3,Math.max(1.5,window.devicePixelRatio || 1));
   canvas.style.width = (W*scale)+'px';
   canvas.style.height = (H*scale)+'px';
   canvas.width = W*scale*dpr; canvas.height = H*scale*dpr;
@@ -330,7 +345,7 @@ function hitRide(p){
 function hitZone(p){
   return ZONES.find(z => inPoly(p, z.poly));
 }
-let hover = null;        // overview: 구역 / zone: 기구
+let arrival, hover = null;        // overview: 구역 / zone: 기구
 canvas.addEventListener('mousemove', e => {
   const p = toLogical(e);
   hover = mode==='overview' ? hitZone(p) : mode==='zone' ? (hitStation(p) || hitRide(p)) : null;
@@ -346,7 +361,8 @@ function onTap(p){
     /* 1단계: 구역 선택 → 구역 입구로 걸어간 뒤 줌인 */
     const z = hitZone(p);
     if (!z) return;
-    player.target = null; player.targetZone = z;
+    clearTimeout(arrival);
+    player.target = null; player.targetZone = z; player.targetStation=null;
     player.tx = z.entry.x; player.ty = z.entry.y;
     player.moving = true;
     toast(`🚶 ${z.emoji} ${z.name}(으)로 이동 중…`);
@@ -354,10 +370,11 @@ function onTap(p){
   }
   /* 2단계: 구역 안에서 기구 선택 */
   const z = currentZone;
-  if (!inPoly(p, z.poly)){
+  const st = hitStation(p);
+  if (!st && !inPoly(p, z.poly)){
     toast('↩ 다른 구역으로 가려면 「전체 지도」를 누르세요'); return;
   }
-  const st = hitStation(p);
+  clearTimeout(arrival);
   if (st){
     player.target = null; player.targetStation = st;
     player.tx = st.from.x; player.ty = st.from.y + 14;
@@ -365,6 +382,7 @@ function onTap(p){
     toast(`🚶 ${st.lift.emoji} ${st.lift.name} 탑승장으로 이동 중…`);
     return;
   }
+  player.targetStation=null;
   const ride = hitRide(p);
   if (ride){
     player.target = ride;
@@ -405,19 +423,20 @@ function update(){
   const spd = mode==='overview' ? player.speed*1.6 : player.speed;   // 전체 지도에선 거리가 머니 조금 빠르게
   if (d < spd){
     player.x = player.tx; player.y = player.ty; player.moving = false;
-    if (player.targetZone){ const z = player.targetZone; player.targetZone = null; setTimeout(()=>enterZone(z), 150); }
-    else if (player.targetStation){ const s = player.targetStation; player.targetStation = null; setTimeout(()=>boardLift(s), 250); }
-    else if (player.target){ const r = player.target; player.target = null; setTimeout(()=>openIntro(r), 200); }
+    if (player.targetZone){ const z = player.targetZone; player.targetZone = null; arrival=setTimeout(()=>enterZone(z), 150); }
+    else if (player.targetStation){ const s = player.targetStation; player.targetStation = null; arrival=setTimeout(()=>boardLift(s), 250); }
+    else if (player.target){ const r = player.target; player.target = null; arrival=setTimeout(()=>openIntro(r), 200); }
     return;
   }
   player.x += dx/d*spd; player.y += dy/d*spd;
   player.dir = dx < 0 ? -1 : 1;
+  player.bearing = (Math.round(Math.atan2(dx,dy)*4/Math.PI)+8)%8;
   player.frame += 0.25;
 }
 
 /* ---------- 그리기 ---------- */
 let t = 0;
-function draw(){
+function drawFallback(){
   t += 0.02;
   ctx.fillStyle = '#bfe8a3'; ctx.fillRect(0,0,W,H);
   // 카메라 적용 (월드 → 화면)
@@ -520,12 +539,12 @@ function drawStations(L){
     ctx.lineWidth=2; ctx.strokeStyle=L.color; ctx.stroke();
     ctx.font='12px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle='#000'; ctx.fillText(L.emoji, 0, -9);
     if (active){
-      const z = zoneById(o.zone);
-      const txt = `${L.name} → ${z.name}`;
-      ctx.font='bold 9px sans-serif'; const w = ctx.measureText(txt).width + 14;
-      ctx.fillStyle = hl ? L.color : 'rgba(255,255,255,.95)'; rr(-w/2, 20, w, 15, 7); ctx.fill();
-      ctx.strokeStyle=L.color; ctx.lineWidth=1.5; ctx.stroke();
-      ctx.fillStyle = hl ? '#fff' : '#3b3b58'; ctx.fillText(txt, 0, 27.5);
+      // Destination is in the directory. Keep the on-map name short near the boundary.
+      const labelY=stationLabel(s);
+      ctx.font='12px Jua, sans-serif'; const w=ctx.measureText(L.name).width+15;
+      ctx.fillStyle=hl?'#ffdf8a':'#fffdf2';rr(-w/2,labelY-9,w,18,8);ctx.fill();
+      ctx.strokeStyle=L.color;ctx.lineWidth=1.5;ctx.stroke();
+      ctx.fillStyle='#263950';ctx.fillText(L.name,0,labelY+1);
     }
     ctx.restore();
   });
@@ -772,7 +791,9 @@ function openIntro(r){
     play.disabled = !ok;
     play.textContent = ok ? '🎮 게임 시작' : '🎮 게임 시작 (준비중)';
   });
+  document.getElementById('app').inert=true;
   document.getElementById('intro').classList.add('open');
+  document.getElementById('btnBack').focus({preventScroll:true});
 }
 
 /* =========================================================
@@ -836,13 +857,17 @@ function launchGame(r){
   document.getElementById('gameWrap').classList.add('open');
 }
 function closeGame(){
+  document.getElementById('app').inert=false;
+  updateDirectory();
   document.getElementById('gameWrap').classList.remove('open');
   const f = document.getElementById('gameFrame');
   f.onload = null;
   f.src = 'about:blank';
 }
 function showResult(r, score, rank){
+  document.getElementById('app').inert=true;
   const isNew = setBest(r.id, score);
+  updateDirectory();
   document.getElementById('resultName').textContent = r.name;
   document.getElementById('resultScore').textContent = Number(score).toLocaleString();
   const rk = document.getElementById('resultRank'); rk.textContent = rank ? `랭크 ${rank}` : (isNew?'NEW RECORD!':'클리어'); rk.style.display='inline-block';
@@ -862,21 +887,36 @@ window.addEventListener('message', e => {
 });
 document.getElementById('btnPlay').addEventListener('click', ()=> currentRide && launchGame(currentRide));
 document.getElementById('btnQuit').addEventListener('click', ()=>{ closeGame(); toast('🗺️ 지도로 돌아왔어요'); });
-document.getElementById('btnResultMap').addEventListener('click', ()=> document.getElementById('result').classList.remove('open'));
+document.getElementById('btnResultMap').addEventListener('click', ()=>{
+  document.getElementById('result').classList.remove('open');
+  document.getElementById('app').inert=false;
+});
 document.getElementById('btnRetry').addEventListener('click', ()=> currentRide && launchGame(currentRide));
 document.getElementById('btnBack').addEventListener('click', ()=>{
+  document.getElementById('app').inert=false;
   document.getElementById('intro').classList.remove('open');
   toast('🗺️ 다음 기구를 골라보세요!');
 });
 document.getElementById('btnStart').addEventListener('click', ()=>{
   document.getElementById('splash').style.display='none';
+  document.getElementById('app').inert=false;
   resize();
-  toast('🎉 에버랜드에 오신 걸 환영해요! 먼저 구역을 골라보세요', 2600);
 });
 document.getElementById('btnOverview').addEventListener('click', ()=>{ exitZone(); toast('🗺️ 전체 지도로 돌아왔어요'); });
 
+</script>
+<script src="park/map.js"></script>
+<script>
 /* ---------- 루프 ---------- */
-function loop(){ update(); draw(); requestAnimationFrame(loop); }
+function loop(){
+  if(!document.getElementById('app').inert && !document.getElementById('gameWrap').classList.contains('open')){
+    update();
+    if(atlas.naturalWidth) drawPark(); else drawFallback();
+  }
+  requestAnimationFrame(loop);
+}
+updateDirectory();
+new ResizeObserver(resize).observe(document.getElementById('stage'));
 resize(); loop();
 </script>
 </body>
